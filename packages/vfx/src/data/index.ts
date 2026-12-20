@@ -1,0 +1,6 @@
+export type * from './types.ts'
+export type { DataPlan, EmitterPlan, Assignment, Reader, Context as DataContext } from './plan.ts'
+export { createFields, type FieldSet } from './fields.ts'
+export { compileData, compileEmitterData, withDataFields } from './compile.ts'
+export { compileDataRead } from './reads.ts'
+export { createData } from './runtime.ts'

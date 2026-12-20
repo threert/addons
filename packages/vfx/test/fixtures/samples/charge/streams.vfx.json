@@ -1,0 +1,457 @@
+{
+  "id": "FX_Qigong_ChargeStreams",
+  "layers": {
+    "StreamsCyan": {
+      "type": "emitter",
+      "settings": {
+        "importance": "primary",
+        "lifetime": [
+          0.5,
+          0.56
+        ],
+        "startSize": [
+          0.12,
+          0.22
+        ],
+        "startColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "startColorSpace": "srgb",
+        "space": "local",
+        "motion": {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "shape": {
+            "kind": "sphere",
+            "offset": [
+              0,
+              0,
+              0
+            ],
+            "angles": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "radius": 6,
+            "thickness": 0.1
+          },
+          "speed": [
+            -10,
+            -10
+          ],
+          "startRotation": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "angularVelocity": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "gravity": [
+            0,
+            0,
+            0
+          ],
+          "velocity": {
+            "linear": [
+              0,
+              0,
+              0
+            ],
+            "orbital": [
+              -0.8,
+              -4,
+              0.3
+            ],
+            "center": [
+              0,
+              0,
+              0
+            ],
+            "radial": 0,
+            "multiplier": 1
+          }
+        },
+        "output": {
+          "shape": {
+            "kind": "trail",
+            "lifetime": 0.7,
+            "minVertexDistance": 0.08,
+            "space": "local",
+            "dieWithParticles": false,
+            "sizeAffectsWidth": true,
+            "inheritParticleColor": true,
+            "width": [
+              [
+                0,
+                0.05,
+                3.1666665,
+                3.1666665
+              ],
+              [
+                0.3,
+                1,
+                0.8690475,
+                0.8690475
+              ],
+              [
+                1,
+                0,
+                -1.4285715,
+                -1.4285715
+              ]
+            ]
+          },
+          "material": "M_FX_Qigong_StreamCyan"
+        }
+      }
+    },
+    "StreamsThin": {
+      "type": "emitter",
+      "settings": {
+        "importance": "primary",
+        "lifetime": [
+          0.4,
+          0.46
+        ],
+        "startSize": [
+          0.08,
+          0.14
+        ],
+        "startColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "startColorSpace": "srgb",
+        "space": "local",
+        "motion": {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "shape": {
+            "kind": "sphere",
+            "offset": [
+              0,
+              0,
+              0
+            ],
+            "angles": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "radius": 5.8,
+            "thickness": 0.2
+          },
+          "speed": [
+            -12,
+            -12
+          ],
+          "startRotation": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "angularVelocity": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "gravity": [
+            0,
+            0,
+            0
+          ],
+          "velocity": {
+            "linear": [
+              0,
+              0,
+              0
+            ],
+            "orbital": [
+              1.2,
+              4.5,
+              0.8
+            ],
+            "center": [
+              0,
+              0,
+              0
+            ],
+            "radial": 0,
+            "multiplier": 1
+          }
+        },
+        "output": {
+          "shape": {
+            "kind": "trail",
+            "lifetime": 0.7,
+            "minVertexDistance": 0.08,
+            "space": "local",
+            "dieWithParticles": false,
+            "sizeAffectsWidth": true,
+            "inheritParticleColor": true,
+            "width": [
+              [
+                0,
+                0.05,
+                3.1666665,
+                3.1666665
+              ],
+              [
+                0.3,
+                1,
+                0.8690475,
+                0.8690475
+              ],
+              [
+                1,
+                0,
+                -1.4285715,
+                -1.4285715
+              ]
+            ]
+          },
+          "material": "M_FX_Qigong_StreamAmber"
+        }
+      }
+    },
+    "StreamsAmber": {
+      "type": "emitter",
+      "settings": {
+        "importance": "primary",
+        "lifetime": [
+          0.62,
+          0.7
+        ],
+        "startSize": [
+          0.55,
+          0.95
+        ],
+        "startColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "startColorSpace": "srgb",
+        "space": "local",
+        "motion": {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "shape": {
+            "kind": "sphere",
+            "offset": [
+              0,
+              0,
+              0
+            ],
+            "angles": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "radius": 6,
+            "thickness": 0.1
+          },
+          "speed": [
+            -8.5,
+            -8.5
+          ],
+          "startRotation": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "angularVelocity": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "gravity": [
+            0,
+            0,
+            0
+          ],
+          "velocity": {
+            "linear": [
+              0,
+              0,
+              0
+            ],
+            "orbital": [
+              1.2,
+              5.5,
+              0.8
+            ],
+            "center": [
+              0,
+              0,
+              0
+            ],
+            "radial": 0,
+            "multiplier": 1
+          }
+        },
+        "output": {
+          "shape": {
+            "kind": "trail",
+            "lifetime": 0.9,
+            "minVertexDistance": 0.08,
+            "space": "local",
+            "dieWithParticles": false,
+            "sizeAffectsWidth": true,
+            "inheritParticleColor": true,
+            "width": [
+              [
+                0,
+                0.05,
+                3.1666665,
+                3.1666665
+              ],
+              [
+                0.3,
+                1,
+                0.8690475,
+                0.8690475
+              ],
+              [
+                1,
+                0,
+                -1.4285715,
+                -1.4285715
+              ]
+            ]
+          },
+          "material": "M_FX_Qigong_StreamAmber"
+        }
+      }
+    }
+  },
+  "timeline": {
+    "StreamsCyan": {
+      "kind": "burst",
+      "layer": "StreamsCyan",
+      "count": 1,
+      "start": 0.3333333333333333,
+      "every": 0.3333333333333333
+    },
+    "StreamsThin": {
+      "kind": "burst",
+      "layer": "StreamsThin",
+      "count": 1,
+      "start": 0.1,
+      "every": 0.1
+    },
+    "StreamsAmber": {
+      "kind": "burst",
+      "layer": "StreamsAmber",
+      "count": 1,
+      "start": 0.1111111111111111,
+      "every": 0.1111111111111111
+    }
+  }
+}

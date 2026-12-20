@@ -1,0 +1,99 @@
+{
+  "materials": {
+    "DepthGlass": {
+      "source": {
+        "format": "threert.material-composition/1",
+        "model": "unlit", "domain": "surface",
+        "nodes": {
+          "scenePixel": { "scene": "color", "uv": { "input": "screenUV" } },
+          "weight": { "op": "multiply", "a": { "input": "sceneDepth" }, "b": 0.25 }
+        },
+        "surfaces": {
+          "base": { "color": { "node": "scenePixel", "channels": "rgb" }, "opacity": { "node": "weight" } }
+        },
+        "layers": [{ "id": "glass", "surface": "base" }]
+      }
+    },
+    "Grade": {
+      "source": {
+        "format": "threert.material-composition/1",
+        "model": "unlit", "domain": "screen",
+        "parameters": {
+          "gain": { "type": "float", "unit": "ratio", "min": 0, "max": 2, "default": 0.5 }
+        },
+        "nodes": {
+          "backdrop": { "scene": "color", "uv": { "input": "screenUV" } },
+          "neighbor": { "op": "add", "a": { "input": "uv" }, "b": [0.125, 0] },
+          "range": { "scene": "depth", "uv": { "node": "neighbor" } },
+          "tint": { "op": "multiply", "a": { "node": "backdrop", "channels": "rgb" }, "b": { "param": "gain" } },
+          "distanceBlue": { "op": "multiply", "a": { "node": "range" }, "b": [0, 0, 0.0625] },
+          "normalBlue": { "op": "multiply", "a": { "input": "normal" }, "b": [0, 0, 0.03125] },
+          "positionRG": { "op": "multiply", "a": { "input": "position" }, "b": [0.0625, 0.0625, 0] },
+          "blue": { "op": "add", "a": { "node": "distanceBlue" }, "b": { "node": "normalBlue" } },
+          "grade": { "op": "add", "a": { "node": "positionRG" }, "b": { "node": "blue" } }
+        },
+        "surfaces": {
+          "image": { "color": { "node": "tint" }, "emissive": { "node": "grade" } }
+        },
+        "layers": [{ "id": "full", "surface": "image" }]
+      }
+    },
+    "Ripple": {
+      "source": {
+        "format": "threert.material-composition/1",
+        "model": "unlit", "domain": "distortion",
+        "parameters": {
+          "shift": { "type": "float", "unit": "ratio", "min": -0.5, "max": 0.5, "default": 0.125 }
+        },
+        "nodes": {
+          "move": { "op": "multiply", "a": [1, 0], "b": { "param": "shift" } }
+        },
+        "offset": { "node": "move" },
+        "surfaces": { "filter": { "color": [1, 1, 1], "opacity": 1 } },
+        "layers": [{ "id": "lens", "surface": "filter" }]
+      }
+    },
+    "Seal": {
+      "source": {
+        "format": "threert.material-composition/1",
+        "model": "unlit", "domain": "decal",
+        "textures": {
+          "stamp": { "type": "texture2d", "stage": "fragment", "colorSpace": "none", "resource": "SealMask" }
+        },
+        "parameters": {
+          "fade": { "type": "float", "unit": "ratio", "min": 0, "max": 1, "default": 0.5 }
+        },
+        "nodes": {
+          "mask": { "sample": "stamp", "uv": { "input": "uv" } },
+          "under": { "scene": "color", "uv": { "input": "screenUV" } },
+          "ink": { "op": "multiply", "a": { "node": "under", "channels": "rgb" }, "b": [0, 0.5, 1] },
+          "range": { "op": "multiply", "a": { "input": "sceneDepth" }, "b": 0.25 },
+          "blend": { "op": "multiply", "a": { "node": "range" }, "b": { "param": "fade" } },
+          "alpha": { "op": "multiply", "a": { "node": "mask", "channels": "r" }, "b": { "node": "blend" } }
+        },
+        "surfaces": {
+          "paint": { "color": { "node": "ink" }, "emissive": [0.5, 0, 0], "opacity": { "node": "alpha" } }
+        },
+        "layers": [{ "id": "print", "surface": "paint" }]
+      }
+    }
+  },
+  "effects": [{
+    "id": "Refraction", "finish": "idle",
+    "params": {
+      "bend": { "type": "float", "unit": "ratio", "read": "live", "range": [-0.5, 0.5], "default": 0.125 }
+    },
+    "layers": {
+      "lens": { "type": "emitter", "settings": {
+        "lifetime": 3, "space": "local", "startSize": 3.5, "startColor": [1, 1, 1, 1],
+        "motion": {
+          "position": [0, 0, -1], "rotation": [0, 0, 0, 1], "speed": [0, 0], "shape": { "kind": "point" },
+          "startRotation": [[0, 0], [0, 0], [0, 0]], "angularVelocity": [[0, 0], [0, 0], [0, 0]], "gravity": [0, 0, 0],
+          "velocity": { "linear": [0, 0, 0], "orbital": [0, 0, 0], "center": [0, 0, 0], "radial": 0, "multiplier": 1 }
+        },
+        "output": { "material": "Ripple", "shape": { "kind": "sprite" }, "bindings": { "shift": { "param": "bend" } } }
+      }}
+    },
+    "timeline": { "appear": { "kind": "burst", "layer": "lens", "count": 1 } }
+  }]
+}

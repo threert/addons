@@ -1,0 +1,440 @@
+{
+  "globals": {
+    "heat": {
+      "type": "float",
+      "unit": "ratio",
+      "default": 0.5,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "sky": {
+      "type": "color",
+      "space": "linear-srgb",
+      "default": [
+        0.5,
+        0.6,
+        0.75
+      ]
+    },
+    "wind": {
+      "type": "vec3",
+      "unit": "ratio",
+      "default": [
+        0,
+        -0.75,
+        0.5
+      ],
+      "range": [
+        -1,
+        1
+      ]
+    }
+  },
+  "materials": {
+    "Ember": {
+      "source": {
+        "type": "EnergyMaterial@1",
+        "inputs": {}
+      },
+      "textures": {
+        "maskMap": "Motif"
+      }
+    },
+    "Alloy": {
+      "source": {
+        "format": "threert.material-composition/1",
+        "model": "unlit",
+        "parameters": {
+          "paint": {
+            "type": "color",
+            "default": [
+              0.8,
+              0.4,
+              0.2
+            ]
+          },
+          "coverage": {
+            "type": "float",
+            "unit": "ratio",
+            "min": 0,
+            "max": 1,
+            "default": 0.75
+          },
+          "age": {
+            "type": "float",
+            "unit": "ratio",
+            "min": 0,
+            "max": 1,
+            "default": 0
+          }
+        },
+        "textures": {
+          "fabric": {
+            "type": "texture2d",
+            "stage": "fragment",
+            "colorSpace": "srgb",
+            "resource": "Weave"
+          },
+          "stencil": {
+            "type": "texture2d",
+            "stage": "fragment",
+            "colorSpace": "none",
+            "resource": "Motif"
+          }
+        },
+        "functions": {
+          "pigment": {
+            "inputs": {
+              "tone": "vec3",
+              "gain": "float"
+            },
+            "nodes": {
+              "scaled": {
+                "op": "multiply",
+                "a": {
+                  "arg": "tone"
+                },
+                "b": {
+                  "arg": "gain"
+                }
+              }
+            },
+            "output": {
+              "node": "scaled"
+            }
+          }
+        },
+        "nodes": {
+          "mask": {
+            "sample": "stencil",
+            "uv": {
+              "input": "uv"
+            }
+          },
+          "base": {
+            "sample": "fabric",
+            "uv": {
+              "input": "uv"
+            }
+          },
+          "ink": {
+            "call": "pigment",
+            "inputs": {
+              "tone": {
+                "param": "paint"
+              },
+              "gain": 0.5
+            }
+          },
+          "shine": {
+            "call": "pigment",
+            "inputs": {
+              "tone": {
+                "param": "paint"
+              },
+              "gain": 1
+            }
+          },
+          "edge": {
+            "fn": "stripeMask",
+            "inputs": {
+              "phase": {
+                "input": "uv",
+                "channels": "x"
+              }
+            },
+            "parameters": {
+              "duty": 0.5,
+              "footprint": 0
+            }
+          }
+        },
+        "surfaces": {
+          "cloth": {
+            "color": {
+              "node": "base",
+              "channels": "rgb"
+            },
+            "opacity": {
+              "node": "mask",
+              "channels": "a"
+            }
+          },
+          "ink": {
+            "color": {
+              "node": "ink"
+            }
+          },
+          "glow": {
+            "color": {
+              "node": "shine"
+            }
+          }
+        },
+        "layers": [
+          {
+            "id": "base",
+            "surface": "cloth"
+          },
+          {
+            "id": "print",
+            "surface": "ink",
+            "mask": {
+              "node": "mask",
+              "channels": "r"
+            },
+            "strength": {
+              "param": "coverage"
+            }
+          },
+          {
+            "id": "bloom",
+            "surface": "glow",
+            "mask": {
+              "node": "edge"
+            },
+            "strength": {
+              "param": "age"
+            }
+          }
+        ]
+      },
+      "render": {
+        "side": "double"
+      }
+    }
+  },
+  "effects": [
+    {
+      "id": "Forge",
+      "finish": "idle",
+      "layers": {
+        "unit": {
+          "type": "emitter",
+          "settings": {
+            "lifetime": 2,
+            "space": "world",
+            "startSize": 0.105,
+            "startColor": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "motion": {
+              "position": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "speed": [
+                0,
+                0
+              ],
+              "shape": {
+                "kind": "box",
+                "scale": [
+                  0.56,
+                  0.68,
+                  0.1
+                ],
+                "offset": [
+                  0,
+                  0,
+                  0
+                ],
+                "angles": [
+                  0,
+                  0,
+                  0
+                ]
+              },
+              "startRotation": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0
+                ]
+              ],
+              "angularVelocity": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0
+                ]
+              ],
+              "gravity": [
+                0,
+                0,
+                0
+              ]
+            },
+            "output": {
+              "material": "Ember",
+              "shape": {
+                "kind": "sprite"
+              },
+              "bindings": {
+                "gain": {
+                  "param": "heat"
+                },
+                "tint": {
+                  "param": "sky"
+                },
+                "flowDirection": {
+                  "param": "wind"
+                },
+                "rimPower": {
+                  "param": "edge"
+                }
+              },
+              "sort": {
+                "by": "distance"
+              }
+            },
+            "outputs": {
+              "alloy": {
+                "shape": {
+                  "kind": "mesh",
+                  "mesh": "SM_FX_TubeFlare"
+                },
+                "material": "Alloy",
+                "sort": {
+                  "by": "attribute",
+                  "attribute": "temperature"
+                },
+                "scale": 0.95,
+                "bindings": {
+                  "paint": {
+                    "param": "sky"
+                  },
+                  "coverage": {
+                    "attribute": "temperature"
+                  },
+                  "age": {
+                    "param": "heat"
+                  }
+                }
+              }
+            }
+          },
+          "simulation": {
+            "hz": 120,
+            "behaviors": [
+              {
+                "kind": "gravity",
+                "value": [
+                  0,
+                  -0.33,
+                  0
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "timeline": {
+        "shot": {
+          "kind": "burst",
+          "layer": "unit",
+          "count": 48
+        }
+      },
+      "params": {
+        "heat": {
+          "type": "float",
+          "unit": "ratio",
+          "default": 0.5,
+          "range": [
+            0,
+            1
+          ],
+          "global": "heat",
+          "read": "live"
+        },
+        "sky": {
+          "type": "color",
+          "space": "linear-srgb",
+          "default": [
+            0.5,
+            0.6,
+            0.75
+          ],
+          "global": "sky",
+          "read": "live"
+        },
+        "wind": {
+          "type": "vec3",
+          "unit": "ratio",
+          "default": [
+            0,
+            -0.75,
+            0.5
+          ],
+          "range": [
+            -1,
+            1
+          ],
+          "global": "wind",
+          "read": "live"
+        },
+        "edge": {
+          "type": "float",
+          "read": "live",
+          "unit": "exponent",
+          "range": [
+            1,
+            5
+          ],
+          "default": 2
+        }
+      },
+      "data": {
+        "emitters": {
+          "unit": {
+            "attributes": {
+              "temperature": {
+                "type": "float",
+                "init": {
+                  "add": [
+                    0.1,
+                    {
+                      "mul": [
+                        0.018,
+                        {
+                          "particle": "index"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "format": "threert.material-composition/1",
+  "model": "unlit",
+  "imports": {
+    "shared": { "kind": "layer", "asset": "Seal" },
+    "phase": { "kind": "function", "asset": "Phase" }
+  },
+  "parameters": {
+    "ink": { "type": "color", "default": [0.23, 0.86, 0.45] },
+    "rate": { "type": "float", "unit": "cyclesPerSecond", "min": -2, "max": 2, "default": 0.31 }
+  },
+  "nodes": {
+    "warped": { "call": "phase", "inputs": {
+      "point": { "input": "uv" }, "clock": { "input": "time" }, "speed": { "param": "rate" }
+    } },
+    "shift": { "op": "multiply", "a": { "node": "warped", "channels": "x" }, "b": 0.12 },
+    "offset": { "op": "vec3", "components": [{ "node": "shift" }, 0, 0] }
+  },
+  "vertex": {
+    "displacement": { "space": "world", "limit": 0.2, "value": { "node": "offset" } },
+    "varyings": { "patternUV": { "type": "vec2", "interpolation": "perspective", "value": { "input": "uv" } } }
+  },
+  "surfaces": {
+    "clear": { "color": [0, 0, 0], "opacity": 0 },
+    "ring": { "call": "shared", "inputs": {
+      "uv": { "varying": "patternUV" }, "clock": { "input": "time" }, "speed": { "param": "rate" }, "ink": { "param": "ink" }
+    } }
+  },
+  "layers": [
+    { "id": "base", "surface": "clear" },
+    { "id": "outer", "surface": "ring" }
+  ]
+}

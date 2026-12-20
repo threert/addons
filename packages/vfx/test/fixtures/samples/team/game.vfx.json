@@ -1,0 +1,1520 @@
+{
+  "id": "GameParticleSet",
+  "finish": "idle",
+  "bindings": {
+    "FX_BlackHole_Aim": {
+      "type": "point3",
+      "space": "world",
+      "missing": "freeze"
+    },
+    "FX_BlackHole_Core": {
+      "type": "point3",
+      "space": "world",
+      "missing": "freeze"
+    },
+    "FX_BlackHole_Explode": {
+      "type": "point3",
+      "space": "world",
+      "missing": "freeze"
+    },
+    "FX_Qigong_BeamGPU": {
+      "type": "point3",
+      "space": "world",
+      "missing": "freeze"
+    },
+    "FX_Qigong_ChargeGPU": {
+      "type": "point3",
+      "space": "world",
+      "missing": "freeze"
+    },
+    "FX_Starblade_ChargeGPU": {
+      "type": "point3",
+      "space": "world",
+      "missing": "freeze"
+    },
+    "FX_Starblade_FlyTrailGPU": {
+      "type": "point3",
+      "space": "world",
+      "missing": "freeze"
+    },
+    "FX_BlackHole_Seed": {
+      "type": "point3",
+      "space": "world",
+      "missing": "freeze"
+    },
+    "FX_Info_BulletTrailGPU": {
+      "type": "point3",
+      "space": "world",
+      "missing": "freeze"
+    }
+  },
+  "layers": {
+    "FX_BlackHole_Aim": {
+      "type": "emitter",
+      "inputs": {
+        "position": {
+          "binding": "FX_BlackHole_Aim"
+        }
+      },
+      "settings": {
+        "lifetime": 3,
+        "space": "local",
+        "startSize": [
+          0.008,
+          0.02
+        ],
+        "startColor": {
+          "from": [
+            0.93,
+            0.9,
+            1,
+            1
+          ],
+          "to": [
+            0.5,
+            0.28,
+            1,
+            1
+          ]
+        },
+        "motion": {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "startRotation": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "angularVelocity": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "speed": [
+            0,
+            0
+          ],
+          "gravity": [
+            0,
+            0,
+            0
+          ],
+          "shape": {
+            "kind": "sphere",
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "angles": [
+              0,
+              0,
+              0
+            ],
+            "offset": [
+              0,
+              0,
+              0
+            ],
+            "radius": 0.8,
+            "thickness": 0.6875
+          },
+          "sweep": {
+            "kind": "converge",
+            "power": 2.2,
+            "turns": 0.8,
+            "wobble": 0.03,
+            "cycle": {
+              "period": [
+                0.35,
+                0.7
+              ],
+              "repeat": true
+            }
+          }
+        },
+        "output": {
+          "shape": {
+            "kind": "stretched",
+            "length": 1,
+            "speed": 0.045
+          },
+          "material": "M_FX_BH_GpuDust",
+          "gain": 3,
+          "size": [
+            [
+              0,
+              0
+            ],
+            [
+              0.1,
+              1
+            ],
+            [
+              0.6,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "opacity": [
+            [
+              0,
+              0
+            ],
+            [
+              0.15,
+              1
+            ],
+            [
+              0.6,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        }
+      }
+    },
+    "FX_BlackHole_Core": {
+      "type": "emitter",
+      "inputs": {
+        "position": {
+          "binding": "FX_BlackHole_Core"
+        }
+      },
+      "settings": {
+        "lifetime": 3,
+        "space": "local",
+        "startSize": [
+          0.012,
+          0.035
+        ],
+        "startColor": {
+          "from": [
+            0.93,
+            0.9,
+            1,
+            1
+          ],
+          "to": [
+            0.5,
+            0.28,
+            1,
+            1
+          ]
+        },
+        "motion": {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "startRotation": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "angularVelocity": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "speed": [
+            0,
+            0
+          ],
+          "gravity": [
+            0,
+            0,
+            0
+          ],
+          "shape": {
+            "kind": "sphere",
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "angles": [
+              0,
+              0,
+              0
+            ],
+            "offset": [
+              0,
+              0,
+              0
+            ],
+            "radius": 16,
+            "thickness": 0.78125
+          },
+          "sweep": {
+            "kind": "converge",
+            "power": 2.6,
+            "turns": 1.4,
+            "wobble": 0.2,
+            "cycle": {
+              "period": [
+                1,
+                2.2
+              ],
+              "repeat": true
+            }
+          }
+        },
+        "output": {
+          "shape": {
+            "kind": "stretched",
+            "length": 1,
+            "speed": 0.048
+          },
+          "material": "M_FX_BH_GpuDust",
+          "gain": 1.4,
+          "size": [
+            [
+              0,
+              0
+            ],
+            [
+              0.1,
+              1
+            ],
+            [
+              0.6,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "opacity": [
+            [
+              0,
+              0
+            ],
+            [
+              0.15,
+              1
+            ],
+            [
+              0.6,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        }
+      }
+    },
+    "FX_BlackHole_Explode": {
+      "type": "emitter",
+      "inputs": {
+        "position": {
+          "binding": "FX_BlackHole_Explode"
+        }
+      },
+      "settings": {
+        "lifetime": 2.6,
+        "space": "world",
+        "startSize": [
+          0.02,
+          0.07
+        ],
+        "startColor": {
+          "from": [
+            0.93,
+            0.9,
+            1,
+            1
+          ],
+          "to": [
+            0.5,
+            0.28,
+            1,
+            1
+          ]
+        },
+        "motion": {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "startRotation": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "angularVelocity": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "speed": [
+            8.4,
+            24
+          ],
+          "gravity": [
+            0,
+            0,
+            0
+          ],
+          "shape": {
+            "kind": "sphere",
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "angles": [
+              0,
+              0,
+              0
+            ],
+            "offset": [
+              0,
+              0,
+              0
+            ],
+            "radius": 2.5,
+            "thickness": 0.8
+          },
+          "sweep": {
+            "kind": "burst",
+            "drag": 2.2,
+            "wobble": 0.6,
+            "cycle": {
+              "period": [
+                0.9,
+                2.6
+              ],
+              "repeat": false
+            }
+          }
+        },
+        "output": {
+          "shape": {
+            "kind": "stretched",
+            "length": 1,
+            "speed": 0.041999999999999996
+          },
+          "material": "M_FX_BH_GpuDust",
+          "gain": 3,
+          "size": [
+            [
+              0,
+              0
+            ],
+            [
+              0.1,
+              1
+            ],
+            [
+              0.6,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "opacity": [
+            [
+              0,
+              0
+            ],
+            [
+              0.15,
+              1
+            ],
+            [
+              0.4,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        }
+      }
+    },
+    "FX_Qigong_BeamGPU": {
+      "type": "emitter",
+      "inputs": {
+        "position": {
+          "binding": "FX_Qigong_BeamGPU"
+        }
+      },
+      "settings": {
+        "lifetime": 3,
+        "space": "local",
+        "startSize": [
+          0.015,
+          0.05
+        ],
+        "startColor": {
+          "from": [
+            1,
+            0.56,
+            0.12,
+            1
+          ],
+          "to": [
+            1,
+            0.95,
+            0.82,
+            1
+          ]
+        },
+        "motion": {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "startRotation": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "angularVelocity": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "speed": [
+            0,
+            0
+          ],
+          "gravity": [
+            0,
+            0,
+            0
+          ],
+          "shape": {
+            "kind": "cone",
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "angles": [
+              0,
+              0,
+              0
+            ],
+            "offset": [
+              0,
+              0,
+              0
+            ],
+            "angle": 0,
+            "arc": 6.283185307179586,
+            "radius": 1.15,
+            "thickness": 0.9130434782608695
+          },
+          "sweep": {
+            "kind": "stream",
+            "length": 320,
+            "turns": 1.6,
+            "expand": 0.35,
+            "wobble": 0.3,
+            "cycle": {
+              "period": [
+                0.45,
+                0.95
+              ],
+              "repeat": true
+            }
+          }
+        },
+        "output": {
+          "shape": {
+            "kind": "stretched",
+            "length": 1,
+            "speed": 0.0036
+          },
+          "material": "M_FX_Qigong_GpuDot",
+          "gain": 2.6,
+          "size": [
+            [
+              0,
+              0
+            ],
+            [
+              0.1,
+              1
+            ],
+            [
+              0.6,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "opacity": [
+            [
+              0,
+              0
+            ],
+            [
+              0.08,
+              1
+            ],
+            [
+              0.5,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        }
+      }
+    },
+    "FX_Qigong_ChargeGPU": {
+      "type": "emitter",
+      "inputs": {
+        "position": {
+          "binding": "FX_Qigong_ChargeGPU"
+        }
+      },
+      "settings": {
+        "lifetime": 3,
+        "space": "local",
+        "startSize": [
+          0.012,
+          0.026
+        ],
+        "startColor": {
+          "from": [
+            1,
+            0.56,
+            0.12,
+            1
+          ],
+          "to": [
+            1,
+            0.95,
+            0.82,
+            1
+          ]
+        },
+        "motion": {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "startRotation": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "angularVelocity": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "speed": [
+            0,
+            0
+          ],
+          "gravity": [
+            0,
+            0,
+            0
+          ],
+          "shape": {
+            "kind": "sphere",
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "angles": [
+              0,
+              0,
+              0
+            ],
+            "offset": [
+              0,
+              0,
+              0
+            ],
+            "radius": 4.5,
+            "thickness": 0.6444444444444444
+          },
+          "sweep": {
+            "kind": "converge",
+            "power": 2.3,
+            "turns": 0.3,
+            "wobble": 0.02,
+            "cycle": {
+              "period": [
+                0.5,
+                0.9
+              ],
+              "repeat": true
+            }
+          }
+        },
+        "output": {
+          "shape": {
+            "kind": "stretched",
+            "length": 1,
+            "speed": 0.048
+          },
+          "material": "M_FX_Qigong_GpuDot",
+          "gain": 3,
+          "size": [
+            [
+              0,
+              0
+            ],
+            [
+              0.1,
+              1
+            ],
+            [
+              0.6,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "opacity": [
+            [
+              0,
+              0
+            ],
+            [
+              0.3,
+              1
+            ],
+            [
+              0.9,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        }
+      }
+    },
+    "FX_Starblade_ChargeGPU": {
+      "type": "emitter",
+      "inputs": {
+        "position": {
+          "binding": "FX_Starblade_ChargeGPU"
+        }
+      },
+      "settings": {
+        "lifetime": 3,
+        "space": "local",
+        "startSize": [
+          0.008,
+          0.024
+        ],
+        "startColor": {
+          "from": [
+            0.22,
+            0.86,
+            1,
+            1
+          ],
+          "to": [
+            0.86,
+            0.98,
+            1,
+            1
+          ]
+        },
+        "motion": {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "startRotation": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "angularVelocity": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "speed": [
+            0,
+            0
+          ],
+          "gravity": [
+            0,
+            0,
+            0
+          ],
+          "shape": {
+            "kind": "sphere",
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "angles": [
+              0,
+              0,
+              0
+            ],
+            "offset": [
+              0,
+              0,
+              0
+            ],
+            "radius": 6.5,
+            "thickness": 0.6923076923076923
+          },
+          "sweep": {
+            "kind": "converge",
+            "power": 2.2,
+            "turns": 1.3,
+            "wobble": 0.25,
+            "cycle": {
+              "period": [
+                0.6,
+                1.2
+              ],
+              "repeat": true
+            }
+          }
+        },
+        "output": {
+          "shape": {
+            "kind": "stretched",
+            "length": 1,
+            "speed": 0.012
+          },
+          "material": "M_FX_Starblade_GpuDot",
+          "gain": 2.6,
+          "size": [
+            [
+              0,
+              0
+            ],
+            [
+              0.1,
+              1
+            ],
+            [
+              0.6,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "opacity": [
+            [
+              0,
+              0
+            ],
+            [
+              0.25,
+              1
+            ],
+            [
+              0.85,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        }
+      }
+    },
+    "FX_Starblade_FlyTrailGPU": {
+      "type": "emitter",
+      "inputs": {
+        "position": {
+          "binding": "FX_Starblade_FlyTrailGPU"
+        }
+      },
+      "settings": {
+        "space": "local",
+        "importance": "primary",
+        "lifetime": 3,
+        "startSize": [
+          0.02,
+          0.06
+        ],
+        "startColor": {
+          "from": [
+            0.22,
+            0.86,
+            1,
+            1
+          ],
+          "to": [
+            0.86,
+            0.98,
+            1,
+            1
+          ]
+        },
+        "motion": {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "speed": [
+            0.8,
+            0.8
+          ],
+          "gravity": [
+            0,
+            -0.6,
+            0
+          ],
+          "shape": {
+            "kind": "sphere",
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "angles": [
+              0,
+              0,
+              0
+            ],
+            "offset": [
+              0,
+              0,
+              0
+            ],
+            "radius": 4.2,
+            "thickness": 0.9047619047619048
+          },
+          "startRotation": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "angularVelocity": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "sweep": {
+            "kind": "wake",
+            "wobble": 0.5,
+            "cycle": {
+              "period": [
+                0.3,
+                0.8
+              ],
+              "repeat": true
+            }
+          }
+        },
+        "output": {
+          "material": "M_FX_Starblade_GpuDot",
+          "gain": 2.4,
+          "shape": {
+            "kind": "stretched",
+            "length": 1,
+            "speed": 0.004125
+          },
+          "size": [
+            [
+              0,
+              0
+            ],
+            [
+              0.05,
+              1
+            ],
+            [
+              0.3,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "opacity": [
+            [
+              0,
+              0
+            ],
+            [
+              0.05,
+              1
+            ],
+            [
+              0.4,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        }
+      }
+    },
+    "FX_BlackHole_Seed": {
+      "type": "emitter",
+      "inputs": {
+        "position": {
+          "binding": "FX_BlackHole_Seed"
+        }
+      },
+      "settings": {
+        "space": "local",
+        "importance": "primary",
+        "lifetime": 3,
+        "startSize": [
+          0.01,
+          0.03
+        ],
+        "startColor": {
+          "from": [
+            0.93,
+            0.9,
+            1,
+            1
+          ],
+          "to": [
+            0.5,
+            0.28,
+            1,
+            1
+          ]
+        },
+        "motion": {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "speed": [
+            0.5,
+            0.5
+          ],
+          "gravity": [
+            0,
+            0,
+            0
+          ],
+          "shape": {
+            "kind": "sphere",
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "angles": [
+              0,
+              0,
+              0
+            ],
+            "offset": [
+              0,
+              0,
+              0
+            ],
+            "radius": 0.3,
+            "thickness": 1
+          },
+          "startRotation": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "angularVelocity": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "sweep": {
+            "kind": "wake",
+            "wobble": 0.15,
+            "cycle": {
+              "period": [
+                0.5,
+                1.1
+              ],
+              "repeat": true
+            }
+          }
+        },
+        "output": {
+          "material": "M_FX_BH_GpuDust",
+          "gain": 3,
+          "shape": {
+            "kind": "stretched",
+            "length": 1,
+            "speed": 0.012
+          },
+          "size": [
+            [
+              0,
+              0
+            ],
+            [
+              0.1,
+              1
+            ],
+            [
+              0.6,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "opacity": [
+            [
+              0,
+              0
+            ],
+            [
+              0.15,
+              1
+            ],
+            [
+              0.6,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        }
+      }
+    },
+    "FX_Info_BulletTrailGPU": {
+      "type": "emitter",
+      "inputs": {
+        "position": {
+          "binding": "FX_Info_BulletTrailGPU"
+        }
+      },
+      "settings": {
+        "space": "local",
+        "importance": "primary",
+        "lifetime": 3,
+        "startSize": [
+          0.14,
+          0.42
+        ],
+        "startColor": {
+          "from": [
+            0.04,
+            0.2,
+            0.84,
+            2
+          ],
+          "to": [
+            0.1,
+            0.4,
+            1,
+            1
+          ]
+        },
+        "motion": {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "speed": [
+            0.25,
+            0.25
+          ],
+          "gravity": [
+            0,
+            0,
+            0
+          ],
+          "shape": {
+            "kind": "sphere",
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "angles": [
+              0,
+              0,
+              0
+            ],
+            "offset": [
+              0,
+              0,
+              0
+            ],
+            "radius": 0.22,
+            "thickness": 0.8181818181818181
+          },
+          "startRotation": [
+            [
+              0,
+              6.283185307179586
+            ],
+            [
+              0,
+              6.283185307179586
+            ],
+            [
+              0,
+              6.283185307179586
+            ]
+          ],
+          "angularVelocity": [
+            [
+              -3,
+              3
+            ],
+            [
+              2,
+              5
+            ],
+            [
+              -3,
+              3
+            ]
+          ],
+          "sweep": {
+            "kind": "wake",
+            "wobble": 0.14,
+            "cycle": {
+              "period": [
+                0.25,
+                0.62
+              ],
+              "repeat": true
+            }
+          }
+        },
+        "output": {
+          "material": "M_FX_Info_TrailCube",
+          "gain": 0.9,
+          "shape": {
+            "kind": "mesh",
+            "mesh": "cube"
+          },
+          "size": [
+            [
+              0,
+              0
+            ],
+            [
+              0.04,
+              1
+            ],
+            [
+              0.2,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "opacity": [
+            [
+              0,
+              0
+            ],
+            [
+              0.05,
+              1
+            ],
+            [
+              0.45,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "timeline": {
+    "FX_BlackHole_Aim": {
+      "kind": "burst",
+      "layer": "FX_BlackHole_Aim",
+      "count": 260
+    },
+    "FX_BlackHole_Core": {
+      "kind": "burst",
+      "layer": "FX_BlackHole_Core",
+      "count": 3200
+    },
+    "FX_BlackHole_Explode": {
+      "kind": "burst",
+      "layer": "FX_BlackHole_Explode",
+      "count": 5000
+    },
+    "FX_Qigong_BeamGPU": {
+      "kind": "burst",
+      "layer": "FX_Qigong_BeamGPU",
+      "count": 8000
+    },
+    "FX_Qigong_ChargeGPU": {
+      "kind": "burst",
+      "layer": "FX_Qigong_ChargeGPU",
+      "count": 600
+    },
+    "FX_Starblade_ChargeGPU": {
+      "kind": "burst",
+      "layer": "FX_Starblade_ChargeGPU",
+      "count": 1800
+    },
+    "FX_Starblade_FlyTrailGPU": {
+      "kind": "burst",
+      "layer": "FX_Starblade_FlyTrailGPU",
+      "count": 2200
+    },
+    "FX_BlackHole_Seed": {
+      "kind": "burst",
+      "layer": "FX_BlackHole_Seed",
+      "count": 700
+    },
+    "FX_Info_BulletTrailGPU": {
+      "kind": "burst",
+      "layer": "FX_Info_BulletTrailGPU",
+      "count": 90
+    }
+  }
+}

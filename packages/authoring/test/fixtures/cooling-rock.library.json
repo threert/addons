@@ -1,0 +1,72 @@
+{
+  "materials": {
+    "basalt": {
+      "source": {
+        "type": "LavaMaterial@1",
+        "inputs": {
+          "crackWidth": 0.12,
+          "rockScale": 2.7,
+          "flowSpeed": 0.3,
+          "seed": 42
+        }
+      }
+    }
+  },
+  "effects": [
+    {
+      "id": "CoolingRock",
+      "layers": {
+        "surface": {
+          "type": "emitter",
+          "settings": {
+            "space": "world",
+            "lifetime": 2.4,
+            "startSize": 1.25,
+            "startColor": [1, 1, 1, 1],
+            "motion": {
+              "shape": {
+                "kind": "point"
+              },
+              "position": [0, 0, 0],
+              "rotation": [0, 0, 0, 1],
+              "speed": [0, 0],
+              "gravity": [0, 0, 0],
+              "startRotation": [
+                [0, 0],
+                [0, 0],
+                [0, 0]
+              ],
+              "angularVelocity": [
+                [0, 0],
+                [0, 0],
+                [0, 0]
+              ]
+            },
+            "output": {
+              "shape": {
+                "kind": "sprite"
+              },
+              "material": "basalt",
+              "bindings": {
+                "temperature": {
+                  "curve": [
+                    [0, 1],
+                    [0.833333, 0.15],
+                    [1, 0.15]
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "timeline": {
+        "show": {
+          "kind": "burst",
+          "layer": "surface",
+          "count": 1
+        }
+      }
+    }
+  ]
+}

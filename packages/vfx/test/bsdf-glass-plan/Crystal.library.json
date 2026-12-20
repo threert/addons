@@ -1,0 +1,81 @@
+{
+  "materials": {
+    "Crystal": {
+      "source": {
+        "format": "threert.material-bsdf/1",
+        "parameters": {
+          "transmission": { "type": "float", "unit": "ratio", "min": 0, "max": 1, "default": 0.91 },
+          "thickness": { "type": "float", "unit": "localUnits", "min": 0, "max": 2, "default": 0.4 },
+          "attenuationColor": { "type": "color", "default": [0.15, 0.57, 0.92] },
+          "attenuationDistance": { "type": "float", "unit": "worldUnits", "min": 0, "max": 8, "default": 0.8 },
+          "ior": { "type": "float", "unit": "ratio", "min": 1, "max": 2.5, "default": 1.53 },
+          "dispersion": { "type": "float", "unit": "ratio", "min": 0, "max": 1, "default": 0.41 },
+          "inlay": { "type": "float", "unit": "ratio", "min": 0, "max": 1, "default": 0.84 },
+          "polish": { "type": "float", "unit": "ratio", "min": 0, "max": 1, "default": 0.75 }
+        },
+        "textures": {
+          "pattern": { "type": "texture2d", "colorSpace": "none", "resource": "InlayMask", "stage": "fragment" }
+        },
+        "base": {
+          "color": [0.98, 0.99, 1], "roughness": 0.19, "metalness": 0,
+          "transmission": { "param": "transmission" }, "thickness": { "param": "thickness" },
+          "attenuationColor": { "param": "attenuationColor" }, "attenuationDistance": { "param": "attenuationDistance" },
+          "ior": { "param": "ior" }, "dispersion": { "param": "dispersion" }
+        },
+        "layers": [
+          {
+            "id": "brass", "kind": "mix", "coverage": { "param": "inlay" },
+            "mask": { "texture": "pattern", "channel": "r" },
+            "surface": {
+              "color": [0.91, 0.66, 0.21], "roughness": 0.39, "metalness": 1,
+              "anisotropy": 0.76, "rotation": 0.54, "tangent": [0, 1, 0]
+            }
+          },
+          {
+            "id": "varnish", "kind": "coat", "coverage": { "param": "polish" },
+            "mask": { "texture": "pattern", "channel": "g" },
+            "ior": 1.45, "roughness": 0.28, "thicknessMm": 0.15, "absorptionPerMm": [0.1, 0.5, 0.2]
+          }
+        ]
+      }
+    }
+  },
+  "effects": [
+    {
+      "id": "Amulet", "finish": "idle",
+      "params": {
+        "transmission": { "type": "float", "unit": "ratio", "read": "live", "range": [0, 1], "default": 0.91 },
+        "thickness": { "type": "float", "unit": "localUnits", "read": "live", "range": [0, 2], "default": 0.4 },
+        "attenuationColor": { "type": "color", "space": "linear-srgb", "read": "live", "default": [0.15, 0.57, 0.92] },
+        "attenuationDistance": { "type": "float", "unit": "worldUnits", "read": "live", "range": [0, 8], "default": 0.8 },
+        "ior": { "type": "float", "unit": "ratio", "read": "live", "range": [1, 2.5], "default": 1.53 },
+        "dispersion": { "type": "float", "unit": "ratio", "read": "live", "range": [0, 1], "default": 0.41 },
+        "inlay": { "type": "float", "unit": "ratio", "read": "live", "range": [0, 1], "default": 0.84 },
+        "polish": { "type": "float", "unit": "ratio", "read": "live", "range": [0, 1], "default": 0.75 }
+      },
+      "layers": {
+        "body": {
+          "type": "emitter",
+          "settings": {
+            "space": "local", "lifetime": 2, "startSize": 1, "startColor": [1, 1, 1, 1],
+            "motion": {
+              "position": [0, 0, 0], "rotation": [0, 0, 0, 1], "speed": [0, 0],
+              "shape": { "kind": "point" }, "gravity": [0, 0, 0],
+              "startRotation": [[0, 0], [0, 0], [0, 0]], "angularVelocity": [[0, 0], [0, 0], [0, 0]]
+            },
+            "output": {
+              "material": "Crystal", "shape": { "kind": "mesh", "mesh": "Pendant" },
+              "bindings": {
+                "transmission": { "param": "transmission" }, "thickness": { "param": "thickness" },
+                "attenuationColor": { "param": "attenuationColor" }, "attenuationDistance": { "param": "attenuationDistance" },
+                "ior": { "param": "ior" }, "dispersion": { "param": "dispersion" },
+                "inlay": { "param": "inlay" }, "polish": { "param": "polish" }
+              }
+            }
+          }
+        }
+      },
+      "timeline": { "spawn": { "kind": "burst", "layer": "body", "count": 1 } }
+    }
+  ]
+}

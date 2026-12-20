@@ -1,0 +1,23 @@
+{
+  "name": "@threert/authoring",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./link": "./tools/link.mjs",
+    "./schemas/*": "./schemas/*"
+  },
+  "dependencies": {
+    "zod": "4.6.7",
+    "@threert/materials": "0.1.0",
+    "@threert/vfx": "0.1.0"
+  },
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "test": "node --test \"test/*.test.mjs\"",
+    "generate": "node tools/contracts.mjs && node tools/material.mjs && node tools/schemas.mjs",
+    "check:generated": "node tools/contracts.mjs --check && node tools/material.mjs --check && node tools/schemas.mjs --check"
+  },
+  "description": "Zod schemas, generated contracts and a command-line linker for materials and effects."
+}

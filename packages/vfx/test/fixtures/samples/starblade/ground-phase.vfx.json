@@ -1,0 +1,27 @@
+{
+  "id": "FX_Starblade_GroundArcPhase",
+  "finish": "idle",
+  "bindings": {
+    "anchor": {
+      "type": "point3",
+      "space": "world",
+      "missing": "kill"
+    }
+  },
+  "signals": {
+    "stop": {}
+  },
+  "parts": {
+    "loop": {
+      "effect": "FX_Starblade_GroundArc",
+      "origin": {
+        "binding": "anchor"
+      },
+      "until": [
+        "stop"
+      ],
+      "stop": "drain",
+      "maxTail": 0.5
+    }
+  }
+}

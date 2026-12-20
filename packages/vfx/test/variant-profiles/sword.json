@@ -1,0 +1,18 @@
+{
+  "entries": ["pairedSwords"],
+  "tiers": [
+    {
+      "id": "Full",
+      "requires": {"compute": true, "maxTextureDimension2D": 8192},
+      "variantBudget": {"materials": 4, "pipelines": 4}
+    },
+    {
+      "id": "Compact",
+      "materials": {
+        "M_FX_Qigong_Spark": "M_FX_Sword_Shard",
+        "M_FX_Sword_Dust": "M_FX_Sword_Shard"
+      },
+      "variantBudget": {"materials": 2, "pipelines": 3}
+    }
+  ]
+}

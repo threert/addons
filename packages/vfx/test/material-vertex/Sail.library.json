@@ -1,0 +1,65 @@
+{
+  "materials": {
+    "Sail": {
+      "source": {
+        "format": "threert.material-composition/1",
+        "model": "unlit",
+        "parameters": {
+          "bend": { "type": "float", "unit": "ratio", "default": 0.0625, "min": 0, "max": 1 },
+          "progress": { "type": "float", "unit": "ratio", "default": 0.25, "min": 0, "max": 1 },
+          "gain": { "type": "float", "unit": "ratio", "default": 0.5, "min": 0, "max": 1 },
+          "ink": { "type": "color", "default": [0.0625, 0, 0] }
+        },
+        "streams": [
+          { "attribute": "bend-axis", "type": "vec3", "stage": "vertex" },
+          { "attribute": "color", "type": "vec4", "stage": "vertex" },
+          { "attribute": "panel", "type": "float", "stage": "vertex" },
+          { "attribute": "weight", "type": "float", "stage": "fragment" }
+        ],
+        "nodes": {
+          "rise": { "op": "multiply", "a": { "param": "progress" }, "b": 0.25 },
+          "amplitude": { "op": "add", "a": { "node": "rise" }, "b": { "param": "bend" } },
+          "offset": { "op": "multiply", "a": { "stream": "bend-axis" }, "b": { "node": "amplitude" } },
+          "dyed": { "op": "multiply", "a": { "stream": "color", "channels": "rgb" }, "b": { "param": "gain" } },
+          "mark": { "op": "multiply", "a": { "varying": "panel-id" }, "b": { "param": "gain" } },
+          "blue": { "op": "multiply", "a": [0, 0, 1], "b": { "node": "mark" } },
+          "stain": { "op": "multiply", "a": { "stream": "weight" }, "b": { "param": "ink" } },
+          "base": { "op": "add", "a": { "node": "stain" }, "b": { "varying": "pigment" } },
+          "surface": { "op": "add", "a": { "node": "base" }, "b": { "node": "blue" } }
+        },
+        "vertex": {
+          "displacement": { "space": "object", "value": { "node": "offset" }, "limit": 0.25 },
+          "varyings": {
+            "pigment": { "type": "vec3", "value": { "node": "dyed" } },
+            "coverage": { "type": "float", "interpolation": "linear", "value": { "stream": "color", "channels": "a" } },
+            "panel-id": { "type": "float", "interpolation": "flat", "value": { "stream": "panel" } }
+          }
+        },
+        "surfaces": { "cloth": { "color": { "node": "surface" }, "opacity": { "varying": "coverage" } } },
+        "layers": [{ "id": "fabric", "surface": "cloth" }]
+      }
+    }
+  },
+  "effects": [{
+    "id": "Canvas", "finish": "idle",
+    "params": {
+      "bend": { "type": "float", "unit": "ratio", "range": [0, 1], "read": "live", "default": 0.0625 },
+      "gain": { "type": "float", "unit": "ratio", "range": [0, 1], "read": "live", "default": 0.5 }
+    },
+    "layers": {
+      "sail": { "type": "emitter", "settings": {
+        "space": "world", "lifetime": 2, "startSize": 1, "startColor": [1, 1, 1, 1],
+        "motion": {
+          "position": [0, 0, 0], "rotation": [0, 0, 0, 1],
+          "startRotation": [[0, 0], [0, 0], [0, 0]], "angularVelocity": [[0, 0], [0, 0], [0, 0]],
+          "gravity": [0, 0, 0], "shape": { "kind": "point" }, "speed": [0, 0]
+        },
+        "output": {
+          "material": "Sail", "shape": { "kind": "mesh", "mesh": "CanvasMesh" },
+          "bindings": { "bend": { "param": "bend" }, "gain": { "param": "gain" }, "progress": { "particle": "phase" } }
+        }
+      } }
+    },
+    "timeline": { "open": { "kind": "burst", "layer": "sail", "count": 1 } }
+  }]
+}

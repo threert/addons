@@ -1,0 +1,87 @@
+{
+  "materialAssets": {
+    "ThinSheet": {
+      "format": "threert.material-asset/1",
+      "kind": "layer",
+      "inputs": {"amount":"float","mask":"float","filter":"vec3","mm":"float"},
+      "nodes": {},
+      "output": {
+        "thinTransmission": {"arg":"amount"},
+        "thinMask": {"arg":"mask"},
+        "thinColor": {"arg":"filter"},
+        "thinThickness": {"arg":"mm"}
+      }
+    }
+  },
+  "materials": {
+    "Leaf": {
+      "render": {"side":"double"},
+      "source": {
+        "format": "threert.material-composition/1",
+        "model": "physical",
+        "imports": {"sheet":{"kind":"layer","asset":"ThinSheet"}},
+        "parameters": {
+          "amount": {"type":"float","unit":"ratio","min":0,"max":1,"default":0.76},
+          "mask": {"type":"float","unit":"ratio","min":0,"max":1,"default":1},
+          "filter": {"type":"color","default":[0.32,0.85,0.08]},
+          "mm": {"type":"float","unit":"mm","min":0,"max":4,"default":0.72}
+        },
+        "nodes": {
+          "x": {"op":"subtract","a":{"input":"uv","channels":"x"},"b":0.5},
+          "width": {"op":"abs","a":{"node":"x"}},
+          "blade": {"op":"smoothstep","a":0.008,"b":0.028,"c":{"node":"width"}},
+          "rise": {"op":"multiply","a":{"node":"width"},"b":0.48},
+          "span": {"op":"subtract","a":{"input":"uv","channels":"y"},"b":{"node":"rise"}},
+          "phase": {"op":"multiply","a":{"node":"span"},"b":32},
+          "wave": {"op":"sin","a":{"node":"phase"}},
+          "edges": {"op":"abs","a":{"node":"wave"}},
+          "fade": {"op":"smoothstep","a":0.01,"b":0.23,"c":{"node":"edges"}},
+          "lamina": {"op":"multiply","a":{"node":"fade"},"b":{"node":"blade"}},
+          "veins": {"op":"oneMinus","a":{"node":"lamina"}}
+        },
+        "surfaces": {
+          "base": {"color":[0.52,0.8,0.23],"roughness":0.62},
+          "membrane": {"call":"sheet","inputs":{
+            "amount":{"param":"amount"},"mask":{"param":"mask"},"filter":{"param":"filter"},"mm":{"param":"mm"}
+          }},
+          "vein": {"color":[0.36,0.5,0.11],"thinMask":0}
+        },
+        "layers": [
+          {"id":"base","surface":"base"},
+          {"id":"sheet","surface":"membrane"},
+          {"id":"veins","surface":"vein","mask":{"node":"veins"}}
+        ]
+      }
+    }
+  },
+  "effects": [
+    {
+      "id": "Foliage",
+      "finish": "idle",
+      "params": {
+        "amount": {"type":"float","read":"live","unit":"ratio","range":[0,1],"default":0.76},
+        "mask": {"type":"float","read":"live","unit":"ratio","range":[0,1],"default":1},
+        "filter": {"type":"color","space":"linear-srgb","read":"live","default":[0.32,0.85,0.08]},
+        "mm": {"type":"float","read":"live","unit":"mm","range":[0,4],"default":0.72}
+      },
+      "layers": {
+        "leaf": {
+          "type": "emitter",
+          "settings": {
+            "space":"world","lifetime":3,"startSize":1,"startColor":[1,1,1,1],
+            "motion": {
+              "position":[0,0,0],"rotation":[0,0,0,1],
+              "startRotation":[[0,0],[0,0],[0,0]],"angularVelocity":[[0,0],[0,0],[0,0]],
+              "gravity":[0,0,0],"shape":{"kind":"point"},"speed":[0,0]
+            },
+            "output": {
+              "material":"Leaf","shape":{"kind":"mesh","mesh":"BentLeaf"},
+              "bindings":{"amount":{"param":"amount"},"mask":{"param":"mask"},"filter":{"param":"filter"},"mm":{"param":"mm"}}
+            }
+          }
+        }
+      },
+      "timeline":{"spawn":{"kind":"burst","layer":"leaf","count":1}}
+    }
+  ]
+}

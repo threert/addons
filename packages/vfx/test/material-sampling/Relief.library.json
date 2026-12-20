@@ -1,0 +1,43 @@
+{
+  "materials": {
+    "Relief": {
+      "source": {
+        "format": "threert.material-composition/1",
+        "model": "unlit",
+        "parameters": {
+          "mip": {"type":"float","unit":"none","default":0,"min":0,"max":2}
+        },
+        "textures": {
+          "height": {"type":"texture2d","stage":"both","colorSpace":"none","resource":"ReliefMap"}
+        },
+        "nodes": {
+          "read": {"sample":"height","uv":[0.25,0.25],"level":{"param":"mip"}},
+          "shift": {"op":"multiply","a":{"node":"read","channels":"r"},"b":0.5},
+          "offset": {"op":"vec3","components":[{"node":"shift"},0,0]},
+          "compare": {"op":"vec3","components":[{"varying":"vertexR"},{"node":"read","channels":"r"},1]}
+        },
+        "vertex": {
+          "displacement": {"space":"world","value":{"node":"offset"},"limit":0.5},
+          "varyings": {"vertexR":{"type":"float","value":{"node":"read","channels":"r"}}}
+        },
+        "surfaces": {"plate":{"color":{"node":"compare"}}},
+        "layers": [{"id":"base","surface":"plate"}]
+      }
+    }
+  },
+  "effects": [{
+    "id": "Pulse", "finish": "idle",
+    "params": {"mip":{"type":"float","unit":"none","range":[0,2],"read":"live","default":0}},
+    "layers": {
+      "patch": {"type":"emitter","settings":{
+        "space":"world","lifetime":1,"startSize":1,"startColor":[1,1,1,1],
+        "motion":{
+          "position":[0,0,0],"rotation":[0,0,0,1],"startRotation":[[0,0],[0,0],[0,0]],
+          "angularVelocity":[[0,0],[0,0],[0,0]],"gravity":[0,0,0],"shape":{"kind":"point"},"speed":[0,0]
+        },
+        "output":{"material":"Relief","shape":{"kind":"mesh","mesh":"Panel"},"bindings":{"mip":{"param":"mip"}}}
+      }}
+    },
+    "timeline":{"open":{"kind":"burst","layer":"patch","count":1}}
+  }]
+}

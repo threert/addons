@@ -1,0 +1,126 @@
+{
+  "materials": {
+    "Lacquer": {
+      "source": {
+        "format": "threert.material-bsdf/1",
+        "parameters": {
+          "brushAngle": {"type": "float", "unit": "radians", "min": -6.284, "max": 6.284, "default": 0},
+          "brushPower": {"type": "float", "unit": "ratio", "min": 0, "max": 1, "default": 0.82},
+          "grainHeight": {"type": "float", "unit": "ratio", "min": 0, "max": 3, "default": 0.84},
+          "inkWeight": {"type": "float", "unit": "ratio", "min": 0, "max": 1, "default": 0.31},
+          "wet": {"type": "float", "unit": "ratio", "min": 0, "max": 1, "default": 0.82},
+          "coatAngle": {"type": "float", "unit": "radians", "min": -6.284, "max": 6.284, "default": -0.46}
+        },
+        "textures": {
+          "detail": {"type": "texture2d", "colorSpace": "none", "stage": "fragment", "resource": "MetalNormal"},
+          "ink": {"type": "texture2d", "colorSpace": "none", "stage": "fragment", "resource": "InkRelief"},
+          "waves": {"type": "texture2d", "colorSpace": "none", "stage": "fragment", "resource": "FilmNormal"},
+          "brush": {"type": "texture2d", "colorSpace": "none", "stage": "fragment", "resource": "Anisotropy"}
+        },
+        "base": {
+          "color": [0.91, 0.53, 0.22],
+          "roughness": 0.33,
+          "metalness": 1,
+          "normal": [0.025, -0.05, 1],
+          "tangent": [0.97, 0.21, 0],
+          "anisotropy": {"param": "brushPower"},
+          "rotation": {"param": "brushAngle"},
+          "normalMap": {
+            "texture": "detail",
+            "encoding": "rg",
+            "scale": {"param": "grainHeight"},
+            "uv": {"scale": [-1, 1], "offset": [1, 0]}
+          },
+          "tangentMap": {"texture": "brush", "strengthChannel": "b"}
+        },
+        "layers": [
+          {
+            "id": "ink",
+            "kind": "mix",
+            "coverage": {"param": "inkWeight"},
+            "surface": {
+              "color": [0.08, 0.27, 0.58],
+              "roughness": 0.43,
+              "metalness": 0.31,
+              "ior": 1.42,
+              "normalMap": {
+                "texture": "ink",
+                "encoding": "rgb",
+                "scale": 1.2,
+                "uv": {"rotation": 1.5707963267948966, "offset": [1, 0]}
+              },
+              "anisotropy": 0.61,
+              "tangent": [0, 1, 0],
+              "rotation": 0.39
+            }
+          },
+          {
+            "id": "film",
+            "kind": "coat",
+            "coverage": {"param": "wet"},
+            "mask": {"texture": "brush", "channel": "a"},
+            "roughness": 0.23,
+            "ior": 1.46,
+            "thicknessMm": 0.52,
+            "absorptionPerMm": [0.024, 0.14, 0.32],
+            "normalMap": {"texture": "waves", "encoding": "rg", "scale": 1.13, "uv": {"scale": [2, 1]}},
+            "rotation": {"param": "coatAngle"},
+            "anisotropy": 0.72,
+            "tangentMap": {"texture": "brush", "uv": {"rotation": -1.5707963267948966, "offset": [0, 1]}}
+          }
+        ]
+      }
+    }
+  },
+  "effects": [
+    {
+      "id": "Samples",
+      "finish": "idle",
+      "params": {
+        "brushAngle": {"type": "float", "read": "live", "unit": "radians", "range": [-6.284, 6.284], "default": 0},
+        "wet": {"type": "float", "read": "live", "unit": "ratio", "range": [0, 1], "default": 0.82}
+      },
+      "layers": {
+        "batch": {
+          "type": "emitter",
+          "settings": {
+            "lifetime": 2,
+            "space": "local",
+            "startSize": 0.48,
+            "startColor": [1, 1, 1, 1],
+            "motion": {
+              "position": [0, 0, 0],
+              "rotation": [0, 0, 0, 1],
+              "speed": [0, 0],
+              "shape": {"kind": "point"},
+              "gravity": [0, 0, 0],
+              "startRotation": [[0, 0], [0, 0], [0, 0]],
+              "angularVelocity": [[0, 0], [0, 0], [0, 0]]
+            },
+            "output": {
+              "shape": {"kind": "sprite"},
+              "offset": [-0.64, 0, 0],
+              "material": "Lacquer",
+              "bindings": {"brushAngle": {"param": "brushAngle"}, "wet": {"param": "wet"}}
+            },
+            "outputs": {
+              "streak": {
+                "shape": {"kind": "stretched", "length": 1.1, "speed": 0},
+                "offset": [0, 0, 0],
+                "material": "Lacquer",
+                "bindings": {"brushAngle": {"param": "brushAngle"}, "wet": {"param": "wet"}}
+              },
+              "plate": {
+                "shape": {"kind": "mesh", "mesh": "Coupon"},
+                "offset": [0.64, 0, 0],
+                "material": "Lacquer",
+                "bindings": {"brushAngle": {"param": "brushAngle"}, "wet": {"param": "wet"}}
+              }
+            }
+          }
+        }
+      },
+      "timeline": {"spawn": {"kind": "burst", "layer": "batch", "count": 1}}
+    }
+  ]
+}

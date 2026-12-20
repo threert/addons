@@ -1,0 +1,21 @@
+{
+  "format": "threert.material-asset/1",
+  "kind": "mask",
+  "inputs": {
+    "value": "float"
+  },
+  "nodes": {
+    "value2": {
+      "op": "multiply",
+      "a": {
+        "arg": "value"
+      },
+      "b": {
+        "arg": "value"
+      }
+    }
+  },
+  "output": {
+    "node": "value2"
+  }
+}

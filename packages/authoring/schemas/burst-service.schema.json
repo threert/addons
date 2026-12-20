@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "cellSize": {
+      "$ref": "#/$defs/__schema0"
+    },
+    "maxCells": {
+      "$ref": "#/$defs/__schema1"
+    },
+    "maxPending": {
+      "$ref": "#/$defs/__schema2"
+    },
+    "idleSeconds": {
+      "$ref": "#/$defs/__schema3"
+    },
+    "eventHistory": {
+      "$ref": "#/$defs/__schema4"
+    },
+    "effects": {
+      "$ref": "#/$defs/__schema5"
+    }
+  },
+  "required": [
+    "cellSize",
+    "maxCells",
+    "maxPending",
+    "effects"
+  ],
+  "additionalProperties": false,
+  "title": "ThreeRT spatial burst service",
+  "$defs": {
+    "__schema0": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Edge of a cubic world-space cell."
+    },
+    "__schema1": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4096
+    },
+    "__schema2": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 65536
+    },
+    "__schema3": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 9007199254,
+      "description": "Retire empty receivers after this delay."
+    },
+    "__schema4": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 65536,
+      "description": "Recently completed identities retained for duplicate checks."
+    },
+    "__schema5": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/__schema6"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/__schema7"
+      },
+      "minProperties": 1
+    },
+    "__schema6": {
+      "type": "string",
+      "pattern": "^(?!(?:constructor|hasOwnProperty|isPrototypeOf|propertyIsEnumerable|toLocaleString|toString|valueOf)$)[A-Za-z][A-Za-z0-9_-]{0,47}$"
+    },
+    "__schema7": {
+      "type": "object",
+      "properties": {
+        "signal": {
+          "$ref": "#/$defs/__schema6"
+        },
+        "position": {
+          "description": "Signal field of type point3. Defaults to point.",
+          "$ref": "#/$defs/__schema6"
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295,
+          "description": "Shared playback seed. Each occurrence keeps its own id."
+        },
+        "maxActivations": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4096,
+          "description": "Maximum overlapping hits per cell, within pool capacity."
+        },
+        "priority": {
+          "type": "number",
+          "description": "Renderer priority for every receiver of this effect."
+        }
+      },
+      "required": [
+        "signal"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

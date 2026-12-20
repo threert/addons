@@ -1,0 +1,354 @@
+{
+  "id": "FX_Qigong_ChargeCore_Excerpt",
+  "layers": {
+    "Flare": {
+      "type": "emitter",
+      "settings": {
+        "importance": "detail",
+        "lifetime": [
+          0.5,
+          0.8
+        ],
+        "startSize": [
+          1.2,
+          1.6
+        ],
+        "startColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "startColorSpace": "srgb",
+        "space": "local",
+        "motion": {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "shape": {
+            "kind": "point"
+          },
+          "speed": [
+            0,
+            0
+          ],
+          "startRotation": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              -0.43633232,
+              0.43633232
+            ]
+          ],
+          "angularVelocity": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              -0.6981317,
+              0.6981317
+            ]
+          ],
+          "gravity": [
+            0,
+            0,
+            0
+          ]
+        },
+        "output": {
+          "shape": {
+            "kind": "sprite"
+          },
+          "material": "M_FX_Qigong_Flare",
+          "opacity": [
+            [
+              0,
+              0
+            ],
+            [
+              0.4,
+              0.6
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        }
+      }
+    },
+    "Light": {
+      "type": "light",
+      "settings": {
+        "color": [
+          1,
+          0.27383841647314605,
+          0.01341174889765847
+        ],
+        "intensity": 6,
+        "radius": 11,
+        "envelope": {
+          "duration": 0.35,
+          "loop": true,
+          "curve": [
+            [
+              0,
+              0.75,
+              0.5,
+              0.5
+            ],
+            [
+              0.5,
+              1,
+              0,
+              0
+            ],
+            [
+              1,
+              0.75,
+              -0.5,
+              -0.5
+            ]
+          ]
+        }
+      }
+    },
+    "GlowWide": {
+      "type": "emitter",
+      "settings": {
+        "importance": "detail",
+        "lifetime": [
+          0.5,
+          0.7
+        ],
+        "startSize": [
+          1,
+          1.25
+        ],
+        "startColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "startColorSpace": "srgb",
+        "space": "local",
+        "motion": {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "shape": {
+            "kind": "point"
+          },
+          "speed": [
+            0,
+            0
+          ],
+          "startRotation": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "angularVelocity": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "gravity": [
+            0,
+            0,
+            0
+          ]
+        },
+        "output": {
+          "shape": {
+            "kind": "sprite"
+          },
+          "material": "M_FX_Qigong_GlowAmber",
+          "opacity": [
+            [
+              0,
+              0
+            ],
+            [
+              0.30000762951094834,
+              0.4
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        }
+      }
+    },
+    "CoreHot": {
+      "type": "emitter",
+      "settings": {
+        "importance": "detail",
+        "lifetime": [
+          0.25,
+          0.4
+        ],
+        "startSize": [
+          0.3,
+          0.4
+        ],
+        "startColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "startColorSpace": "srgb",
+        "space": "local",
+        "motion": {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "shape": {
+            "kind": "point"
+          },
+          "speed": [
+            0,
+            0
+          ],
+          "startRotation": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "angularVelocity": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "gravity": [
+            0,
+            0,
+            0
+          ]
+        },
+        "output": {
+          "shape": {
+            "kind": "sprite"
+          },
+          "material": "M_FX_Qigong_GlowHot",
+          "opacity": [
+            [
+              0,
+              0
+            ],
+            [
+              0.30000762951094834,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "timeline": {
+    "Flare": {
+      "kind": "burst",
+      "layer": "Flare",
+      "count": 1,
+      "start": 0.3333333333333333,
+      "every": 0.3333333333333333
+    },
+    "Light": {
+      "kind": "window",
+      "layer": "Light",
+      "tail": 0.25
+    },
+    "GlowWide": {
+      "kind": "burst",
+      "layer": "GlowWide",
+      "count": 1,
+      "start": 0.2,
+      "every": 0.2
+    },
+    "CoreHot": {
+      "kind": "burst",
+      "layer": "CoreHot",
+      "count": 1,
+      "start": 0.1,
+      "every": 0.1
+    }
+  }
+}

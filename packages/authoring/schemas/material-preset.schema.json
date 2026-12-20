@@ -1,0 +1,1055 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/__schema0"
+    },
+    {
+      "$ref": "#/$defs/__schema13"
+    },
+    {
+      "$ref": "#/$defs/__schema27"
+    },
+    {
+      "$ref": "#/$defs/__schema46"
+    },
+    {
+      "$ref": "#/$defs/__schema65"
+    },
+    {
+      "$ref": "#/$defs/__schema87"
+    },
+    {
+      "$ref": "#/$defs/__schema105"
+    }
+  ],
+  "title": "ThreeRT materials",
+  "description": "A material preset with optional inputs. The catalog and the selected preset supply defaults for omitted parameters.",
+  "$defs": {
+    "__schema0": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "$ref": "#/$defs/__schema1"
+        },
+        "inputs": {
+          "$ref": "#/$defs/__schema2"
+        }
+      },
+      "required": [
+        "type",
+        "inputs"
+      ],
+      "additionalProperties": false,
+      "title": "Lava",
+      "description": "A basalt crust over flowing magma. Heat changes only the glow in the cracks, preserving the crust pattern as it cools."
+    },
+    "__schema1": {
+      "type": "string",
+      "const": "LavaMaterial@1"
+    },
+    "__schema2": {
+      "type": "object",
+      "properties": {
+        "temperature": {
+          "$ref": "#/$defs/__schema3"
+        },
+        "crackWidth": {
+          "$ref": "#/$defs/__schema5"
+        },
+        "rockScale": {
+          "$ref": "#/$defs/__schema7"
+        },
+        "flowSpeed": {
+          "$ref": "#/$defs/__schema9"
+        },
+        "seed": {
+          "$ref": "#/$defs/__schema11"
+        }
+      },
+      "additionalProperties": false
+    },
+    "__schema3": {
+      "description": "Normalized heat from 0 (cold) to 1 (hottest) (ratio). Animate the absolute value in the fragment stage.",
+      "default": 0.8,
+      "$ref": "#/$defs/__schema4"
+    },
+    "__schema4": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "__schema5": {
+      "description": "Crack width as a fraction of the cell size (ratio). Animate the absolute value in the fragment stage.",
+      "default": 0.12,
+      "$ref": "#/$defs/__schema6"
+    },
+    "__schema6": {
+      "type": "number",
+      "minimum": 0.02,
+      "maximum": 0.28
+    },
+    "__schema7": {
+      "description": "Nominal number of cells per local unit (cellsPerUnit). Set only at creation.",
+      "default": 2.7,
+      "$ref": "#/$defs/__schema8"
+    },
+    "__schema8": {
+      "type": "number",
+      "minimum": 0.5,
+      "maximum": 12
+    },
+    "__schema9": {
+      "description": "Heat flow cycles per second (cyclesPerSecond). Set only at creation.",
+      "default": 0.3,
+      "$ref": "#/$defs/__schema10"
+    },
+    "__schema10": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 2
+    },
+    "__schema11": {
+      "description": "Integer seed for the crust pattern (none). Set only at creation.",
+      "default": 42,
+      "$ref": "#/$defs/__schema12"
+    },
+    "__schema12": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 65535
+    },
+    "__schema13": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "$ref": "#/$defs/__schema14"
+        },
+        "inputs": {
+          "$ref": "#/$defs/__schema15"
+        }
+      },
+      "required": [
+        "type",
+        "inputs"
+      ],
+      "additionalProperties": false,
+      "title": "Rock",
+      "description": "Layers of stone with pale mineral veins and dark cracks. The pattern uses object-space coordinates and requires no UVs."
+    },
+    "__schema14": {
+      "type": "string",
+      "const": "RockMaterial@1"
+    },
+    "__schema15": {
+      "type": "object",
+      "properties": {
+        "tint": {
+          "$ref": "#/$defs/__schema16"
+        },
+        "rockScale": {
+          "$ref": "#/$defs/__schema19"
+        },
+        "surfaceRoughness": {
+          "$ref": "#/$defs/__schema21"
+        },
+        "crackWidth": {
+          "$ref": "#/$defs/__schema23"
+        },
+        "seed": {
+          "$ref": "#/$defs/__schema25"
+        }
+      },
+      "additionalProperties": false
+    },
+    "__schema16": {
+      "description": "Base color as a linear sRGB triplet with components from 0 to 1 (linear-srgb). Animate the absolute value in the fragment stage.",
+      "default": [
+        0.34,
+        0.27,
+        0.21
+      ],
+      "$ref": "#/$defs/__schema17"
+    },
+    "__schema17": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "$ref": "#/$defs/__schema18"
+        },
+        {
+          "$ref": "#/$defs/__schema18"
+        },
+        {
+          "$ref": "#/$defs/__schema18"
+        }
+      ],
+      "items": false,
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "__schema18": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "__schema19": {
+      "description": "Nominal number of cells per local unit (cellsPerUnit). Set only at creation.",
+      "default": 2.7,
+      "$ref": "#/$defs/__schema20"
+    },
+    "__schema20": {
+      "type": "number",
+      "minimum": 0.5,
+      "maximum": 12
+    },
+    "__schema21": {
+      "description": "Base surface roughness, from 0 (polished) to 1 (a rough fracture) (ratio). Animate the absolute value in the fragment stage.",
+      "default": 0.82,
+      "$ref": "#/$defs/__schema22"
+    },
+    "__schema22": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "__schema23": {
+      "description": "Crack width as a fraction of the cell size (ratio). Animate the absolute value in the fragment stage.",
+      "default": 0.065,
+      "$ref": "#/$defs/__schema24"
+    },
+    "__schema24": {
+      "type": "number",
+      "minimum": 0.02,
+      "maximum": 0.28
+    },
+    "__schema25": {
+      "description": "Integer seed for the crust pattern (none). Set only at creation.",
+      "default": 42,
+      "$ref": "#/$defs/__schema26"
+    },
+    "__schema26": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 65535
+    },
+    "__schema27": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "$ref": "#/$defs/__schema28"
+        },
+        "inputs": {
+          "$ref": "#/$defs/__schema29"
+        }
+      },
+      "required": [
+        "type",
+        "inputs"
+      ],
+      "additionalProperties": false,
+      "title": "Dissolve",
+      "description": "Local 3D noise cuts irregular holes with glowing edges. Progress controls the shape, while time modulates only the edge brightness."
+    },
+    "__schema28": {
+      "type": "string",
+      "const": "DissolveMaterial@1"
+    },
+    "__schema29": {
+      "type": "object",
+      "properties": {
+        "progress": {
+          "$ref": "#/$defs/__schema30"
+        },
+        "edgeWidth": {
+          "$ref": "#/$defs/__schema32"
+        },
+        "edgeGain": {
+          "$ref": "#/$defs/__schema34"
+        },
+        "edgeColor": {
+          "$ref": "#/$defs/__schema36"
+        },
+        "tint": {
+          "$ref": "#/$defs/__schema39"
+        },
+        "noiseScale": {
+          "$ref": "#/$defs/__schema42"
+        },
+        "seed": {
+          "$ref": "#/$defs/__schema44"
+        }
+      },
+      "additionalProperties": false
+    },
+    "__schema30": {
+      "description": "Dissolve threshold. At 0 the surface is intact with no glow. At 1 it disappears (ratio). Animate the absolute value in the fragment stage.",
+      "default": 0.4,
+      "$ref": "#/$defs/__schema31"
+    },
+    "__schema31": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "__schema32": {
+      "description": "Width of the glowing edge in normalized noise values (ratio). Animate the absolute value in the fragment stage.",
+      "default": 0.065,
+      "$ref": "#/$defs/__schema33"
+    },
+    "__schema33": {
+      "type": "number",
+      "minimum": 0.001,
+      "maximum": 0.25
+    },
+    "__schema34": {
+      "description": "Edge emission strength. Set to 0 to keep the cutout and disable the glow (ratio). Animate the absolute value in the fragment stage.",
+      "default": 1.5,
+      "$ref": "#/$defs/__schema35"
+    },
+    "__schema35": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 4
+    },
+    "__schema36": {
+      "description": "Edge emission color as a linear sRGB triplet (linear-srgb). Animate the absolute value in the fragment stage.",
+      "default": [
+        1,
+        0.115,
+        0.008
+      ],
+      "$ref": "#/$defs/__schema37"
+    },
+    "__schema37": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "$ref": "#/$defs/__schema38"
+        },
+        {
+          "$ref": "#/$defs/__schema38"
+        },
+        {
+          "$ref": "#/$defs/__schema38"
+        }
+      ],
+      "items": false,
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "__schema38": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "__schema39": {
+      "description": "Base color of the remaining surface as a linear sRGB triplet (linear-srgb). Animate the absolute value in the fragment stage.",
+      "default": [
+        0.09,
+        0.19,
+        0.28
+      ],
+      "$ref": "#/$defs/__schema40"
+    },
+    "__schema40": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "$ref": "#/$defs/__schema41"
+        },
+        {
+          "$ref": "#/$defs/__schema41"
+        },
+        {
+          "$ref": "#/$defs/__schema41"
+        }
+      ],
+      "items": false,
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "__schema41": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "__schema42": {
+      "description": "Noise cells per local unit. Higher values produce smaller, more numerous holes (cellsPerUnit). Set only at creation.",
+      "default": 2.4,
+      "$ref": "#/$defs/__schema43"
+    },
+    "__schema43": {
+      "type": "number",
+      "minimum": 0.25,
+      "maximum": 12
+    },
+    "__schema44": {
+      "description": "Integer seed for the hole pattern (none). Set only at creation.",
+      "default": 42,
+      "$ref": "#/$defs/__schema45"
+    },
+    "__schema45": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 65535
+    },
+    "__schema46": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "$ref": "#/$defs/__schema47"
+        },
+        "inputs": {
+          "$ref": "#/$defs/__schema48"
+        }
+      },
+      "required": [
+        "type",
+        "inputs"
+      ],
+      "additionalProperties": false,
+      "title": "Energy",
+      "description": "A double-sided transparent energy field with a Fresnel rim, curved light bands and filaments flowing in the opposite direction. Requires no scene lighting."
+    },
+    "__schema47": {
+      "type": "string",
+      "const": "EnergyMaterial@1"
+    },
+    "__schema48": {
+      "type": "object",
+      "properties": {
+        "gain": {
+          "$ref": "#/$defs/__schema49"
+        },
+        "rimPower": {
+          "$ref": "#/$defs/__schema51"
+        },
+        "tint": {
+          "$ref": "#/$defs/__schema53"
+        },
+        "flowDirection": {
+          "$ref": "#/$defs/__schema56"
+        },
+        "flowSpeed": {
+          "$ref": "#/$defs/__schema59"
+        },
+        "flowScale": {
+          "$ref": "#/$defs/__schema61"
+        },
+        "seed": {
+          "$ref": "#/$defs/__schema63"
+        }
+      },
+      "additionalProperties": false
+    },
+    "__schema49": {
+      "description": "Brightness. Set to 0 to hide the field. Highlight compression preserves detail at high values (ratio). Animate the absolute value in the fragment stage.",
+      "default": 1,
+      "$ref": "#/$defs/__schema50"
+    },
+    "__schema50": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 4
+    },
+    "__schema51": {
+      "description": "Fresnel exponent. Higher values concentrate the rim at grazing angles (exponent). Animate the absolute value in the fragment stage.",
+      "default": 2.4,
+      "$ref": "#/$defs/__schema52"
+    },
+    "__schema52": {
+      "type": "number",
+      "minimum": 0.25,
+      "maximum": 8
+    },
+    "__schema53": {
+      "description": "Main band color as a linear sRGB triplet (linear-srgb). Animate the absolute value in the fragment stage.",
+      "default": [
+        0.025,
+        0.65,
+        1
+      ],
+      "$ref": "#/$defs/__schema54"
+    },
+    "__schema54": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "$ref": "#/$defs/__schema55"
+        },
+        {
+          "$ref": "#/$defs/__schema55"
+        },
+        {
+          "$ref": "#/$defs/__schema55"
+        }
+      ],
+      "items": false,
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "__schema55": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "__schema56": {
+      "description": "Local XYZ displacement of the distortion field per phase cycle. Negative components reverse motion. A zero vector holds the field still (ratio). Animate the absolute value in the fragment stage.",
+      "default": [
+        0.37,
+        -0.4,
+        0.17
+      ],
+      "$ref": "#/$defs/__schema57"
+    },
+    "__schema57": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "$ref": "#/$defs/__schema58"
+        },
+        {
+          "$ref": "#/$defs/__schema58"
+        },
+        {
+          "$ref": "#/$defs/__schema58"
+        }
+      ],
+      "items": false,
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "__schema58": {
+      "type": "number",
+      "minimum": -1,
+      "maximum": 1
+    },
+    "__schema59": {
+      "description": "Main band cycles per second. Set to 0 to freeze all motion (cyclesPerSecond). Set only at creation.",
+      "default": 0.22,
+      "$ref": "#/$defs/__schema60"
+    },
+    "__schema60": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 2
+    },
+    "__schema61": {
+      "description": "Nominal light bands per local unit. Higher values produce a denser pattern (cellsPerUnit). Set only at creation.",
+      "default": 1.55,
+      "$ref": "#/$defs/__schema62"
+    },
+    "__schema62": {
+      "type": "number",
+      "minimum": 0.25,
+      "maximum": 8
+    },
+    "__schema63": {
+      "description": "Integer seed for the energy flow pattern (none). Set only at creation.",
+      "default": 42,
+      "$ref": "#/$defs/__schema64"
+    },
+    "__schema64": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 65535
+    },
+    "__schema65": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "$ref": "#/$defs/__schema66"
+        },
+        "inputs": {
+          "$ref": "#/$defs/__schema67"
+        }
+      },
+      "required": [
+        "type",
+        "inputs"
+      ],
+      "additionalProperties": false,
+      "title": "Crystal",
+      "description": "Transmissive crystal with hexagonal growth bands. Use an environment map to light the facets and a high-contrast opaque background to reveal screen-space refraction."
+    },
+    "__schema66": {
+      "type": "string",
+      "const": "CrystalMaterial@1"
+    },
+    "__schema67": {
+      "type": "object",
+      "properties": {
+        "tint": {
+          "$ref": "#/$defs/__schema68"
+        },
+        "surfaceRoughness": {
+          "$ref": "#/$defs/__schema71"
+        },
+        "volumeThickness": {
+          "$ref": "#/$defs/__schema73"
+        },
+        "refractiveIndex": {
+          "$ref": "#/$defs/__schema75"
+        },
+        "transmissionAmount": {
+          "$ref": "#/$defs/__schema77"
+        },
+        "absorptionDistance": {
+          "$ref": "#/$defs/__schema79"
+        },
+        "dispersionStrength": {
+          "$ref": "#/$defs/__schema81"
+        },
+        "etchStrength": {
+          "$ref": "#/$defs/__schema83"
+        },
+        "etchScale": {
+          "$ref": "#/$defs/__schema85"
+        }
+      },
+      "additionalProperties": false
+    },
+    "__schema68": {
+      "description": "Fraction of white light remaining in each channel after one attenuation distance. Also sets the base color of the opaque component (linear-srgb). Animate the absolute value in the fragment stage.",
+      "default": [
+        0.035,
+        0.43,
+        0.945
+      ],
+      "$ref": "#/$defs/__schema69"
+    },
+    "__schema69": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "$ref": "#/$defs/__schema70"
+        },
+        {
+          "$ref": "#/$defs/__schema70"
+        },
+        {
+          "$ref": "#/$defs/__schema70"
+        }
+      ],
+      "items": false,
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "__schema70": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "__schema71": {
+      "description": "Surface roughness. Higher values blur both reflections and refractions (ratio). Animate the absolute value in the fragment stage.",
+      "default": 0.085,
+      "$ref": "#/$defs/__schema72"
+    },
+    "__schema72": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "__schema73": {
+      "description": "Approximate thickness in local units. Controls refraction offset and absorption. Set to 0 for a thin sheet (localUnits). Animate the absolute value in the fragment stage.",
+      "default": 1.1,
+      "$ref": "#/$defs/__schema74"
+    },
+    "__schema74": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 4
+    },
+    "__schema75": {
+      "description": "Index of refraction relative to air. A value of 1 gives no offset. Higher values increase the offset across facets (ratio). Animate the absolute value in the fragment stage.",
+      "default": 1.55,
+      "$ref": "#/$defs/__schema76"
+    },
+    "__schema76": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 2.5
+    },
+    "__schema77": {
+      "description": "Fraction of light transmitted through the surface, from 0 (opaque) to 1 (maximum transmission). Independent of alpha blending (ratio). Animate the absolute value in the fragment stage.",
+      "default": 0.985,
+      "$ref": "#/$defs/__schema78"
+    },
+    "__schema78": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "__schema79": {
+      "description": "World-space distance over which white light fades to tint. Larger values make a crystal of the same thickness clearer (worldUnits). Set only at creation.",
+      "default": 1.3,
+      "$ref": "#/$defs/__schema80"
+    },
+    "__schema80": {
+      "type": "number",
+      "minimum": 0.05,
+      "maximum": 20
+    },
+    "__schema81": {
+      "description": "Color separation at refracted edges. Set to 0 to avoid separate samples for each color channel (ratio). Set only at creation.",
+      "default": 0.38,
+      "$ref": "#/$defs/__schema82"
+    },
+    "__schema82": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "__schema83": {
+      "description": "Growth band intensity. Set to 0 for a polished surface. Higher values roughen the etched lines and increase absorption in adjacent bands (ratio). Animate the absolute value in the fragment stage.",
+      "default": 0.38,
+      "$ref": "#/$defs/__schema84"
+    },
+    "__schema84": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "__schema85": {
+      "description": "Average number of growth layers per local unit along the Y axis. Higher values produce denser bands (cyclesPerUnit). Set only at creation.",
+      "default": 3.5,
+      "$ref": "#/$defs/__schema86"
+    },
+    "__schema86": {
+      "type": "number",
+      "minimum": 0.5,
+      "maximum": 12
+    },
+    "__schema87": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "$ref": "#/$defs/__schema88"
+        },
+        "inputs": {
+          "$ref": "#/$defs/__schema89"
+        }
+      },
+      "required": [
+        "type",
+        "inputs"
+      ],
+      "additionalProperties": false,
+      "title": "Fabric",
+      "description": "Yarn, pile or leather grain follows the mesh UVs. Both sides receive light. Lace and hosiery use cutout coverage."
+    },
+    "__schema88": {
+      "type": "string",
+      "const": "FabricMaterial@1"
+    },
+    "__schema89": {
+      "type": "object",
+      "properties": {
+        "preset": {
+          "$ref": "#/$defs/__schema90"
+        },
+        "tint": {
+          "$ref": "#/$defs/__schema92"
+        },
+        "surfaceRoughness": {
+          "$ref": "#/$defs/__schema95"
+        },
+        "weaveScale": {
+          "$ref": "#/$defs/__schema97"
+        },
+        "fiberSheen": {
+          "$ref": "#/$defs/__schema99"
+        },
+        "weaveDepth": {
+          "$ref": "#/$defs/__schema101"
+        },
+        "weaveAngle": {
+          "$ref": "#/$defs/__schema103"
+        }
+      },
+      "additionalProperties": false
+    },
+    "__schema90": {
+      "description": "Weave or surface type. The selected preset supplies defaults for any inputs you omit (preset). Set only at creation.",
+      "default": "denim",
+      "$ref": "#/$defs/__schema91"
+    },
+    "__schema91": {
+      "type": "string",
+      "enum": [
+        "woven",
+        "jersey",
+        "rib",
+        "satin",
+        "denim",
+        "velvet",
+        "leather",
+        "lace",
+        "wool",
+        "hosiery",
+        "silk"
+      ]
+    },
+    "__schema92": {
+      "description": "Dye color as a linear sRGB triplet with components from 0 to 1 (linear-srgb). Animate the absolute value in the fragment stage.",
+      "default": [
+        0.0343398068028541,
+        0.06662593863608139,
+        0.12213877222015301
+      ],
+      "$ref": "#/$defs/__schema93"
+    },
+    "__schema93": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "$ref": "#/$defs/__schema94"
+        },
+        {
+          "$ref": "#/$defs/__schema94"
+        },
+        {
+          "$ref": "#/$defs/__schema94"
+        }
+      ],
+      "items": false,
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "__schema94": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "__schema95": {
+      "description": "Base surface roughness. Lower values produce tighter highlights (ratio). Animate the absolute value in the fragment stage.",
+      "default": 0.87,
+      "$ref": "#/$defs/__schema96"
+    },
+    "__schema96": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "__schema97": {
+      "description": "Pattern density multiplier per UV unit. Higher values produce finer stitches or grain (ratio). Animate the absolute value in the fragment stage.",
+      "default": 1.2,
+      "$ref": "#/$defs/__schema98"
+    },
+    "__schema98": {
+      "type": "number",
+      "minimum": 0.25,
+      "maximum": 4
+    },
+    "__schema99": {
+      "description": "Fiber sheen intensity. On satin and silk, the sheen follows the weave direction (ratio). Animate the absolute value in the fragment stage.",
+      "default": 0.35,
+      "$ref": "#/$defs/__schema100"
+    },
+    "__schema100": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "__schema101": {
+      "description": "Normal relief multiplier. Set to 0 to flatten the yarn or grain while preserving color and cutouts (ratio). Animate the absolute value in the fragment stage.",
+      "default": 1,
+      "$ref": "#/$defs/__schema102"
+    },
+    "__schema102": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 2
+    },
+    "__schema103": {
+      "description": "Rotation about the UV center in degrees. Positive angles rotate from U toward V (degrees). Animate the absolute value in the fragment stage.",
+      "default": 0,
+      "$ref": "#/$defs/__schema104"
+    },
+    "__schema104": {
+      "type": "number",
+      "minimum": -180,
+      "maximum": 180
+    },
+    "__schema105": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "$ref": "#/$defs/__schema106"
+        },
+        "inputs": {
+          "$ref": "#/$defs/__schema107"
+        }
+      },
+      "required": [
+        "type",
+        "inputs"
+      ],
+      "additionalProperties": false,
+      "title": "Skin",
+      "description": "Each light samples preintegrated scattering by curvature and incidence angle. Adjust pores, pigmentation and oil highlights independently. Use smooth normals and direct side lighting to see the transition into shadow."
+    },
+    "__schema106": {
+      "type": "string",
+      "const": "SkinMaterial@1"
+    },
+    "__schema107": {
+      "type": "object",
+      "properties": {
+        "tint": {
+          "$ref": "#/$defs/__schema108"
+        },
+        "scatterStrength": {
+          "$ref": "#/$defs/__schema111"
+        },
+        "scatterRadius": {
+          "$ref": "#/$defs/__schema113"
+        },
+        "surfaceRoughness": {
+          "$ref": "#/$defs/__schema115"
+        },
+        "oilStrength": {
+          "$ref": "#/$defs/__schema117"
+        },
+        "oilRoughness": {
+          "$ref": "#/$defs/__schema119"
+        },
+        "poreStrength": {
+          "$ref": "#/$defs/__schema121"
+        },
+        "poreSize": {
+          "$ref": "#/$defs/__schema123"
+        },
+        "variation": {
+          "$ref": "#/$defs/__schema125"
+        },
+        "millimetersPerUnit": {
+          "$ref": "#/$defs/__schema127"
+        }
+      },
+      "additionalProperties": false
+    },
+    "__schema108": {
+      "description": "Diffuse skin color as a linear sRGB triplet (linear-srgb). Animate the absolute value in the fragment stage.",
+      "default": [
+        0.5,
+        0.205,
+        0.125
+      ],
+      "$ref": "#/$defs/__schema109"
+    },
+    "__schema109": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "$ref": "#/$defs/__schema110"
+        },
+        {
+          "$ref": "#/$defs/__schema110"
+        },
+        {
+          "$ref": "#/$defs/__schema110"
+        }
+      ],
+      "items": false,
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "__schema110": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "__schema111": {
+      "description": "Scattering weight for direct diffuse light. Use 0 for the original lighting and 1 for the full preintegrated result (ratio). Animate the absolute value in the fragment stage.",
+      "default": 0.9,
+      "$ref": "#/$defs/__schema112"
+    },
+    "__schema112": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "__schema113": {
+      "description": "Standard deviation of red light diffusion along the surface in millimeters. Green and blue diffuse over successively shorter distances. Set to 0 to disable scattering (mm). Animate the absolute value in the fragment stage.",
+      "default": 4.5,
+      "$ref": "#/$defs/__schema114"
+    },
+    "__schema114": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 20
+    },
+    "__schema115": {
+      "description": "Microfacet roughness of the base layer. Controls the width of the primary highlight (ratio). Animate the absolute value in the fragment stage.",
+      "default": 0.56,
+      "$ref": "#/$defs/__schema116"
+    },
+    "__schema116": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "__schema117": {
+      "description": "Strength of the secondary GGX highlight from surface oil. Set to 0 to remove the oil layer (ratio). Animate the absolute value in the fragment stage.",
+      "default": 0.32,
+      "$ref": "#/$defs/__schema118"
+    },
+    "__schema118": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "__schema119": {
+      "description": "Oil layer roughness. Lower values produce tighter highlights. Has no effect when oil strength is 0 (ratio). Animate the absolute value in the fragment stage.",
+      "default": 0.27,
+      "$ref": "#/$defs/__schema120"
+    },
+    "__schema120": {
+      "type": "number",
+      "minimum": 0.08,
+      "maximum": 1
+    },
+    "__schema121": {
+      "description": "How strongly pores affect normals, roughness and local occlusion. Set to 0 for a smooth surface (ratio). Animate the absolute value in the fragment stage.",
+      "default": 0.45,
+      "$ref": "#/$defs/__schema122"
+    },
+    "__schema122": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "__schema123": {
+      "description": "Nominal pore cell size in millimeters. Sets pore diameter and spacing. Fine detail fades with distance (mm). Set only at creation.",
+      "default": 0.9,
+      "$ref": "#/$defs/__schema124"
+    },
+    "__schema124": {
+      "type": "number",
+      "minimum": 0.2,
+      "maximum": 4
+    },
+    "__schema125": {
+      "description": "Local variation in pigmentation and redness. Set to 0 for a uniform base color (ratio). Animate the absolute value in the fragment stage.",
+      "default": 0.32,
+      "$ref": "#/$defs/__schema126"
+    },
+    "__schema126": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "__schema127": {
+      "description": "Millimeters per local geometry unit. Use 100 for a head that measures 2.2 units and represents 220 mm (mmPerUnit). Set only at creation.",
+      "default": 100,
+      "$ref": "#/$defs/__schema128"
+    },
+    "__schema128": {
+      "type": "number",
+      "minimum": 0.1,
+      "maximum": 10000
+    }
+  }
+}

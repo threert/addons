@@ -1,0 +1,22 @@
+{
+  "format": "threert.material-asset/1",
+  "kind": "function",
+  "inputs": {
+    "tone": "vec3",
+    "gain": "float"
+  },
+  "nodes": {
+    "scaled": {
+      "op": "multiply",
+      "a": {
+        "arg": "tone"
+      },
+      "b": {
+        "arg": "gain"
+      }
+    }
+  },
+  "output": {
+    "node": "scaled"
+  }
+}

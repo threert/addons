@@ -1,0 +1,1081 @@
+{
+  "globals": {"power":{"type":"float","unit":"ratio","range":[0,1],"default":0.75}},
+  "materials": {
+    "VermilionEdge": {
+      "source": {
+        "format": "threert.material-composition/1",
+        "model": "unlit",
+        "parameters": {
+          "power": {"type":"float","unit":"ratio","min":0,"max":1,"default":0.75},
+          "age": {"type":"float","unit":"ratio","min":0,"max":1,"default":0},
+          "reach": {"type":"float","unit":"ratio","min":0,"max":1.4,"default":0},
+          "recede": {"type":"float","unit":"ratio","min":-0.16,"max":1,"default":-0.16},
+          "heat": {"type":"float","unit":"ratio","min":0,"max":1,"default":1}
+        },
+        "textures": {
+          "sword": {"type":"texture2d","stage":"fragment","colorSpace":"none","resource":"T_FX_SwordCrescent"},
+          "brush": {"type":"texture2d","stage":"fragment","colorSpace":"none","resource":"T_FX_SwordInk"},
+          "grain": {"type":"texture2d","stage":"fragment","colorSpace":"none","resource":"T_FX_FlowStreak"}
+        },
+        "nodes": {
+          "remaining": {"op":"oneMinus","a":{"input":"uv","channels":"x"}},
+          "span": {"op":"multiply","a":{"input":"uv","channels":"x"},"b":{"node":"remaining"}},
+          "arched": {"op":"multiply","a":{"node":"span"},"b":4},
+          "lean": {"op":"mix","a":0.29,"b":0.47,"c":{"input":"uv","channels":"x"}},
+          "bow": {"op":"multiply","a":{"node":"arched"},"b":{"node":"lean"}},
+          "spine": {"op":"subtract","a":0.615,"b":{"node":"bow"}},
+          "height": {"op":"subtract","a":{"input":"uv","channels":"y"},"b":{"node":"spine"}},
+          "behind": {"op":"subtract","a":{"param":"reach"},"b":{"input":"uv","channels":"x"}},
+          "point": {"op":"smoothstep","a":-0.008,"b":0.093,"c":{"node":"behind"}},
+          "outer": {"op":"smoothstep","a":0,"b":0.028,"c":{"node":"arched"}},
+          "trailing": {"op":"subtract","a":{"input":"uv","channels":"x"},"b":{"param":"recede"}},
+          "fade": {"op":"smoothstep","a":0,"b":0.145,"c":{"node":"trailing"}},
+          "visible": {"op":"multiply","a":{"node":"outer"},"b":{"node":"point"}},
+          "window": {"op":"multiply","a":{"node":"visible"},"b":{"node":"fade"}},
+          "curvature": {"op":"sqrt","a":{"node":"arched"}},
+          "balance": {"op":"mix","a":0.55,"b":1.35,"c":{"input":"uv","channels":"x"}},
+          "belly": {"op":"multiply","a":{"node":"curvature"},"b":{"node":"balance"}},
+          "breath": {"op":"mix","a":0.71,"b":1.1,"c":{"param":"power"}},
+          "weight": {"op":"multiply","a":{"node":"belly"},"b":{"node":"breath"}},
+          "cut": {"op":"mix","a":0.18,"b":1,"c":{"node":"point"}},
+          "width": {"op":"multiply","a":{"node":"weight"},"b":{"node":"cut"}},
+          "safeWidth": {"op":"max","a":0.055,"b":{"node":"width"}},
+          "signedHeight": {"op":"divide","a":{"node":"height"},"b":{"node":"safeWidth"}},
+          "edgeDistance": {"op":"abs","a":{"node":"signedHeight"}},
+          "drag": {"op":"multiply","a":{"param":"age"},"b":0.36},
+          "scroll": {"op":"subtract","a":{"input":"uv","channels":"x"},"b":{"node":"drag"}},
+          "frequency": {"op":"multiply","a":{"node":"signedHeight"},"b":3.8},
+          "grainUV": {"op":"vec2","components":[{"node":"scroll"},{"node":"frequency"}]},
+          "fibers": {"sample":"grain","uv":{"node":"grainUV"}},
+          "stretch": {"op":"multiply","a":{"node":"signedHeight"},"b":3.63},
+          "lift": {"op":"add","a":{"node":"stretch"},"b":0.09},
+          "brushV": {"op":"saturate","a":{"node":"lift"}},
+          "brushUV": {"op":"vec2","components":[{"input":"uv","channels":"x"},{"node":"brushV"}]},
+          "brush": {"sample":"brush","uv":{"node":"brushUV"}},
+          "score": {"op":"multiply","a":{"node":"signedHeight"},"b":3.88},
+          "tipV": {"op":"add","a":{"node":"score"},"b":0.055},
+          "swordV": {"op":"saturate","a":{"node":"tipV"}},
+          "swordUV": {"op":"vec2","components":[{"input":"uv","channels":"x"},{"node":"swordV"}]},
+          "teeth": {"sample":"sword","uv":{"node":"swordUV"}},
+          "foldEdge": {"op":"smoothstep","a":0.015,"b":0.284,"c":{"node":"signedHeight"}},
+          "fold": {"op":"oneMinus","a":{"node":"foldEdge"}},
+          "behindEdge": {"op":"smoothstep","a":-0.002,"b":0.025,"c":{"node":"signedHeight"}},
+          "plume": {"op":"multiply","a":{"node":"fold"},"b":{"node":"behindEdge"}},
+          "smear": {"op":"multiply","a":{"node":"plume"},"b":{"node":"brush","channels":"r"}},
+          "grain": {"op":"mix","a":0.38,"b":1.18,"c":{"node":"fibers","channels":"r"}},
+          "ripped": {"op":"multiply","a":{"node":"smear"},"b":{"node":"grain"}},
+          "chipsMaskEdge": {"op":"smoothstep","a":0.014,"b":0.25,"c":{"node":"edgeDistance"}},
+          "chipsMask": {"op":"oneMinus","a":{"node":"chipsMaskEdge"}},
+          "chips": {"op":"multiply","a":{"node":"teeth","channels":"r"},"b":{"node":"chipsMask"}},
+          "back": {"op":"smoothstep","a":-0.011,"b":0.005,"c":{"node":"signedHeight"}},
+          "ember": {"op":"multiply","a":{"node":"chips"},"b":{"node":"back"}},
+          "flame": {"op":"add","a":{"node":"ripped"},"b":{"node":"ember"}},
+          "pomegranate": {"op":"mix","a":[0.19,0.001,0.018],"b":[0.78,0.005,0.036],"c":{"param":"power"}},
+          "scabbard": {"op":"multiply","a":{"node":"pomegranate"},"b":{"node":"flame"}},
+          "blurEdge": {"op":"smoothstep","a":0.001,"b":0.165,"c":{"node":"edgeDistance"}},
+          "blur": {"op":"oneMinus","a":{"node":"blurEdge"}},
+          "aura": {"op":"pow","a":{"node":"blur"},"b":3.4},
+          "mist": {"op":"multiply","a":[0.43,0.002,0.031],"b":{"node":"aura"}},
+          "hotEdge": {"op":"smoothstep","a":0.0065,"b":0.034,"c":{"node":"edgeDistance"}},
+          "hot": {"op":"oneMinus","a":{"node":"hotEdge"}},
+          "fire": {"op":"multiply","a":{"node":"hot"},"b":[1.07,0.037,0.006]},
+          "lineEdge": {"op":"smoothstep","a":0.004,"b":0.012,"c":{"node":"edgeDistance"}},
+          "line": {"op":"oneMinus","a":{"node":"lineEdge"}},
+          "centerPulse": {"op":"subtract","a":{"node":"behind"},"b":0.154},
+          "toPulse": {"op":"abs","a":{"node":"centerPulse"}},
+          "glintEdge": {"op":"smoothstep","a":0,"b":0.216,"c":{"node":"toPulse"}},
+          "glint": {"op":"oneMinus","a":{"node":"glintEdge"}},
+          "sheen": {"op":"mix","a":[1.22,0.19,0.034],"b":[1.58,1.33,1.06],"c":{"param":"heat"}},
+          "hit": {"op":"multiply","a":[0.72,0.57,0.36],"b":{"node":"glint"}},
+          "lit": {"op":"add","a":{"node":"sheen"},"b":{"node":"hit"}},
+          "edge": {"op":"multiply","a":{"node":"line"},"b":{"node":"lit"}},
+          "rise": {"op":"mix","a":0.072,"b":0.031,"c":{"input":"uv","channels":"x"}},
+          "split": {"op":"add","a":{"node":"signedHeight"},"b":{"node":"rise"}},
+          "strandDistance": {"op":"abs","a":{"node":"split"}},
+          "strandEdge": {"op":"smoothstep","a":0.001,"b":0.0048,"c":{"node":"strandDistance"}},
+          "strand": {"op":"oneMinus","a":{"node":"strandEdge"}},
+          "curve": {"op":"multiply","a":{"input":"uv","channels":"x"},"b":0.051},
+          "twist": {"op":"add","a":0.125,"b":{"node":"curve"}},
+          "curl": {"op":"subtract","a":{"node":"signedHeight"},"b":{"node":"twist"}},
+          "stitchDistance": {"op":"abs","a":{"node":"curl"}},
+          "overlapEdge": {"op":"smoothstep","a":0.0006,"b":0.0038,"c":{"node":"stitchDistance"}},
+          "overlap": {"op":"oneMinus","a":{"node":"overlapEdge"}},
+          "silk": {"op":"mix","a":0.42,"b":1.05,"c":{"node":"fibers","channels":"r"}},
+          "enter": {"op":"smoothstep","a":0.08,"b":0.27,"c":{"input":"uv","channels":"x"}},
+          "shine": {"op":"multiply","a":{"node":"silk"},"b":{"node":"enter"}},
+          "etch": {"op":"multiply","a":{"node":"strand"},"b":{"node":"shine"}},
+          "slice": {"op":"smoothstep","a":0.07,"b":0.58,"c":{"node":"fibers","channels":"r"}},
+          "luster": {"op":"multiply","a":{"node":"overlap"},"b":{"node":"slice"}},
+          "goldVolume": {"op":"add","a":{"node":"etch"},"b":{"node":"luster"}},
+          "filigree": {"op":"multiply","a":{"node":"goldVolume"},"b":[1.34,0.267,0.041]},
+          "lower": {"op":"add","a":{"node":"scabbard"},"b":{"node":"mist"}},
+          "upper": {"op":"add","a":{"node":"fire"},"b":{"node":"edge"}},
+          "cutting": {"op":"add","a":{"node":"lower"},"b":{"node":"upper"}},
+          "full": {"op":"add","a":{"node":"cutting"},"b":{"node":"filigree"}},
+          "powerGain": {"op":"mix","a":0.61,"b":1.12,"c":{"param":"power"}},
+          "paint": {"op":"multiply","a":{"node":"full"},"b":{"node":"powerGain"}},
+          "visibleRed": {"op":"multiply","a":{"node":"full","channels":"r"},"b":12},
+          "coverage": {"op":"saturate","a":{"node":"visibleRed"}},
+          "alpha": {"op":"multiply","a":{"node":"window"},"b":{"node":"coverage"}}
+        },
+        "surfaces": {"paint":{"color":{"node":"paint"},"opacity":{"node":"alpha"}}},
+        "layers": [{"id":"stain","surface":"paint"}]
+      },
+      "render": {
+        "blend": {
+          "color": {"operation":"add","srcFactor":"src-alpha","dstFactor":"one"},
+          "alpha": {"operation":"add","srcFactor":"one","dstFactor":"one-minus-src-alpha"}
+        },
+        "side": "double",
+        "depthTest": "less-equal",
+        "depthWrite": false,
+        "queue": 3030
+      }
+    },
+    "BloodMoon": {
+      "source": {
+        "format": "threert.material-composition/1",
+        "model": "unlit",
+        "parameters": {
+          "power": {"type":"float","unit":"ratio","min":0,"max":1,"default":0.75},
+          "age": {"type":"float","unit":"ratio","min":0,"max":1,"default":0}
+        },
+        "textures": {
+          "moon": {"type":"texture2d","stage":"fragment","colorSpace":"none","resource":"T_FX_SwordMoon"},
+          "circle": {"type":"texture2d","stage":"fragment","colorSpace":"none","resource":"T_FX_SwordRing"}
+        },
+        "nodes": {
+          "center": {"op":"subtract","a":{"input":"uv"},"b":[0.5,0.5]},
+          "zoom": {"op":"multiply","a":{"node":"center"},"b":1.39},
+          "moonUV": {"op":"add","a":{"node":"zoom"},"b":[0.5,0.5]},
+          "radius": {"op":"length","a":{"node":"center"}},
+          "discEdge": {"op":"smoothstep","a":0.342,"b":0.35,"c":{"node":"radius"}},
+          "disc": {"op":"oneMinus","a":{"node":"discEdge"}},
+          "impact": {"sample":"moon","uv":{"node":"moonUV"}},
+          "engraving": {"sample":"circle","uv":{"input":"uv"}},
+          "slide": {"op":"mix","a":0.04,"b":0.24,"c":{"param":"age"}},
+          "occultation": {"op":"vec2","components":[{"node":"slide"},-0.059]},
+          "sickle": {"op":"add","a":{"node":"center"},"b":{"node":"occultation"}},
+          "eclipse": {"op":"length","a":{"node":"sickle"}},
+          "terminator": {"op":"smoothstep","a":0.311,"b":0.321,"c":{"node":"eclipse"}},
+          "crescent": {"op":"multiply","a":{"node":"terminator"},"b":{"node":"disc"}},
+          "lunar": {"op":"multiply","a":{"node":"impact","channels":"r"},"b":{"node":"disc"}},
+          "bordeaux": {"op":"multiply","a":[0.125,0.001,0.011],"b":{"node":"lunar"}},
+          "depth": {"op":"mix","a":[0.29,0.001,0.025],"b":[1.26,0.147,0.034],"c":{"node":"impact","channels":"r"}},
+          "silver": {"op":"multiply","a":{"node":"depth"},"b":{"node":"crescent"}},
+          "shift": {"op":"subtract","a":{"node":"eclipse"},"b":0.319},
+          "scarp": {"op":"abs","a":{"node":"shift"}},
+          "frontEdge": {"op":"smoothstep","a":0,"b":0.009,"c":{"node":"scarp"}},
+          "front": {"op":"oneMinus","a":{"node":"frontEdge"}},
+          "cap": {"op":"multiply","a":{"node":"disc"},"b":{"node":"front"}},
+          "filament": {"op":"multiply","a":[1.42,0.55,0.093],"b":{"node":"cap"}},
+          "tonal": {"op":"mix","a":0.15,"b":0.69,"c":{"input":"uv","channels":"x"}},
+          "sunrise": {"op":"multiply","a":{"node":"tonal"},"b":[0.97,0.12,0.034]},
+          "glint": {"op":"multiply","a":{"node":"engraving","channels":"r"},"b":{"node":"sunrise"}},
+          "edge": {"op":"add","a":{"node":"silver"},"b":{"node":"filament"}},
+          "lunarRing": {"op":"add","a":{"node":"bordeaux"},"b":{"node":"glint"}},
+          "full": {"op":"add","a":{"node":"edge"},"b":{"node":"lunarRing"}},
+          "brightness": {"op":"mix","a":0.43,"b":1.15,"c":{"param":"power"}},
+          "color": {"op":"multiply","a":{"node":"full"},"b":{"node":"brightness"}},
+          "cover": {"op":"multiply","a":16,"b":{"node":"full","channels":"r"}},
+          "alpha": {"op":"saturate","a":{"node":"cover"}}
+        },
+        "surfaces": {"paint":{"color":{"node":"color"},"opacity":{"node":"alpha"}}},
+        "layers": [{"id":"stain","surface":"paint"}]
+      },
+      "render": {
+        "blend": {
+          "color": {"operation":"add","srcFactor":"src-alpha","dstFactor":"one"},
+          "alpha": {"operation":"add","srcFactor":"one","dstFactor":"one-minus-src-alpha"}
+        },
+        "side": "double",
+        "depthTest": "less-equal",
+        "depthWrite": false,
+        "queue": 3009
+      }
+    },
+    "FlameStar": {
+      "source": {
+        "format": "threert.material-composition/1",
+        "model": "unlit",
+        "parameters": {"power":{"type":"float","unit":"ratio","min":0,"max":1,"default":0.75}},
+        "textures": {
+          "glow": {"type":"texture2d","stage":"fragment","colorSpace":"none","resource":"T_FX_Glow"},
+          "flare": {"type":"texture2d","stage":"fragment","colorSpace":"none","resource":"T_FX_Flare"},
+          "star": {"type":"texture2d","stage":"fragment","colorSpace":"none","resource":"T_FX_SwordStar"}
+        },
+        "nodes": {
+          "bloom": {"sample":"glow","uv":{"input":"uv"}},
+          "flare": {"sample":"flare","uv":{"input":"uv"}},
+          "petit": {"sample":"star","uv":{"input":"uv"}},
+          "etch": {"op":"multiply","a":{"node":"petit","channels":"r"},"b":0.61},
+          "rays": {"op":"max","a":{"node":"flare","channels":"r"},"b":{"node":"etch"}},
+          "gold": {"op":"multiply","a":{"node":"rays"},"b":[1.9,1.31,0.68]},
+          "iris": {"op":"multiply","a":{"node":"bloom","channels":"r"},"b":[1.38,0.094,0.038]},
+          "spread": {"op":"pow","a":{"node":"bloom","channels":"r"},"b":0.64},
+          "outer": {"op":"multiply","a":{"node":"spread"},"b":[0.31,0.001,0.018]},
+          "center": {"op":"add","a":{"node":"iris"},"b":{"node":"gold"}},
+          "full": {"op":"add","a":{"node":"center"},"b":{"node":"outer"}},
+          "light": {"op":"mix","a":0.58,"b":1.17,"c":{"param":"power"}},
+          "color": {"op":"multiply","a":{"node":"full"},"b":{"node":"light"}},
+          "cover": {"op":"multiply","a":22,"b":{"node":"full","channels":"r"}},
+          "alpha": {"op":"saturate","a":{"node":"cover"}}
+        },
+        "surfaces": {"paint":{"color":{"node":"color"},"opacity":{"node":"alpha"}}},
+        "layers": [{"id":"stain","surface":"paint"}]
+      },
+      "render": {
+        "blend": {
+          "color": {"operation":"add","srcFactor":"src-alpha","dstFactor":"one"},
+          "alpha": {"operation":"add","srcFactor":"one","dstFactor":"one-minus-src-alpha"}
+        },
+        "side": "double",
+        "depthTest": "less-equal",
+        "depthWrite": false,
+        "queue": 3040
+      }
+    },
+    "GildedShard": {
+      "source": {
+        "format": "threert.material-composition/1",
+        "model": "unlit",
+        "parameters": {
+          "power": {"type":"float","unit":"ratio","min":0,"max":1,"default":0.75},
+          "heat": {"type":"float","unit":"ratio","min":0,"max":1,"default":0.8}
+        },
+        "textures": {
+          "slit": {"type":"texture2d","stage":"fragment","colorSpace":"none","resource":"T_FX_SwordSlit"},
+          "glow": {"type":"texture2d","stage":"fragment","colorSpace":"none","resource":"T_FX_Glow"}
+        },
+        "nodes": {
+          "trace": {"sample":"slit","uv":{"input":"uv"}},
+          "sharp": {"op":"pow","a":{"node":"trace","channels":"r"},"b":1.38},
+          "soft": {"sample":"glow","uv":{"input":"uv"}},
+          "amber": {"op":"mix","a":[1.41,0.064,0.012],"b":[2.26,1.18,0.44],"c":{"param":"heat"}},
+          "strength": {"op":"mix","a":0.57,"b":1.22,"c":{"param":"power"}},
+          "color": {"op":"multiply","a":{"node":"amber"},"b":{"node":"strength"}},
+          "dim": {"op":"multiply","a":{"node":"soft","channels":"r"},"b":0.72},
+          "alpha": {"op":"max","a":{"node":"sharp"},"b":{"node":"dim"}}
+        },
+        "surfaces": {"paint":{"color":{"node":"color"},"opacity":{"node":"alpha"}}},
+        "layers": [{"id":"stain","surface":"paint"}]
+      },
+      "render": {
+        "blend": {
+          "color": {"operation":"add","srcFactor":"src-alpha","dstFactor":"one"},
+          "alpha": {"operation":"add","srcFactor":"one","dstFactor":"one-minus-src-alpha"}
+        },
+        "side": "double",
+        "depthTest": "less-equal",
+        "depthWrite": false,
+        "queue": 3038
+      }
+    },
+    "WildPlum": {
+      "source": {
+        "format": "threert.material-composition/1",
+        "model": "unlit",
+        "parameters": {
+          "power": {"type":"float","unit":"ratio","min":0,"max":1,"default":0.75},
+          "warm": {"type":"float","unit":"ratio","min":0,"max":1,"default":0.79}
+        },
+        "textures": {"petal":{"type":"texture2d","stage":"fragment","colorSpace":"none","resource":"T_FX_SwordPetal"}},
+        "nodes": {
+          "sample": {"sample":"petal","uv":{"input":"uv"}},
+          "petal": {"op":"smoothstep","a":0.09,"b":0.4,"c":{"node":"sample","channels":"r"}},
+          "rind": {"op":"smoothstep","a":0.54,"b":0.995,"c":{"node":"sample","channels":"r"}},
+          "dye": {"op":"mix","a":[0.23,0.001,0.013],"b":[0.93,0.008,0.032],"c":{"param":"warm"}},
+          "gilt": {"op":"mix","a":[0.72,0.012,0.023],"b":[1.65,0.56,0.097],"c":{"param":"warm"}},
+          "pattern": {"op":"mix","a":{"node":"dye"},"b":{"node":"gilt"},"c":{"node":"rind"}},
+          "brightness": {"op":"mix","a":0.5,"b":1.17,"c":{"param":"power"}},
+          "color": {"op":"multiply","a":{"node":"pattern"},"b":{"node":"brightness"}}
+        },
+        "surfaces": {"paint":{"color":{"node":"color"},"opacity":{"node":"petal"}}},
+        "layers": [{"id":"stain","surface":"paint"}]
+      },
+      "render": {
+        "blend": {
+          "color": {"operation":"add","srcFactor":"src-alpha","dstFactor":"one-minus-src-alpha"},
+          "alpha": {"operation":"add","srcFactor":"one","dstFactor":"one-minus-src-alpha"}
+        },
+        "side": "double",
+        "depthTest": "less-equal",
+        "depthWrite": false,
+        "queue": 3034
+      }
+    },
+    "CinderLight": {
+      "source": {
+        "format": "threert.material-composition/1",
+        "model": "unlit",
+        "parameters": {"power":{"type":"float","unit":"ratio","min":0,"max":1,"default":0.75}},
+        "textures": {"glow":{"type":"texture2d","stage":"fragment","colorSpace":"none","resource":"T_FX_GlowSoft"}},
+        "nodes": {
+          "glow": {"sample":"glow","uv":{"input":"uv"}},
+          "opacity": {"op":"pow","a":{"node":"glow","channels":"r"},"b":0.825},
+          "color": {"op":"mix","a":[0.27,0.0007,0.012],"b":[1.17,0.045,0.014],"c":{"param":"power"}}
+        },
+        "surfaces": {"paint":{"color":{"node":"color"},"opacity":{"node":"opacity"}}},
+        "layers": [{"id":"stain","surface":"paint"}]
+      },
+      "render": {
+        "blend": {
+          "color": {"operation":"add","srcFactor":"src-alpha","dstFactor":"one"},
+          "alpha": {"operation":"add","srcFactor":"one","dstFactor":"one-minus-src-alpha"}
+        },
+        "side": "double",
+        "depthTest": "less-equal",
+        "depthWrite": false,
+        "queue": 3004
+      }
+    }
+  },
+  "effects": [
+    {
+      "id": "VermilionSwallow",
+      "duration": 1.695,
+      "params": {"power":{"type":"float","unit":"ratio","range":[0,1],"default":0.75,"read":"live","global":"power"}},
+      "paths": {
+        "FallingSunPath": {
+          "kind": "bezier",
+          "from": [-1.33637,2.25199,-0.28208],
+          "controls": [[-0.66188,1.04834,-0.01292],[0.14971,0.0445,0.21156]],
+          "to": [1.77135,0.22135,0.17201]
+        },
+        "FlyingSwallowPath": {
+          "kind": "bezier",
+          "from": [2.05079,0.12768,0.19726],
+          "controls": [[0.73542,1.05536,-0.01019],[-0.59973,1.66157,-0.14575]],
+          "to": [-2.05182,0.3682,0.14347]
+        }
+      },
+      "layers": {
+        "FallingSun": {
+          "type": "emitter",
+          "settings": {
+            "space": "world",
+            "lifetime": 0.782,
+            "startSize": 1,
+            "startColorSpace": "linear",
+            "startColor": [1,1,1,1],
+            "motion": {
+              "position": [0.11,1.08,-0.02],
+              "rotation": [-0.1050361,-0.0319169,-0.2889826,0.9510193],
+              "shape": {"kind":"point"},
+              "speed": [0,0],
+              "gravity": [0,0,0],
+              "startRotation": [[0,0],[0,0],[0,0]],
+              "angularVelocity": [[0,0],[0,0],[0,0]]
+            },
+            "output": {
+              "material": "VermilionEdge",
+              "shape": {"kind":"mesh","mesh":"SM_FX_Plane"},
+              "bindings": {
+                "power": {"param":"power"},
+                "age": {"particle":"phase"},
+                "reach": {"curve":[[0,0.049],[0.173913,1.049],[0.254,1.29],[1,1.32]]},
+                "recede": {"curve":[[0,-0.16],[0.395,-0.135],[0.515,0.023],[0.7,0.48],[0.91,0.877],[1,1]]},
+                "heat": {"curve":[[0,0.49],[0.12,0.95],[0.29,0.74],[0.465,0.19],[0.62,0.06],[1,0]]}
+              },
+              "scale": [3.74,1.68,1],
+              "size": [[0,1],[0.35,1],[0.63,1.024],[1,1.071]],
+              "opacity": [[0,0],[0.038,1],[0.2,0.99],[0.31,0.85],[0.49,0.68],[0.7,0.28],[1,0]]
+            }
+          }
+        },
+        "FallingSunTip": {
+          "type": "emitter",
+          "settings": {
+            "space": "world",
+            "lifetime": 0.136,
+            "startSize": 0.5,
+            "startColorSpace": "linear",
+            "startColor": [1,1,1,1],
+            "motion": {
+              "position": [0,0,0],
+              "rotation": [0,0,0,1],
+              "shape": {"kind":"point"},
+              "speed": [0,0],
+              "gravity": [0,0,0],
+              "startRotation": [[0,0],[0,0],[-0.88,-0.88]],
+              "angularVelocity": [[0,0],[0,0],[4,4]]
+            },
+            "output": {
+              "material": "FlameStar",
+              "shape": {"kind":"sprite"},
+              "bindings": {"power":{"param":"power"}},
+              "opacity": [[0,0],[0.082,0.9],[0.72,1],[1,0]],
+              "size": [[0,0.4],[0.287,0.92],[0.72,1.13],[1,0.75]]
+            }
+          },
+          "simulation": {"path":{"id":"FallingSunPath","mode":"travel","align":false}}
+        },
+        "FlyingSwallow": {
+          "type": "emitter",
+          "settings": {
+            "space": "world",
+            "lifetime": 0.844,
+            "startSize": 1,
+            "startColorSpace": "linear",
+            "startColor": [1,1,1,1],
+            "motion": {
+              "position": [0.015,0.5,0.114],
+              "rotation": [-0.0032929,0.1097289,0.9935089,0.0298142],
+              "shape": {"kind":"point"},
+              "speed": [0,0],
+              "gravity": [0,0,0],
+              "startRotation": [[0,0],[0,0],[0,0]],
+              "angularVelocity": [[0,0],[0,0],[0,0]]
+            },
+            "output": {
+              "material": "VermilionEdge",
+              "shape": {"kind":"mesh","mesh":"SM_FX_Plane"},
+              "bindings": {
+                "power": {"param":"power"},
+                "age": {"particle":"phase"},
+                "reach": {"curve":[[0,0.049],[0.156398,1.049],[0.254,1.29],[1,1.32]]},
+                "recede": {"curve":[[0,-0.16],[0.395,-0.135],[0.515,0.023],[0.7,0.48],[0.91,0.877],[1,1]]},
+                "heat": {"curve":[[0,0.58],[0.12,1],[0.24,1],[0.39,0.62],[0.66,0.06],[1,0]]}
+              },
+              "scale": [4.11,2.25,1],
+              "size": [[0,1],[0.35,1],[0.63,1.024],[1,1.071]],
+              "opacity": [[0,0],[0.035,1],[0.22,1],[0.33,0.88],[0.53,0.57],[0.79,0.247],[1,0]]
+            }
+          }
+        },
+        "FlyingSwallowTip": {
+          "type": "emitter",
+          "settings": {
+            "space": "world",
+            "lifetime": 0.132,
+            "startSize": 0.77,
+            "startColorSpace": "linear",
+            "startColor": [1,1,1,1],
+            "motion": {
+              "position": [0,0,0],
+              "rotation": [0,0,0,1],
+              "shape": {"kind":"point"},
+              "speed": [0,0],
+              "gravity": [0,0,0],
+              "startRotation": [[0,0],[0,0],[0.231,0.231]],
+              "angularVelocity": [[0,0],[0,0],[-2.1,-2.1]]
+            },
+            "output": {
+              "material": "FlameStar",
+              "shape": {"kind":"sprite"},
+              "bindings": {"power":{"param":"power"}},
+              "opacity": [[0,0],[0.082,0.9],[0.72,1],[1,0]],
+              "size": [[0,0.4],[0.287,0.92],[0.72,1.13],[1,0.75]]
+            }
+          },
+          "simulation": {"path":{"id":"FlyingSwallowPath","mode":"travel","align":false}}
+        },
+        "Eclipse": {
+          "type": "emitter",
+          "settings": {
+            "space": "world",
+            "lifetime": 0.37,
+            "startSize": 0.905,
+            "startColorSpace": "linear",
+            "startColor": [1,1,1,1],
+            "motion": {
+              "position": [-1.125,1.915,-0.124],
+              "rotation": [0,0,0,1],
+              "shape": {"kind":"point"},
+              "speed": [0,0],
+              "gravity": [0,0,0],
+              "startRotation": [[0,0],[0,0],[-0.19,-0.19]],
+              "angularVelocity": [[0,0],[0,0],[-0.72,-0.72]]
+            },
+            "output": {
+              "material": "BloodMoon",
+              "shape": {"kind":"sprite"},
+              "bindings": {"power":{"param":"power"},"age":{"particle":"phase"}},
+              "size": [[0,0.25],[0.14,0.59],[0.32,0.88],[0.465,1],[0.54,0.92],[0.654,0.68],[0.8,0.18],[1,0.05]],
+              "opacity": [[0,0],[0.11,0.44],[0.29,0.95],[0.53,1],[0.7,0.52],[0.8,0],[1,0]]
+            },
+            "outputs": {
+              "aureole": {
+                "material": "CinderLight",
+                "shape": {"kind":"sprite"},
+                "bindings": {"power":{"param":"power"}},
+                "scale": 1.62,
+                "size": [[0,0.215],[0.45,0.886],[0.78,1.16],[1,1.32]],
+                "opacity": [[0,0],[0.31,0.28],[0.54,0.49],[0.69,0.21],[1,0]]
+              }
+            }
+          }
+        },
+        "Sheath": {
+          "type": "emitter",
+          "settings": {
+            "space": "world",
+            "lifetime": 0.289,
+            "startSize": 0.85,
+            "startColorSpace": "linear",
+            "startColor": [1,1,1,1],
+            "motion": {
+              "position": [-1.125,1.915,-0.124],
+              "rotation": [0,0,0,1],
+              "shape": {"kind":"point"},
+              "speed": [0,0],
+              "gravity": [0,0,0],
+              "startRotation": [[0,0],[0,0],[-0.85,-0.85]],
+              "angularVelocity": [[0,0],[0,0],[-0.87,-0.87]]
+            },
+            "output": {
+              "material": "FlameStar",
+              "shape": {"kind":"sprite"},
+              "bindings": {"power":{"param":"power"}},
+              "size": [[0,0.05],[0.228,0.31],[0.46,0.79],[0.548,1.31],[0.717,0.73],[1,0.076]],
+              "opacity": [[0,0],[0.2,0.3],[0.539,0.96],[0.714,0.49],[1,0]]
+            },
+            "outputs": {
+              "needle": {
+                "material": "GildedShard",
+                "shape": {"kind":"mesh","mesh":"SM_FX_Plane"},
+                "bindings": {"power":{"param":"power"},"heat":0.97},
+                "scale": [1.76,0.029,1],
+                "size": [[0,0.22],[0.243,0.68],[0.532,1],[0.84,0.24],[1,0]],
+                "opacity": [[0,0],[0.34,0.43],[0.55,1],[0.68,0.45],[1,0]]
+              }
+            }
+          }
+        },
+        "Heel": {
+          "type": "emitter",
+          "settings": {
+            "space": "world",
+            "lifetime": 0.292,
+            "startSize": 0.819,
+            "startColorSpace": "linear",
+            "startColor": [1,1,1,1],
+            "motion": {
+              "position": [1.633,0.215,0.191],
+              "rotation": [0,0,0,1],
+              "shape": {"kind":"point"},
+              "speed": [0,0],
+              "gravity": [0,0,0],
+              "startRotation": [[0,0],[0,0],[-0.147,-0.147]],
+              "angularVelocity": [[0,0],[0,0],[1.29,1.29]]
+            },
+            "output": {
+              "material": "FlameStar",
+              "shape": {"kind":"sprite"},
+              "bindings": {"power":{"param":"power"}},
+              "size": [[0,0.06],[0.107,1.25],[0.287,0.63],[0.437,0.78],[0.713,0.42],[1,0.074]],
+              "opacity": [[0,0],[0.086,0.97],[0.29,0.53],[0.423,0.86],[0.71,0.46],[1,0]]
+            }
+          }
+        },
+        "Crossing": {
+          "type": "emitter",
+          "settings": {
+            "space": "world",
+            "lifetime": 0.492,
+            "startSize": 1.06,
+            "startColorSpace": "linear",
+            "startColor": [1,1,1,1],
+            "motion": {
+              "position": [-0.549,1.111,0.063],
+              "rotation": [0,0,0,1],
+              "shape": {"kind":"point"},
+              "speed": [0,0],
+              "gravity": [0,0,0],
+              "startRotation": [[0,0],[0,0],[0.164,0.164]],
+              "angularVelocity": [[0,0],[0,0],[1.31,1.31]]
+            },
+            "output": {
+              "material": "FlameStar",
+              "shape": {"kind":"sprite"},
+              "bindings": {"power":{"param":"power"}},
+              "size": [[0,0.08],[0.056,1.28],[0.133,0.96],[0.23,0.698],[0.38,0.48],[0.6,0.35],[1,0.023]],
+              "opacity": [[0,0],[0.047,1],[0.11,0.87],[0.3,0.62],[0.49,0.28],[1,0]]
+            },
+            "outputs": {
+              "carmine": {
+                "material": "CinderLight",
+                "shape": {"kind":"sprite"},
+                "bindings": {"power":{"param":"power"}},
+                "scale": 1.56,
+                "size": [[0,0.1],[0.119,1],[0.55,1.27],[1,1.33]],
+                "opacity": [[0,0],[0.096,0.32],[0.31,0.18],[1,0]]
+              }
+            }
+          }
+        },
+        "Pierce": {
+          "type": "emitter",
+          "settings": {
+            "space": "world",
+            "lifetime": 0.191,
+            "startSize": 1,
+            "startColorSpace": "linear",
+            "startColor": [1,1,1,1],
+            "motion": {
+              "position": [-0.549,1.111,0.063],
+              "rotation": [-0.0904798,0.0621666,0.5628694,0.8192233],
+              "shape": {"kind":"point"},
+              "speed": [0,0],
+              "gravity": [0,0,0],
+              "startRotation": [[0,0],[0,0],[0,0]],
+              "angularVelocity": [[0,0],[0,0],[0,0]]
+            },
+            "output": {
+              "material": "GildedShard",
+              "shape": {"kind":"mesh","mesh":"SM_FX_Plane"},
+              "bindings": {"power":{"param":"power"},"heat":{"curve":[[0,0.85],[0.212,1],[0.54,0.71],[1,0.12]]}},
+              "scale": [1.76,0.028,1],
+              "size": [[0,0.13],[0.093,0.52],[0.214,1],[0.51,0.793],[1,0.32]],
+              "opacity": [[0,0.08],[0.114,0.93],[0.246,0.82],[0.451,0.47],[1,0]]
+            }
+          }
+        },
+        "HeelReflection": {
+          "type": "emitter",
+          "settings": {
+            "space": "world",
+            "lifetime": 0.532,
+            "startSize": 0.92,
+            "startColorSpace": "linear",
+            "startColor": [1,1,1,1],
+            "motion": {
+              "position": [1.244,0.014,0.04],
+              "rotation": [0,0,0,1],
+              "shape": {"kind":"point"},
+              "speed": [0,0],
+              "gravity": [0,0,0],
+              "startRotation": [[0,0],[0,0],[0,0]],
+              "angularVelocity": [[0,0],[0,0],[0,0]]
+            },
+            "output": {
+              "material": "CinderLight",
+              "shape": {"kind":"mesh","mesh":"SM_FX_SwordDisc"},
+              "bindings": {"power":{"param":"power"}},
+              "scale": [1.24,1,0.78],
+              "size": [[0,0.176],[0.145,0.81],[0.268,1],[0.59,1.13],[1,1.21]],
+              "opacity": [[0,0],[0.13,0.58],[0.28,0.42],[0.36,0.48],[0.678,0.174],[1,0]]
+            }
+          }
+        },
+        "Afterglow": {
+          "type": "emitter",
+          "settings": {
+            "space": "world",
+            "lifetime": 0.917,
+            "startSize": 1.44,
+            "startColorSpace": "linear",
+            "startColor": [1,1,1,1],
+            "motion": {
+              "position": [-0.294,0.012,0.04],
+              "rotation": [0,0,0,1],
+              "shape": {"kind":"point"},
+              "speed": [0,0],
+              "gravity": [0,0,0],
+              "startRotation": [[0,0],[0,0],[0,0]],
+              "angularVelocity": [[0,0],[0,0],[0,0]]
+            },
+            "output": {
+              "material": "CinderLight",
+              "shape": {"kind":"mesh","mesh":"SM_FX_SwordDisc"},
+              "bindings": {"power":{"param":"power"}},
+              "scale": [1.46,1,0.69],
+              "size": [[0,0.39],[0.23,1],[0.674,1.18],[1,1.28]],
+              "opacity": [[0,0],[0.125,0.391],[0.44,0.19],[1,0]]
+            }
+          }
+        },
+        "Raise": {
+          "type": "emitter",
+          "settings": {
+            "space": "world",
+            "lifetime": [0.197,0.389],
+            "startSize": [0.009,0.021],
+            "startColorSpace": "linear",
+            "startColor": {"from":[1,0.73,0.52,0.79],"to":[1,0.999,0.92,1]},
+            "motion": {
+              "position": [-1.125,1.915,-0.124],
+              "rotation": [-0.2496224,0.6615804,-0.6615804,0.2496224],
+              "shape": {
+                "kind": "cone",
+                "offset": [0,0,0],
+                "angles": [0,0,0],
+                "scale": [1,1,1],
+                "radius": 0.046,
+                "thickness": 1,
+                "arc": 6.2831853,
+                "angle": 0.67
+              },
+              "speed": [0.87,2.15],
+              "gravity": [0,-1.31,0],
+              "startRotation": [[0,0],[0,0],[0,0]],
+              "angularVelocity": [[0,0],[0,0],[0,0]],
+              "limit": {"speed":100,"dampen":0,"drag":1.76,"bySize":false,"bySpeed":false}
+            },
+            "output": {
+              "material": "GildedShard",
+              "shape": {"kind":"stretched","length":4.6,"speed":0.012},
+              "bindings": {"power":{"param":"power"},"heat":{"curve":[[0,1],[0.11,0.87],[0.34,0.52],[0.59,0.24],[1,0]]}},
+              "size": [[0,0.11],[0.075,1],[0.24,0.88],[0.49,0.57],[0.72,0.3],[1,0.06]],
+              "opacity": [[0,0.12],[0.093,1],[0.37,0.87],[0.63,0.56],[0.86,0.16],[1,0]]
+            }
+          }
+        },
+        "Skid": {
+          "type": "emitter",
+          "settings": {
+            "space": "world",
+            "lifetime": [0.217,0.606],
+            "startSize": [0.011,0.032],
+            "startColorSpace": "linear",
+            "startColor": {"from":[1,0.73,0.52,0.79],"to":[1,0.999,0.92,1]},
+            "motion": {
+              "position": [1.633,0.215,0.191],
+              "rotation": [-0.6115217,-0.3550228,0.3550228,0.6115217],
+              "shape": {
+                "kind": "cone",
+                "offset": [0,0,0],
+                "angles": [0,0,0],
+                "scale": [1,1,1],
+                "radius": 0.046,
+                "thickness": 1,
+                "arc": 6.2831853,
+                "angle": 0.475
+              },
+              "speed": [1.84,4.48],
+              "gravity": [0,-4.71,0],
+              "startRotation": [[0,0],[0,0],[0,0]],
+              "angularVelocity": [[0,0],[0,0],[0,0]],
+              "limit": {"speed":100,"dampen":0,"drag":2.42,"bySize":false,"bySpeed":false}
+            },
+            "output": {
+              "material": "GildedShard",
+              "shape": {"kind":"stretched","length":4.02,"speed":0.012},
+              "bindings": {"power":{"param":"power"},"heat":{"curve":[[0,1],[0.11,0.87],[0.34,0.52],[0.59,0.24],[1,0]]}},
+              "size": [[0,0.11],[0.075,1],[0.24,0.88],[0.49,0.57],[0.72,0.3],[1,0.06]],
+              "opacity": [[0,0.12],[0.093,1],[0.37,0.87],[0.63,0.56],[0.86,0.16],[1,0]]
+            }
+          }
+        },
+        "Whip": {
+          "type": "emitter",
+          "settings": {
+            "space": "world",
+            "lifetime": [0.227,0.394],
+            "startSize": [0.016,0.027],
+            "startColorSpace": "linear",
+            "startColor": {"from":[1,0.73,0.52,0.79],"to":[1,0.999,0.92,1]},
+            "motion": {
+              "position": [1.633,0.215,0.191],
+              "rotation": [-0.6453627,-0.2889757,0.2889757,0.6453627],
+              "shape": {
+                "kind": "cone",
+                "offset": [0,0,0],
+                "angles": [0,0,0],
+                "scale": [1,1,1],
+                "radius": 0.046,
+                "thickness": 1,
+                "arc": 6.2831853,
+                "angle": 0.27
+              },
+              "speed": [2.36,5.96],
+              "gravity": [0,-1.94,0],
+              "startRotation": [[0,0],[0,0],[0,0]],
+              "angularVelocity": [[0,0],[0,0],[0,0]],
+              "limit": {"speed":100,"dampen":0,"drag":1.97,"bySize":false,"bySpeed":false}
+            },
+            "output": {
+              "material": "GildedShard",
+              "shape": {"kind":"stretched","length":6.03,"speed":0.012},
+              "bindings": {"power":{"param":"power"},"heat":{"curve":[[0,1],[0.11,0.87],[0.34,0.52],[0.59,0.24],[1,0]]}},
+              "size": [[0,0.11],[0.075,1],[0.24,0.88],[0.49,0.57],[0.72,0.3],[1,0.06]],
+              "opacity": [[0,0.12],[0.093,1],[0.37,0.87],[0.63,0.56],[0.86,0.16],[1,0]]
+            }
+          }
+        },
+        "Steel": {
+          "type": "emitter",
+          "settings": {
+            "space": "world",
+            "lifetime": [0.19,0.421],
+            "startSize": [0.011,0.035],
+            "startColorSpace": "linear",
+            "startColor": {"from":[1,0.73,0.52,0.79],"to":[1,0.999,0.92,1]},
+            "motion": {
+              "position": [-0.549,1.111,0.063],
+              "rotation": [-0.6456514,0.2883302,-0.2883302,0.6456514],
+              "shape": {
+                "kind": "cone",
+                "offset": [0,0,0],
+                "angles": [0,0,0],
+                "scale": [1,1,1],
+                "radius": 0.046,
+                "thickness": 1,
+                "arc": 6.2831853,
+                "angle": 0.514
+              },
+              "speed": [2.89,7.12],
+              "gravity": [0,-4.73,0],
+              "startRotation": [[0,0],[0,0],[0,0]],
+              "angularVelocity": [[0,0],[0,0],[0,0]],
+              "limit": {"speed":100,"dampen":0,"drag":2.92,"bySize":false,"bySpeed":false}
+            },
+            "output": {
+              "material": "GildedShard",
+              "shape": {"kind":"stretched","length":5.6,"speed":0.012},
+              "bindings": {"power":{"param":"power"},"heat":{"curve":[[0,1],[0.11,0.87],[0.34,0.52],[0.59,0.24],[1,0]]}},
+              "size": [[0,0.11],[0.075,1],[0.24,0.88],[0.49,0.57],[0.72,0.3],[1,0.06]],
+              "opacity": [[0,0.12],[0.093,1],[0.37,0.87],[0.63,0.56],[0.86,0.16],[1,0]]
+            }
+          }
+        },
+        "Flint": {
+          "type": "emitter",
+          "settings": {
+            "space": "world",
+            "lifetime": [0.194,0.493],
+            "startSize": [0.013,0.027],
+            "startColorSpace": "linear",
+            "startColor": {"from":[1,0.73,0.52,0.79],"to":[1,0.999,0.92,1]},
+            "motion": {
+              "position": [-0.549,1.111,0.063],
+              "rotation": [-0.6838832,-0.1797326,0.1797326,0.6838832],
+              "shape": {
+                "kind": "cone",
+                "offset": [0,0,0],
+                "angles": [0,0,0],
+                "scale": [1,1,1],
+                "radius": 0.046,
+                "thickness": 1,
+                "arc": 6.2831853,
+                "angle": 0.414
+              },
+              "speed": [2.19,6.08],
+              "gravity": [0,-3.58,0],
+              "startRotation": [[0,0],[0,0],[0,0]],
+              "angularVelocity": [[0,0],[0,0],[0,0]],
+              "limit": {"speed":100,"dampen":0,"drag":3.03,"bySize":false,"bySpeed":false}
+            },
+            "output": {
+              "material": "GildedShard",
+              "shape": {"kind":"stretched","length":4.24,"speed":0.012},
+              "bindings": {"power":{"param":"power"},"heat":{"curve":[[0,1],[0.11,0.87],[0.34,0.52],[0.59,0.24],[1,0]]}},
+              "size": [[0,0.11],[0.075,1],[0.24,0.88],[0.49,0.57],[0.72,0.3],[1,0.06]],
+              "opacity": [[0,0.12],[0.093,1],[0.37,0.87],[0.63,0.56],[0.86,0.16],[1,0]]
+            }
+          }
+        },
+        "Crown": {
+          "type": "emitter",
+          "settings": {
+            "space": "world",
+            "lifetime": [0.161,0.294],
+            "startSize": [0.011,0.024],
+            "startColorSpace": "linear",
+            "startColor": {"from":[1,0.73,0.52,0.79],"to":[1,0.999,0.92,1]},
+            "motion": {
+              "position": [-0.549,1.111,0.063],
+              "rotation": [-0.201383,0.6778236,-0.6778236,0.201383],
+              "shape": {
+                "kind": "cone",
+                "offset": [0,0,0],
+                "angles": [0,0,0],
+                "scale": [1,1,1],
+                "radius": 0.046,
+                "thickness": 1,
+                "arc": 6.2831853,
+                "angle": 0.33
+              },
+              "speed": [1.41,4.55],
+              "gravity": [0,-2.11,0],
+              "startRotation": [[0,0],[0,0],[0,0]],
+              "angularVelocity": [[0,0],[0,0],[0,0]],
+              "limit": {"speed":100,"dampen":0,"drag":2.07,"bySize":false,"bySpeed":false}
+            },
+            "output": {
+              "material": "GildedShard",
+              "shape": {"kind":"stretched","length":5.29,"speed":0.012},
+              "bindings": {"power":{"param":"power"},"heat":{"curve":[[0,1],[0.11,0.87],[0.34,0.52],[0.59,0.24],[1,0]]}},
+              "size": [[0,0.11],[0.075,1],[0.24,0.88],[0.49,0.57],[0.72,0.3],[1,0.06]],
+              "opacity": [[0,0.12],[0.093,1],[0.37,0.87],[0.63,0.56],[0.86,0.16],[1,0]]
+            }
+          }
+        },
+        "Rosebud": {
+          "type": "emitter",
+          "settings": {
+            "space": "world",
+            "lifetime": [0.483,0.871],
+            "startSize": [0.066,0.135],
+            "startColorSpace": "linear",
+            "startColor": {"from":[1,0.45,0.62,0.81],"to":[1,0.98,1,1]},
+            "motion": {
+              "position": [-1.125,1.915,-0.124],
+              "rotation": [-0.3285929,0.6261204,-0.6261204,0.3285929],
+              "shape": {
+                "kind": "cone",
+                "offset": [0,0,0],
+                "angles": [0,0,0],
+                "scale": [1,1,1],
+                "radius": 0.109,
+                "thickness": 1,
+                "arc": 6.2831853,
+                "angle": 0.636
+              },
+              "speed": [0.45,2.09],
+              "gravity": [0,-2.44,0],
+              "startRotation": [[0,0],[0,0],[0,6.283185]],
+              "angularVelocity": [[0,0],[0,0],[-7.14,8.48]],
+              "noise": {"strength":0.174,"frequency":2.4,"scroll":1.218,"damping":false},
+              "limit": {"speed":100,"dampen":0,"drag":1.24,"bySize":false,"bySpeed":false}
+            },
+            "output": {
+              "material": "WildPlum",
+              "shape": {"kind":"sprite"},
+              "bindings": {"power":{"param":"power"},"warm":{"curve":[[0,0.99],[0.18,0.56],[0.46,0.55],[0.73,0.34],[1,0.1]]}},
+              "atlas": {"columns":2,"rows":1,"frame":"random"},
+              "size": [[0,0.08],[0.105,0.89],[0.21,1],[0.59,0.845],[0.824,0.64],[1,0.25]],
+              "opacity": [[0,0],[0.07,0.95],[0.36,0.98],[0.62,0.89],[0.81,0.56],[1,0]]
+            }
+          }
+        },
+        "Wake": {
+          "type": "emitter",
+          "settings": {
+            "space": "world",
+            "lifetime": [0.49,0.92],
+            "startSize": [0.051,0.138],
+            "startColorSpace": "linear",
+            "startColor": {"from":[1,0.45,0.62,0.81],"to":[1,0.98,1,1]},
+            "motion": {
+              "position": [1.633,0.215,0.191],
+              "rotation": [-0.6270368,-0.3268407,0.3268407,0.6270368],
+              "shape": {
+                "kind": "cone",
+                "offset": [0,0,0],
+                "angles": [0,0,0],
+                "scale": [1,1,1],
+                "radius": 0.109,
+                "thickness": 1,
+                "arc": 6.2831853,
+                "angle": 0.39
+              },
+              "speed": [1.04,3.71],
+              "gravity": [0,-3.36,0],
+              "startRotation": [[0,0],[0,0],[0,6.283185]],
+              "angularVelocity": [[0,0],[0,0],[-7.14,8.48]],
+              "noise": {"strength":0.174,"frequency":2.4,"scroll":1.218,"damping":false},
+              "limit": {"speed":100,"dampen":0,"drag":1.33,"bySize":false,"bySpeed":false}
+            },
+            "output": {
+              "material": "WildPlum",
+              "shape": {"kind":"sprite"},
+              "bindings": {"power":{"param":"power"},"warm":{"curve":[[0,0.99],[0.18,0.89],[0.46,0.55],[0.73,0.34],[1,0.1]]}},
+              "atlas": {"columns":2,"rows":1,"frame":"random"},
+              "size": [[0,0.08],[0.105,0.89],[0.21,1],[0.59,0.845],[0.824,0.64],[1,0.25]],
+              "opacity": [[0,0],[0.07,0.95],[0.36,0.98],[0.62,0.89],[0.81,0.56],[1,0]]
+            }
+          }
+        },
+        "Fall": {
+          "type": "emitter",
+          "settings": {
+            "space": "world",
+            "lifetime": [0.704,1.128],
+            "startSize": [0.061,0.161],
+            "startColorSpace": "linear",
+            "startColor": {"from":[1,0.45,0.62,0.81],"to":[1,0.98,1,1]},
+            "motion": {
+              "position": [-0.549,1.111,0.063],
+              "rotation": [-0.6427358,0.2947722,-0.2947722,0.6427358],
+              "shape": {
+                "kind": "cone",
+                "offset": [0,0,0],
+                "angles": [0,0,0],
+                "scale": [1,1,1],
+                "radius": 0.109,
+                "thickness": 1,
+                "arc": 6.2831853,
+                "angle": 0.967
+              },
+              "speed": [0.81,3.41],
+              "gravity": [0,-3.56,0],
+              "startRotation": [[0,0],[0,0],[0,6.283185]],
+              "angularVelocity": [[0,0],[0,0],[-7.14,8.48]],
+              "noise": {"strength":0.174,"frequency":2.4,"scroll":1.218,"damping":false},
+              "limit": {"speed":100,"dampen":0,"drag":1.24,"bySize":false,"bySpeed":false}
+            },
+            "output": {
+              "material": "WildPlum",
+              "shape": {"kind":"sprite"},
+              "bindings": {"power":{"param":"power"},"warm":{"curve":[[0,0.99],[0.18,0.85],[0.46,0.55],[0.73,0.34],[1,0.1]]}},
+              "atlas": {"columns":2,"rows":1,"frame":"random"},
+              "size": [[0,0.08],[0.105,0.89],[0.21,1],[0.59,0.845],[0.824,0.64],[1,0.25]],
+              "opacity": [[0,0],[0.07,0.95],[0.36,0.98],[0.62,0.89],[0.81,0.56],[1,0]]
+            }
+          }
+        },
+        "Cinders": {
+          "type": "emitter",
+          "settings": {
+            "space": "world",
+            "lifetime": [0.413,0.989],
+            "startSize": [0.043,0.103],
+            "startColorSpace": "linear",
+            "startColor": [1,1,1,1],
+            "motion": {
+              "position": [-0.538,1.106,0.04],
+              "rotation": [-0.6320273,0.3170828,-0.3170828,0.6320273],
+              "shape": {
+                "kind": "cone",
+                "offset": [0,0,0],
+                "angles": [0,0,0],
+                "scale": [1,1,1],
+                "radius": 0.081,
+                "thickness": 1,
+                "arc": 6.2831853,
+                "angle": 0.745
+              },
+              "speed": [1.13,4.146],
+              "gravity": [0,-3.82,0],
+              "startRotation": [[0,0],[0,0],[0,6.283185]],
+              "angularVelocity": [[0,0],[0,0],[-3.7,4.27]],
+              "noise": {"strength":0.11,"frequency":2.7,"scroll":1.76,"damping":false},
+              "limit": {"speed":100,"dampen":0,"drag":1.57,"bySize":false,"bySpeed":false}
+            },
+            "output": {
+              "material": "FlameStar",
+              "shape": {"kind":"sprite"},
+              "bindings": {"power":{"param":"power"}},
+              "size": [[0,0.15],[0.131,0.72],[0.247,0.45],[0.351,1],[0.69,0.57],[1,0.2]],
+              "opacity": [[0,0.2],[0.06,0.71],[0.187,0.38],[0.355,0.83],[0.642,0.46],[1,0]]
+            }
+          }
+        }
+      },
+      "timeline": {
+        "FallingSun": {"kind":"burst","layer":"FallingSun","start":0.215,"count":1},
+        "FallingSunTip": {"kind":"burst","layer":"FallingSunTip","start":0.215,"count":1},
+        "FlyingSwallow": {"kind":"burst","layer":"FlyingSwallow","start":0.456,"count":1},
+        "FlyingSwallowTip": {"kind":"burst","layer":"FlyingSwallowTip","start":0.456,"count":1},
+        "Eclipse": {"kind":"burst","layer":"Eclipse","start":0,"count":1},
+        "Sheath": {"kind":"burst","layer":"Sheath","start":0.06,"count":1},
+        "Heel": {"kind":"burst","layer":"Heel","start":0.328,"count":1},
+        "Crossing": {"kind":"burst","layer":"Crossing","start":0.529,"count":1},
+        "Pierce": {"kind":"burst","layer":"Pierce","start":0.531,"count":1},
+        "HeelReflection": {"kind":"burst","layer":"HeelReflection","start":0.297,"count":1},
+        "Afterglow": {"kind":"burst","layer":"Afterglow","start":0.463,"count":1},
+        "Raise": {"kind":"burst","layer":"Raise","start":0.134,"count":6},
+        "Skid": {"kind":"burst","layer":"Skid","start":0.339,"count":13},
+        "Whip": {"kind":"burst","layer":"Whip","start":0.453,"count":5},
+        "Steel": {"kind":"burst","layer":"Steel","start":0.536,"count":12},
+        "Flint": {"kind":"burst","layer":"Flint","start":0.538,"count":9},
+        "Crown": {"kind":"burst","layer":"Crown","start":0.537,"count":5},
+        "Rosebud": {"kind":"burst","layer":"Rosebud","start":0.182,"count":4},
+        "Wake": {"kind":"burst","layer":"Wake","start":0.365,"count":7},
+        "Fall": {"kind":"burst","layer":"Fall","start":0.543,"count":9},
+        "Cinders": {"kind":"burst","layer":"Cinders","start":0.562,"count":14}
+      }
+    }
+  ]
+}

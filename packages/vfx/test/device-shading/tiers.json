@@ -1,0 +1,8 @@
+{
+  "entries": ["Puddle"],
+  "tiers": [
+    { "id": "Full", "materialBudget": { "each": { "lobes": 3 } } },
+    { "id": "Balanced", "materialBudget": { "materials": { "WetMetal": { "lobes": 2 } } } },
+    { "id": "Lean", "materialBudget": { "each": { "lobes": 1 } } }
+  ]
+}

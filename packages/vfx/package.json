@@ -1,0 +1,26 @@
+{
+  "name": "@threert/vfx",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./webgpu": "./src/webgpu/index.ts",
+    "./authoring": "./src/authoring.ts"
+  },
+  "peerDependencies": {
+    "three": ">=0.187.0"
+  },
+  "peerDependenciesMeta": {
+    "three": {
+      "optional": true
+    }
+  },
+  "scripts": {
+    "test": "node --test \"test/**/*.test.mjs\"",
+    "typecheck": "tsc -p . && tsc -p test/data/tsconfig.json",
+    "test:webgpu": "node test/gpu-pool/webgpu.mjs"
+  },
+  "description": "Effect compilation, deterministic playback and WebGPU simulation and rendering.",
+  "sideEffects": false
+}

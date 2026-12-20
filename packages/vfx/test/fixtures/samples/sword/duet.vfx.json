@@ -1,0 +1,33 @@
+{
+  "id": "pairedSwords",
+  "finish": "idle",
+  "params": {
+    "edge": { "type": "float", "unit": "m", "default": 0.08, "range": [0.02, 0.24], "read": "live" }
+  },
+  "bindings": {
+    "leftHilt": { "type": "point3", "space": "world", "missing": "drain" },
+    "leftEdge": { "type": "point3", "space": "world", "missing": "drain" },
+    "rightHilt": { "type": "point3", "space": "world", "missing": "drain" },
+    "rightEdge": { "type": "point3", "space": "world", "missing": "drain" }
+  },
+  "signals": {
+    "swing": {},
+    "hitLeft": { "point": "point3", "normal": "direction3" },
+    "hitRight": { "point": "point3", "normal": "direction3" },
+    "end": {}
+  },
+  "parts": {
+    "left": {
+      "effect": "swordImpact", "until": "end", "stop": "drain", "maxTail": 1,
+      "bindings": { "grip": { "binding": "leftHilt" }, "tip": { "binding": "leftEdge" } },
+      "parameters": { "width": { "param": "edge" }, "tint": [0.25, 1.1, 2.8] },
+      "signals": { "swing": "cut", "hitLeft": "contact" }
+    },
+    "right": {
+      "effect": "swordImpact", "until": "end", "stop": "drain", "maxTail": 1,
+      "bindings": { "grip": { "binding": "rightHilt" }, "tip": { "binding": "rightEdge" } },
+      "parameters": { "width": { "param": "edge" }, "tint": [2.8, 0.62, 0.14] },
+      "signals": { "swing": "cut", "hitRight": "contact" }
+    }
+  }
+}

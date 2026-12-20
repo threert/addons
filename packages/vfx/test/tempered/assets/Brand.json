@@ -1,0 +1,48 @@
+{
+  "format": "threert.material-asset/1",
+  "kind": "layer",
+  "imports": {
+    "pigment": {
+      "kind": "function",
+      "asset": "Pigment"
+    },
+    "mask": {
+      "kind": "mask",
+      "asset": "Coverage"
+    }
+  },
+  "inputs": {
+    "tone": "vec3",
+    "gain": "float",
+    "amount": "float"
+  },
+  "nodes": {
+    "glow": {
+      "call": "pigment",
+      "inputs": {
+        "tone": {
+          "arg": "tone"
+        },
+        "gain": {
+          "arg": "gain"
+        }
+      }
+    },
+    "opacity": {
+      "call": "mask",
+      "inputs": {
+        "value": {
+          "arg": "amount"
+        }
+      }
+    }
+  },
+  "output": {
+    "color": {
+      "node": "glow"
+    }
+  },
+  "mask": {
+    "node": "opacity"
+  }
+}

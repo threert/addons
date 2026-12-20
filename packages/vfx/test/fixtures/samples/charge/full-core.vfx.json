@@ -1,0 +1,1087 @@
+{
+  "id": "FX_Qigong_ChargeCore",
+  "layers": {
+    "Flare": {
+      "type": "emitter",
+      "settings": {
+        "importance": "detail",
+        "lifetime": [
+          0.5,
+          0.8
+        ],
+        "startSize": [
+          1.2,
+          1.6
+        ],
+        "startColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "startColorSpace": "srgb",
+        "space": "local",
+        "motion": {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "shape": {
+            "kind": "point"
+          },
+          "speed": [
+            0,
+            0
+          ],
+          "startRotation": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              -0.43633232,
+              0.43633232
+            ]
+          ],
+          "angularVelocity": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              -0.6981317,
+              0.6981317
+            ]
+          ],
+          "gravity": [
+            0,
+            0,
+            0
+          ]
+        },
+        "output": {
+          "shape": {
+            "kind": "sprite"
+          },
+          "material": "M_FX_Qigong_Flare",
+          "opacity": [
+            [
+              0,
+              0
+            ],
+            [
+              0.4,
+              0.6
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        }
+      }
+    },
+    "Arcs": {
+      "type": "emitter",
+      "settings": {
+        "importance": "detail",
+        "lifetime": [
+          0.07,
+          0.13
+        ],
+        "startSize": [
+          0.7,
+          1
+        ],
+        "startColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "startColorSpace": "srgb",
+        "space": "local",
+        "motion": {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "shape": {
+            "kind": "point"
+          },
+          "speed": [
+            0,
+            0
+          ],
+          "startRotation": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              6.2831855
+            ]
+          ],
+          "angularVelocity": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "gravity": [
+            0,
+            0,
+            0
+          ]
+        },
+        "output": {
+          "shape": {
+            "kind": "sprite"
+          },
+          "material": "M_FX_Qigong_Arc",
+          "opacity": [
+            [
+              0,
+              1
+            ],
+            [
+              0.7000076295109483,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "bindings": {
+            "uvOffsetU": {
+              "curve": [
+                [
+                  0,
+                  0,
+                  0.02,
+                  0.02
+                ],
+                [
+                  1,
+                  0.02,
+                  0.02,
+                  0.02
+                ]
+              ],
+              "sample": "stepStart"
+            }
+          }
+        }
+      }
+    },
+    "Light": {
+      "type": "light",
+      "settings": {
+        "color": [
+          1,
+          0.27383841647314605,
+          0.01341174889765847
+        ],
+        "intensity": 6,
+        "radius": 11,
+        "envelope": {
+          "duration": 0.35,
+          "loop": true,
+          "curve": [
+            [
+              0,
+              0.75,
+              0.5,
+              0.5
+            ],
+            [
+              0.5,
+              1,
+              0,
+              0
+            ],
+            [
+              1,
+              0.75,
+              -0.5,
+              -0.5
+            ]
+          ]
+        }
+      }
+    },
+    "Rim": {
+      "type": "emitter",
+      "settings": {
+        "importance": "primary",
+        "lifetime": 1.5,
+        "startSize": 0.32,
+        "startColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "startColorSpace": "srgb",
+        "space": "local",
+        "motion": {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "shape": {
+            "kind": "point"
+          },
+          "speed": [
+            0,
+            0
+          ],
+          "startRotation": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "angularVelocity": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "gravity": [
+            0,
+            0,
+            0
+          ]
+        },
+        "output": {
+          "shape": {
+            "kind": "mesh",
+            "mesh": "SM_FX_Sphere"
+          },
+          "material": "M_FX_Qigong_ShellRim",
+          "opacity": [
+            [
+              0,
+              0
+            ],
+            [
+              0.14999618524452582,
+              1
+            ],
+            [
+              0.8,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "size": [
+            [
+              0,
+              0.9,
+              0.29999995,
+              0.29999995
+            ],
+            [
+              0.5,
+              1.05,
+              0,
+              0
+            ],
+            [
+              1,
+              0.9,
+              -0.29999995,
+              -0.29999995
+            ]
+          ]
+        }
+      }
+    },
+    "ShellDark": {
+      "type": "emitter",
+      "settings": {
+        "importance": "primary",
+        "lifetime": 1.5,
+        "startSize": 0.33,
+        "startColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "startColorSpace": "srgb",
+        "space": "local",
+        "motion": {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "shape": {
+            "kind": "point"
+          },
+          "speed": [
+            0,
+            0
+          ],
+          "startRotation": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "angularVelocity": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "gravity": [
+            0,
+            0,
+            0
+          ]
+        },
+        "output": {
+          "shape": {
+            "kind": "mesh",
+            "mesh": "SM_FX_Sphere"
+          },
+          "material": "M_FX_Qigong_ShellDark",
+          "opacity": [
+            [
+              0,
+              0
+            ],
+            [
+              0.14999618524452582,
+              0.8
+            ],
+            [
+              0.8,
+              0.8
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "size": [
+            [
+              0,
+              0.9,
+              0.29999995,
+              0.29999995
+            ],
+            [
+              0.5,
+              1.05,
+              0,
+              0
+            ],
+            [
+              1,
+              0.9,
+              -0.29999995,
+              -0.29999995
+            ]
+          ]
+        }
+      }
+    },
+    "RimCool": {
+      "type": "emitter",
+      "settings": {
+        "importance": "primary",
+        "lifetime": 1.5,
+        "startSize": 0.36,
+        "startColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "startColorSpace": "srgb",
+        "space": "local",
+        "motion": {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "shape": {
+            "kind": "point"
+          },
+          "speed": [
+            0,
+            0
+          ],
+          "startRotation": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "angularVelocity": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "gravity": [
+            0,
+            0,
+            0
+          ]
+        },
+        "output": {
+          "shape": {
+            "kind": "mesh",
+            "mesh": "SM_FX_Sphere"
+          },
+          "material": "M_FX_Qigong_ShellRimCool",
+          "opacity": [
+            [
+              0,
+              0
+            ],
+            [
+              0.14999618524452582,
+              0.8
+            ],
+            [
+              0.8,
+              0.8
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "size": [
+            [
+              0,
+              0.9,
+              0.29999995,
+              0.29999995
+            ],
+            [
+              0.5,
+              1.05,
+              0,
+              0
+            ],
+            [
+              1,
+              0.9,
+              -0.29999995,
+              -0.29999995
+            ]
+          ]
+        }
+      }
+    },
+    "Shell": {
+      "type": "emitter",
+      "settings": {
+        "importance": "primary",
+        "lifetime": 1.5,
+        "startSize": 0.3,
+        "startColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "startColorSpace": "srgb",
+        "space": "local",
+        "motion": {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "shape": {
+            "kind": "point"
+          },
+          "speed": [
+            0,
+            0
+          ],
+          "startRotation": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "angularVelocity": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "gravity": [
+            0,
+            0,
+            0
+          ]
+        },
+        "output": {
+          "shape": {
+            "kind": "mesh",
+            "mesh": "SM_FX_Sphere"
+          },
+          "material": "M_FX_Qigong_Shell",
+          "opacity": [
+            [
+              0,
+              0
+            ],
+            [
+              0.14999618524452582,
+              1
+            ],
+            [
+              0.8,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "size": [
+            [
+              0,
+              0.9,
+              0.29999995,
+              0.29999995
+            ],
+            [
+              0.5,
+              1.05,
+              0,
+              0
+            ],
+            [
+              1,
+              0.9,
+              -0.29999995,
+              -0.29999995
+            ]
+          ]
+        }
+      }
+    },
+    "GlowWide": {
+      "type": "emitter",
+      "settings": {
+        "importance": "detail",
+        "lifetime": [
+          0.5,
+          0.7
+        ],
+        "startSize": [
+          1,
+          1.25
+        ],
+        "startColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "startColorSpace": "srgb",
+        "space": "local",
+        "motion": {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "shape": {
+            "kind": "point"
+          },
+          "speed": [
+            0,
+            0
+          ],
+          "startRotation": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "angularVelocity": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "gravity": [
+            0,
+            0,
+            0
+          ]
+        },
+        "output": {
+          "shape": {
+            "kind": "sprite"
+          },
+          "material": "M_FX_Qigong_GlowAmber",
+          "opacity": [
+            [
+              0,
+              0
+            ],
+            [
+              0.30000762951094834,
+              0.4
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        }
+      }
+    },
+    "CoreHot": {
+      "type": "emitter",
+      "settings": {
+        "importance": "detail",
+        "lifetime": [
+          0.25,
+          0.4
+        ],
+        "startSize": [
+          0.3,
+          0.4
+        ],
+        "startColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "startColorSpace": "srgb",
+        "space": "local",
+        "motion": {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "shape": {
+            "kind": "point"
+          },
+          "speed": [
+            0,
+            0
+          ],
+          "startRotation": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "angularVelocity": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "gravity": [
+            0,
+            0,
+            0
+          ]
+        },
+        "output": {
+          "shape": {
+            "kind": "sprite"
+          },
+          "material": "M_FX_Qigong_GlowHot",
+          "opacity": [
+            [
+              0,
+              0
+            ],
+            [
+              0.30000762951094834,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        }
+      }
+    },
+    "CoreSolid": {
+      "type": "emitter",
+      "settings": {
+        "importance": "primary",
+        "lifetime": 1.5,
+        "startSize": 0.11,
+        "startColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "startColorSpace": "srgb",
+        "space": "local",
+        "motion": {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "shape": {
+            "kind": "point"
+          },
+          "speed": [
+            0,
+            0
+          ],
+          "startRotation": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "angularVelocity": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "gravity": [
+            0,
+            0,
+            0
+          ]
+        },
+        "output": {
+          "shape": {
+            "kind": "mesh",
+            "mesh": "SM_FX_Sphere"
+          },
+          "material": "M_FX_Qigong_CoreSolid",
+          "opacity": [
+            [
+              0,
+              0
+            ],
+            [
+              0.14999618524452582,
+              1
+            ],
+            [
+              0.8,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "size": [
+            [
+              0,
+              0.85,
+              1,
+              1
+            ],
+            [
+              0.25,
+              1.1,
+              0.099999905,
+              0.099999905
+            ],
+            [
+              0.5,
+              0.9,
+              0,
+              0
+            ],
+            [
+              0.75,
+              1.1,
+              -0.099999905,
+              -0.099999905
+            ],
+            [
+              1,
+              0.85,
+              -1,
+              -1
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "timeline": {
+    "Flare": {
+      "kind": "burst",
+      "layer": "Flare",
+      "count": 1,
+      "start": 0.3333333333333333,
+      "every": 0.3333333333333333
+    },
+    "Arcs": {
+      "kind": "burst",
+      "layer": "Arcs",
+      "count": 1,
+      "start": 0.16666666666666666,
+      "every": 0.16666666666666666
+    },
+    "Light": {
+      "kind": "window",
+      "layer": "Light",
+      "tail": 0.25
+    },
+    "Rim": {
+      "kind": "burst",
+      "layer": "Rim",
+      "count": 1,
+      "every": 1.2
+    },
+    "ShellDark": {
+      "kind": "burst",
+      "layer": "ShellDark",
+      "count": 1,
+      "every": 1.2
+    },
+    "RimCool": {
+      "kind": "burst",
+      "layer": "RimCool",
+      "count": 1,
+      "every": 1.2
+    },
+    "Shell": {
+      "kind": "burst",
+      "layer": "Shell",
+      "count": 1,
+      "every": 1.2
+    },
+    "GlowWide": {
+      "kind": "burst",
+      "layer": "GlowWide",
+      "count": 1,
+      "start": 0.2,
+      "every": 0.2
+    },
+    "CoreHot": {
+      "kind": "burst",
+      "layer": "CoreHot",
+      "count": 1,
+      "start": 0.1,
+      "every": 0.1
+    },
+    "CoreSolid": {
+      "kind": "burst",
+      "layer": "CoreSolid",
+      "count": 1,
+      "every": 1.2
+    }
+  }
+}

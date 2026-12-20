@@ -1,0 +1,49 @@
+{
+  "id": "FX_Qigong",
+  "finish": "idle",
+  "bindings": {
+    "hand": {
+      "type": "point3",
+      "space": "world",
+      "missing": "kill"
+    }
+  },
+  "signals": {
+    "fire": {
+      "point": "point3"
+    },
+    "cancel": {}
+  },
+  "parts": {
+    "core": {
+      "effect": "FX_Qigong_ChargeCore",
+      "origin": {
+        "binding": "hand"
+      },
+      "until": [
+        "fire",
+        "cancel"
+      ],
+      "stop": "kill"
+    },
+    "streams": {
+      "effect": "FX_Qigong_ChargeStreams",
+      "origin": {
+        "binding": "hand"
+      },
+      "until": [
+        "fire",
+        "cancel"
+      ],
+      "stop": "drain",
+      "maxTail": 0.8
+    },
+    "muzzle": {
+      "effect": "FX_Qigong_Muzzle",
+      "on": "fire",
+      "origin": {
+        "event": "point"
+      }
+    }
+  }
+}

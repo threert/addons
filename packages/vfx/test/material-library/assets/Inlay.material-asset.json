@@ -1,0 +1,15 @@
+{
+  "format": "threert.material-asset/1",
+  "kind": "layer",
+  "imports": { "motif": { "kind": "mask", "asset": "Orbit" } },
+  "inputs": { "uv": "vec2", "clock": "float", "speed": "float", "ink": "vec3" },
+  "nodes": {
+    "cut": { "call": "motif", "inputs": {
+      "uv": { "arg": "uv" }, "clock": { "arg": "clock" }, "rate": { "arg": "speed" }
+    } },
+    "tone": { "fn": "colorRamp", "inputs": { "value": { "arg": "uv", "channels": "y" } },
+      "parameters": { "low": [0.09, 0.22, 0.32], "high": { "arg": "ink" } } }
+  },
+  "mask": { "node": "cut" },
+  "output": { "color": { "node": "tone" }, "opacity": 1 }
+}

@@ -1,0 +1,7 @@
+{
+  "format": "threert.material-asset/1",
+  "kind": "mask",
+  "inputs": { "point": "vec2" },
+  "nodes": { "disc": { "fn": "discMask", "inputs": { "uv": { "arg": "point" } } } },
+  "output": { "node": "disc" }
+}

@@ -1,0 +1,141 @@
+{
+  "materials": {
+    "Inlay": {
+      "source": {
+        "format": "threert.material-composition/1",
+        "model": "unlit",
+        "parameters": {
+          "paint": { "type": "color", "default": [0.8, 0.4, 0.2] },
+          "coverage": { "type": "float", "unit": "ratio", "min": 0, "max": 1, "default": 0.75 },
+          "age": { "type": "float", "unit": "ratio", "min": 0, "max": 1, "default": 0 }
+        },
+        "textures": {
+          "fabric": { "type": "texture2d", "stage": "fragment", "colorSpace": "srgb", "resource": "Weave" },
+          "stencil": { "type": "texture2d", "stage": "fragment", "colorSpace": "none", "resource": "Motif" }
+        },
+        "functions": {
+          "pigment": {
+            "inputs": { "tone": "vec3", "gain": "float" },
+            "nodes": { "scaled": { "op": "multiply", "a": { "arg": "tone" }, "b": { "arg": "gain" } } },
+            "output": { "node": "scaled" }
+          }
+        },
+        "nodes": {
+          "mask": { "sample": "stencil", "uv": { "input": "uv" } },
+          "base": { "sample": "fabric", "uv": { "input": "uv" } },
+          "ink": { "call": "pigment", "inputs": { "tone": { "param": "paint" }, "gain": 0.5 } },
+          "shine": { "call": "pigment", "inputs": { "tone": { "param": "paint" }, "gain": 1 } },
+          "edge": { "fn": "stripeMask", "inputs": { "phase": { "input": "uv", "channels": "x" } },
+            "parameters": { "duty": 0.5, "footprint": 0 } }
+        },
+        "surfaces": {
+          "cloth": { "color": { "node": "base", "channels": "rgb" }, "opacity": { "node": "mask", "channels": "a" } },
+          "ink": { "color": { "node": "ink" } },
+          "glow": { "color": { "node": "shine" } }
+        },
+        "layers": [
+          { "id": "base", "surface": "cloth" },
+          { "id": "print", "surface": "ink", "mask": { "node": "mask", "channels": "r" }, "strength": { "param": "coverage" } },
+          { "id": "bloom", "surface": "glow", "mask": { "node": "edge" }, "strength": { "param": "age" } }
+        ]
+      }
+    },
+    "Aurora": {
+      "source": {
+        "format": "threert.material-composition/1",
+        "model": "physical",
+        "parameters": {
+          "wear": { "type": "float", "unit": "ratio", "min": 0, "max": 1, "default": 0.37 },
+          "finish": { "type": "float", "unit": "ratio", "min": 0.05, "max": 1, "default": 0.18 },
+          "drift": { "type": "vec4", "unit": "cyclesPerSecond", "min": -1, "max": 1, "default": [0.24, 0.13, 0, 0] },
+          "glint": { "type": "vec3", "unit": "linear-srgb", "min": 0, "max": 4, "default": [0.3, 0.6, 1.2] }
+        },
+        "textures": {
+          "stencil": { "type": "texture2d", "stage": "fragment", "colorSpace": "none", "resource": "Motif" }
+        },
+        "nodes": {
+          "pattern": { "sample": "stencil", "uv": { "input": "uv" } },
+          "flow": { "fn": "flowUV", "inputs": { "uv": { "input": "uv" } },
+            "parameters": { "time": { "input": "time" }, "velocity": { "param": "drift", "channels": "xy" } } },
+          "swirl": { "fn": "swirlUV", "inputs": { "uv": { "node": "flow" } }, "parameters": { "radius": 0.92, "turns": 0.24 } },
+          "radial": { "fn": "polarUV", "inputs": { "uv": { "node": "swirl" } }, "parameters": { "rotation": 0.18 } },
+          "grains": { "fn": "valueNoise2D", "inputs": { "uv": { "node": "radial" } }, "parameters": { "scale": 7, "seed": 136 } },
+          "cut": { "fn": "dissolveEdge", "inputs": { "field": { "node": "grains" } },
+            "parameters": { "progress": { "param": "wear" }, "width": 0.07, "softness": 0.012 } },
+          "palette": { "fn": "heatRamp", "inputs": { "heat": { "node": "grains" } },
+            "parameters": { "cold": [0.02, 0.1, 0.25], "warm": [0.12, 0.52, 0.46], "hot": [0.98, 0.66, 0.28] } },
+          "rim": { "fn": "fresnelMask", "inputs": { "normal": { "input": "normal" }, "view": { "input": "view" } },
+            "parameters": { "power": 1.2 } },
+          "taper": { "fn": "ribbonMask", "inputs": { "uv": { "input": "uv" } }, "parameters": { "width": 0.85, "feather": 0.2 } },
+          "phase": { "op": "multiply", "a": 9, "b": { "node": "radial", "channels": "x" } },
+          "stripes": { "fn": "stripeMask", "inputs": { "phase": { "node": "phase" } }, "parameters": { "duty": 0.23 } },
+          "visibility": { "fn": "detailVisibility", "inputs": { "coord": { "node": "phase" } }, "parameters": { "start": 0.18, "end": 0.65 } },
+          "patternEdge": { "op": "multiply", "a": { "node": "stripes" }, "b": { "node": "taper" } },
+          "filament": { "op": "multiply", "a": { "node": "patternEdge" }, "b": { "node": "visibility" } }
+        },
+        "surfaces": {
+          "primer": { "color": [0.02, 0.04, 0.08], "metalness": 0.1, "roughness": 0.85 },
+          "enamel": { "color": { "node": "palette" }, "metalness": 0.28, "roughness": { "param": "finish" },
+            "normal": { "input": "normal" }, "clearcoat": 0.65, "clearcoatRoughness": 0.13 },
+          "beacon": { "emissive": { "param": "glint" } },
+          "patina": { "color": [0.6, 0.12, 0.03], "roughness": 0.75, "metalness": 0.5 }
+        },
+        "layers": [
+          { "id": "base", "surface": "primer" },
+          { "id": "lacquer", "surface": "enamel", "mask": { "node": "cut", "channels": "x" } },
+          { "id": "border", "surface": "beacon", "mask": { "node": "cut", "channels": "y" } },
+          { "id": "copper", "surface": "patina", "mask": { "node": "pattern", "channels": "r" }, "strength": 0.38 },
+          { "id": "filaments", "surface": "beacon", "mask": { "node": "filament" }, "strength": 0.62 },
+          { "id": "reflection", "surface": "beacon", "mask": { "node": "rim" }, "strength": 0.35 }
+        ]
+      }
+    }
+  },
+  "effects": [
+    {
+      "id": "InlayTest", "finish": "idle",
+      "params": {
+        "color": { "type": "color", "read": "live", "space": "linear-srgb", "default": [0.8, 0.4, 0.2] },
+        "strength": { "type": "float", "read": "live", "unit": "ratio", "range": [0, 1], "default": 0.75 }
+      },
+      "layers": {
+        "plate": { "type": "emitter", "settings": {
+          "lifetime": 2, "space": "local", "startSize": 0.8, "startColor": [1, 1, 1, 1],
+          "motion": {
+            "position": [0, 0, 0], "rotation": [0, 0, 0, 1], "speed": [0, 0], "shape": { "kind": "point" },
+            "startRotation": [[0, 0], [0, 0], [0, 0]], "angularVelocity": [[0, 0], [0, 0], [0, 0]], "gravity": [0, 0, 0],
+            "velocity": { "linear": [0, 0, 0], "orbital": [0, 0, 0], "center": [0, 0, 0], "radial": 0, "multiplier": 1 }
+          },
+          "output": { "material": "Inlay", "shape": { "kind": "sprite" },
+            "bindings": { "paint": { "param": "color" }, "coverage": { "param": "strength" }, "age": { "particle": "phase" } } }
+        } }
+      },
+      "timeline": { "print": { "kind": "burst", "layer": "plate", "count": 1 } }
+    },
+    {
+      "id": "AuroraTest", "finish": "idle",
+      "params": {
+        "progress": { "type": "float", "read": "live", "unit": "ratio", "range": [0, 1], "default": 0.37 },
+        "surface": { "type": "float", "read": "live", "unit": "ratio", "range": [0.05, 1], "default": 0.18 },
+        "glow": { "type": "color", "read": "live", "space": "linear-srgb", "default": [0.3, 0.6, 1.2] },
+        "speed": { "type": "float", "read": "live", "unit": "cyclesPerSecond", "range": [-1, 1], "default": 0.24 }
+      },
+      "layers": {
+        "plate": { "type": "emitter", "settings": {
+          "lifetime": 2, "space": "local", "startSize": 1.6, "startColor": [1, 1, 1, 1],
+          "motion": {
+            "position": [0, 0, 0], "rotation": [0, 0, 0, 1], "speed": [0, 0], "shape": { "kind": "point" },
+            "startRotation": [[0, 0], [0, 0], [0, 0]], "angularVelocity": [[0, 0], [0, 0], [0, 0]], "gravity": [0, 0, 0],
+            "velocity": { "linear": [0, 0, 0], "orbital": [0, 0, 0], "center": [0, 0, 0], "radial": 0, "multiplier": 1 }
+          },
+          "output": { "material": "Aurora", "shape": { "kind": "sprite" },
+            "bindings": {
+              "wear": { "param": "progress" }, "finish": { "param": "surface" }, "glint": { "param": "glow" },
+              "drift": { "components": [{ "param": "speed" }, 0.13, 0, 0] }
+            } }
+        } }
+      },
+      "timeline": { "print": { "kind": "burst", "layer": "plate", "count": 1 } }
+    }
+  ]
+}

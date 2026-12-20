@@ -1,0 +1,13 @@
+{
+  "format": "threert.material-asset/1",
+  "kind": "function",
+  "inputs": { "point": "vec2", "clock": "float", "speed": "float" },
+  "nodes": {
+    "turns": { "op": "multiply", "a": { "arg": "clock" }, "b": { "arg": "speed" } },
+    "rotate": { "fn": "rotateUV", "inputs": { "uv": { "arg": "point" } },
+      "parameters": { "turns": { "node": "turns" } } },
+    "scale": { "fn": "tileUV", "inputs": { "uv": { "node": "rotate" } },
+      "parameters": { "scale": [0.82, 1.18], "offset": [0.09, -0.09] } }
+  },
+  "output": { "node": "scale" }
+}

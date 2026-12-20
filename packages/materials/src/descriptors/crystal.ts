@@ -1,0 +1,147 @@
+import { defineMaterial, type Description } from '../parameters.ts'
+
+export const crystalDescriptor = defineMaterial({
+  id: 'CrystalMaterial@1',
+  label: 'Crystal',
+  description:
+    'Transmissive crystal with hexagonal growth bands. Use an environment map to light the facets and a high-contrast opaque background to reveal screen-space refraction.',
+  tags: ['crystal', 'quartz', 'glass', 'gem', 'refraction', 'transmission', 'dispersion'],
+  base: 'MeshPhysicalNodeMaterial',
+  requirements: {
+    outputs: ['sprite', 'stretched', 'mesh'],
+    semantics: ['worldNormal', 'tint'],
+    attributes: ['position', 'normal'],
+    usesFragmentDerivatives: true,
+    lighting: 'transmission',
+  },
+  render: {
+    colorSpace: 'linear-srgb',
+    blend: 'opaque',
+    coverage: 'solid',
+    side: 'front',
+    depthTest: 'less-equal',
+    depthWrite: true,
+    colorWrite: true,
+    queue: 2000,
+    displacement: 0,
+    localTime: false,
+    resources: [
+      {
+        id: 'opaque-backdrop',
+        kind: 'opaque-backdrop',
+        owner: 'renderer',
+        description:
+          'The transmission pass samples the visible opaque background and approximates one layer of thickness. Refracted rays cannot reach objects outside the screen.',
+      },
+    ],
+  },
+  parameters: {
+    tint: {
+      type: 'color',
+      unit: 'linear-srgb',
+      min: 0,
+      max: 1,
+      default: [0.035, 0.43, 0.945],
+      animatable: true,
+      mode: 'absolute',
+      stage: 'fragment',
+      description:
+        'Fraction of white light remaining in each channel after one attenuation distance. Also sets the base color of the opaque component.',
+    },
+    surfaceRoughness: {
+      type: 'float',
+      unit: 'ratio',
+      min: 0,
+      max: 1,
+      default: 0.085,
+      animatable: true,
+      mode: 'absolute',
+      stage: 'fragment',
+      description: 'Surface roughness. Higher values blur both reflections and refractions.',
+    },
+    volumeThickness: {
+      type: 'float',
+      unit: 'localUnits',
+      min: 0,
+      max: 4,
+      default: 1.1,
+      animatable: true,
+      mode: 'absolute',
+      stage: 'fragment',
+      description:
+        'Approximate thickness in local units. Controls refraction offset and absorption. Set to 0 for a thin sheet.',
+    },
+    refractiveIndex: {
+      type: 'float',
+      unit: 'ratio',
+      min: 1,
+      max: 2.5,
+      default: 1.55,
+      animatable: true,
+      mode: 'absolute',
+      stage: 'fragment',
+      description:
+        'Index of refraction relative to air. A value of 1 gives no offset. Higher values increase the offset across facets.',
+    },
+    transmissionAmount: {
+      type: 'float',
+      unit: 'ratio',
+      min: 0,
+      max: 1,
+      default: 0.985,
+      animatable: true,
+      mode: 'absolute',
+      stage: 'fragment',
+      description:
+        'Fraction of light transmitted through the surface, from 0 (opaque) to 1 (maximum transmission). Independent of alpha blending.',
+    },
+    absorptionDistance: {
+      type: 'float',
+      unit: 'worldUnits',
+      min: 0.05,
+      max: 20,
+      default: 1.3,
+      animatable: false,
+      mode: 'absolute',
+      stage: 'fragment',
+      description:
+        'World-space distance over which white light fades to tint. Larger values make a crystal of the same thickness clearer.',
+    },
+    dispersionStrength: {
+      type: 'float',
+      unit: 'ratio',
+      min: 0,
+      max: 1,
+      default: 0.38,
+      animatable: false,
+      mode: 'absolute',
+      stage: 'fragment',
+      description:
+        'Color separation at refracted edges. Set to 0 to avoid separate samples for each color channel.',
+    },
+    etchStrength: {
+      type: 'float',
+      unit: 'ratio',
+      min: 0,
+      max: 1,
+      default: 0.38,
+      animatable: true,
+      mode: 'absolute',
+      stage: 'fragment',
+      description:
+        'Growth band intensity. Set to 0 for a polished surface. Higher values roughen the etched lines and increase absorption in adjacent bands.',
+    },
+    etchScale: {
+      type: 'float',
+      unit: 'cyclesPerUnit',
+      min: 0.5,
+      max: 12,
+      default: 3.5,
+      animatable: false,
+      mode: 'absolute',
+      stage: 'fragment',
+      description:
+        'Average number of growth layers per local unit along the Y axis. Higher values produce denser bands.',
+    },
+  },
+} as const satisfies Description)

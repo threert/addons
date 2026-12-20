@@ -1,0 +1,562 @@
+{
+  "id": "FX_Starblade_GroundArc",
+  "layers": {
+    "Arcs": {
+      "type": "emitter",
+      "settings": {
+        "importance": "detail",
+        "lifetime": [
+          0.07,
+          0.14
+        ],
+        "startSize": [
+          0.9,
+          1.9
+        ],
+        "startColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "startColorSpace": "srgb",
+        "space": "local",
+        "motion": {
+          "position": [
+            0,
+            0.5,
+            0
+          ],
+          "rotation": [
+            0.7071068,
+            0,
+            0,
+            0.7071068
+          ],
+          "shape": {
+            "kind": "circle",
+            "offset": [
+              0,
+              0,
+              0
+            ],
+            "angles": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "radius": 1.6,
+            "thickness": 1,
+            "arc": 6.283185307179586
+          },
+          "speed": [
+            0,
+            0
+          ],
+          "startRotation": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              6.2831855
+            ]
+          ],
+          "angularVelocity": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "gravity": [
+            0,
+            0,
+            0
+          ]
+        },
+        "output": {
+          "shape": {
+            "kind": "sprite"
+          },
+          "material": "M_FX_Starblade_GroundCrack",
+          "opacity": [
+            [
+              0,
+              1
+            ],
+            [
+              0.7000076295109483,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "bindings": {
+            "uvOffsetU": {
+              "curve": [
+                [
+                  0,
+                  0,
+                  0.02,
+                  0.02
+                ],
+                [
+                  1,
+                  0.02,
+                  0.02,
+                  0.02
+                ]
+              ],
+              "sample": "stepStart"
+            }
+          }
+        }
+      }
+    },
+    "Cracks": {
+      "type": "emitter",
+      "settings": {
+        "importance": "primary",
+        "lifetime": [
+          0.1,
+          0.2
+        ],
+        "startSize": [
+          1.4,
+          3.2
+        ],
+        "startColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "startColorSpace": "srgb",
+        "space": "local",
+        "motion": {
+          "position": [
+            0,
+            0.02,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "shape": {
+            "kind": "box",
+            "offset": [
+              0,
+              0,
+              0
+            ],
+            "angles": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              2.6,
+              0,
+              2.6
+            ]
+          },
+          "speed": [
+            0,
+            0
+          ],
+          "startRotation": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              6.2831855
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "angularVelocity": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "gravity": [
+            0,
+            0,
+            0
+          ]
+        },
+        "output": {
+          "shape": {
+            "kind": "mesh",
+            "mesh": "SM_FX_StarbladeDisc"
+          },
+          "material": "M_FX_Starblade_GroundCrack",
+          "opacity": [
+            [
+              0,
+              1
+            ],
+            [
+              0.6,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "bindings": {
+            "uvOffsetU": {
+              "curve": [
+                [
+                  0,
+                  0,
+                  0.03,
+                  0.03
+                ],
+                [
+                  1,
+                  0.03,
+                  0.03,
+                  0.03
+                ]
+              ],
+              "sample": "stepStart"
+            }
+          }
+        }
+      }
+    },
+    "GroundGlow": {
+      "type": "emitter",
+      "settings": {
+        "importance": "primary",
+        "lifetime": [
+          0.5,
+          0.8
+        ],
+        "startSize": [
+          2.6,
+          3.4
+        ],
+        "startColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "startColorSpace": "srgb",
+        "space": "local",
+        "motion": {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "shape": {
+            "kind": "point"
+          },
+          "speed": [
+            0,
+            0
+          ],
+          "startRotation": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "angularVelocity": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "gravity": [
+            0,
+            0,
+            0
+          ]
+        },
+        "output": {
+          "shape": {
+            "kind": "mesh",
+            "mesh": "SM_FX_StarbladeDisc"
+          },
+          "material": "M_FX_Starblade_GroundGlow",
+          "opacity": [
+            [
+              0,
+              0
+            ],
+            [
+              0.30000762951094834,
+              0.6
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        }
+      }
+    },
+    "Sparks": {
+      "type": "emitter",
+      "settings": {
+        "importance": "detail",
+        "lifetime": [
+          0.3,
+          0.7
+        ],
+        "startSize": [
+          0.03,
+          0.07
+        ],
+        "startColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "startColorSpace": "srgb",
+        "space": "local",
+        "motion": {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            -0.7071068,
+            0,
+            0,
+            0.7071068
+          ],
+          "shape": {
+            "kind": "cone",
+            "offset": [
+              0,
+              0,
+              0
+            ],
+            "angles": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "radius": 1.6,
+            "thickness": 1,
+            "arc": 6.283185307179586,
+            "angle": 0.6108652381980153
+          },
+          "speed": [
+            2,
+            7
+          ],
+          "startRotation": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "angularVelocity": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "gravity": [
+            0,
+            -5.886,
+            0
+          ]
+        },
+        "output": {
+          "shape": {
+            "kind": "stretched",
+            "length": 2.5,
+            "speed": 0.06
+          },
+          "material": "M_FX_Starblade_SparkViolet",
+          "opacity": [
+            [
+              0,
+              1
+            ],
+            [
+              0.6,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        }
+      }
+    },
+    "lamp0": {
+      "type": "light",
+      "settings": {
+        "color": [
+          0.147318999244498,
+          0.09462962659456918,
+          1
+        ],
+        "intensity": 5,
+        "radius": 8,
+        "offset": [
+          0,
+          0.5,
+          0
+        ],
+        "envelope": {
+          "duration": 0.25,
+          "loop": true,
+          "duringTail": "continue",
+          "curve": [
+            [
+              0,
+              0.5,
+              1.6666666,
+              1.6666666
+            ],
+            [
+              0.3,
+              1,
+              -0.16666669,
+              -0.16666669
+            ],
+            [
+              0.6,
+              0.4,
+              -0.49999994,
+              -0.49999994
+            ],
+            [
+              1,
+              0.8,
+              1.0000001,
+              1.0000001
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "timeline": {
+    "Arcs": {
+      "kind": "burst",
+      "layer": "Arcs",
+      "count": 1,
+      "start": 0.09090909090909091,
+      "every": 0.09090909090909091
+    },
+    "Cracks": {
+      "kind": "burst",
+      "layer": "Cracks",
+      "count": 1,
+      "start": 0.07692307692307693,
+      "every": 0.07692307692307693
+    },
+    "GroundGlow": {
+      "kind": "burst",
+      "layer": "GroundGlow",
+      "count": 1,
+      "start": 0.25,
+      "every": 0.25
+    },
+    "Sparks": {
+      "kind": "burst",
+      "layer": "Sparks",
+      "count": 1,
+      "start": 0.038461538461538464,
+      "every": 0.038461538461538464
+    },
+    "lamp0": {
+      "kind": "window",
+      "layer": "lamp0",
+      "tail": 0.25
+    }
+  }
+}

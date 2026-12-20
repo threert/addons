@@ -1,0 +1,182 @@
+{
+  "materials": {
+    "Crystal": {
+      "source": {
+        "format": "threert.material-bsdf/1",
+        "parameters": {
+          "transmission": {"type":"float","unit":"ratio","min":0,"max":1,"default":0.94},
+          "ior": {"type":"float","unit":"ratio","min":1,"max":2.5,"default":1.58},
+          "thickness": {"type":"float","unit":"localUnits","min":0,"max":2,"default":0.86},
+          "attenuationColor": {"type":"color","default":[0.43,0.89,0.98]},
+          "attenuationDistance": {"type":"float","unit":"worldUnits","min":0,"max":5,"default":1.6},
+          "dispersion": {"type":"float","unit":"ratio","min":0,"max":1,"default":0.67},
+          "roughness": {"type":"float","unit":"ratio","min":0,"max":1,"default":0.48},
+          "bevel": {"type":"float","unit":"ratio","min":0,"max":3,"default":0.91},
+          "metal": {"type":"float","unit":"ratio","min":0,"max":1,"default":1},
+          "brushAngle": {"type":"float","unit":"radians","min":-6,"max":6,"default":0.22},
+          "grain": {"type":"float","unit":"ratio","min":0,"max":3,"default":0.58},
+          "film": {"type":"float","unit":"ratio","min":0,"max":1,"default":0.76},
+          "ripples": {"type":"float","unit":"ratio","min":0,"max":3,"default":0.62},
+          "glow": {"type":"float","unit":"ratio","min":0,"max":1,"default":0.8}
+        },
+        "textures": {
+          "facets": {"type":"texture2d","colorSpace":"none","stage":"fragment","resource":"CrystalSectors"},
+          "detail": {"type":"texture2d","colorSpace":"none","stage":"fragment","resource":"MetalNormal"},
+          "brush": {"type":"texture2d","colorSpace":"none","stage":"fragment","resource":"Anisotropy"},
+          "waves": {"type":"texture2d","colorSpace":"none","stage":"fragment","resource":"FilmNormal"},
+          "pigment": {"type":"texture2d","colorSpace":"srgb","stage":"fragment","resource":"Pigment"},
+          "packed": {"type":"texture2d","colorSpace":"none","stage":"fragment","resource":"Packed"}
+        },
+        "nodes": {
+          "albedo": {"sample":"pigment","uv":{"input":"uv"}},
+          "orm": {"sample":"packed","uv":{"input":"uv"}},
+          "thickness": {"op":"multiply","a":{"node":"orm","channels":"r"},"b":{"param":"thickness"}},
+          "roughness": {"op":"multiply","a":{"node":"orm","channels":"g"},"b":{"param":"roughness"}},
+          "wind": {"fn":"flowUV","inputs":{"uv":{"input":"uv"}},"parameters":{"velocity":[0.137,-0.083],"time":{"input":"time"}}},
+          "wear": {"fn":"valueNoise2D","inputs":{"uv":{"node":"wind"}},"parameters":{"scale":5.4,"seed":48}},
+          "pit": {"op":"smoothstep","a":0.28,"b":0.75,"c":{"node":"wear"}},
+          "solid": {"op":"oneMinus","a":{"node":"pit"}},
+          "metalWeight": {"op":"multiply","a":{"node":"solid"},"b":{"param":"metal"}},
+          "edge": {"op":"multiply","a":{"node":"solid"},"b":{"node":"pit"}},
+          "energy": {"op":"multiply","a":{"node":"edge"},"b":{"param":"glow"}},
+          "aqua": {"op":"multiply","a":{"node":"albedo","channels":"rgb"},"b":[0.14,1.25,3.6]},
+          "core": {"op":"multiply","a":{"node":"aqua"},"b":{"node":"energy"}},
+          "amber": {"op":"multiply","a":[12.8,2.18,0.09],"b":{"node":"energy"}},
+          "chill": {"op":"multiply","a":[0.22,1.4,4.6],"b":{"node":"energy"}}
+        },
+        "base": {
+          "color": {"node":"albedo","channels":"rgb"},
+          "roughness": {"node":"roughness"},
+          "metalness": {"node":"orm","channels":"b"},
+          "ior": {"param":"ior"},
+          "transmission": {"param":"transmission"},
+          "thickness": {"node":"thickness"},
+          "attenuationColor": {"param":"attenuationColor"},
+          "attenuationDistance": {"param":"attenuationDistance"},
+          "dispersion": {"param":"dispersion"},
+          "normalMap": {"texture":"facets","encoding":"rg","scale":{"param":"bevel"}},
+          "emissive": {"node":"core"}
+        },
+        "layers": [
+          {
+            "kind": "mix",
+            "id": "engraving",
+            "coverage": {"node":"metalWeight"},
+            "mask": {"texture":"facets","channel":"b"},
+            "surface": {
+              "color": [0.93,0.57,0.24],
+              "roughness": 0.29,
+              "metalness": 1,
+              "anisotropy": 0.86,
+              "rotation": {"param":"brushAngle"},
+              "normalMap": {"texture":"detail","encoding":"rg","scale":{"param":"grain"},"uv":{"scale":[11,13]}},
+              "tangentMap": {"texture":"brush","strengthChannel":"b","uv":{"scale":[2,2]}},
+              "emissive": {"node":"amber"}
+            }
+          },
+          {
+            "kind": "coat",
+            "id": "protectiveFilm",
+            "coverage": {"param":"film"},
+            "mask": {"texture":"facets","channel":"a"},
+            "roughness": 0.18,
+            "ior": 1.46,
+            "thicknessMm": 0.48,
+            "absorptionPerMm": [0.23,0.06,0.12],
+            "normalMap": {"texture":"waves","encoding":"rg","scale":{"param":"ripples"},"uv":{"scale":[3,2]}},
+            "emissive": {"node":"chill"}
+          }
+        ]
+      }
+    }
+  },
+  "effects": [
+    {
+      "id": "WeatheredGuard",
+      "finish": "idle",
+      "params": {
+        "transmission": {"type":"float","unit":"ratio","read":"live","range":[0,1],"default":0.94},
+        "brushAngle": {"type":"float","unit":"radians","read":"live","range":[-6,6],"default":0.22},
+        "film": {"type":"float","unit":"ratio","read":"live","range":[0,1],"default":0.76},
+        "glow": {"type":"float","unit":"ratio","read":"live","range":[0,1],"default":0.8},
+        "metal": {"type":"float","unit":"ratio","read":"live","range":[0,1],"default":1},
+        "thickness": {"type":"float","unit":"localUnits","read":"live","range":[0,2],"default":0.86},
+        "roughness": {"type":"float","unit":"ratio","read":"live","range":[0,1],"default":0.48}
+      },
+      "layers": {
+        "shield": {
+          "type": "emitter",
+          "settings": {
+            "lifetime": 12,
+            "space": "local",
+            "startSize": 1,
+            "startColor": [1,1,1,1],
+            "motion": {
+              "position": [0,0,0],
+              "rotation": [0,0,0,1],
+              "speed": [0,0],
+              "shape": {"kind":"point"},
+              "startRotation": [[0,0],[0,0],[0,0]],
+              "angularVelocity": [[0,0],[0,0],[0,0]],
+              "gravity": [0,0,0]
+            },
+            "output": {
+              "shape": {"kind":"mesh","mesh":"CrystalPlate"},
+              "material": "Crystal",
+              "bindings": {
+                "transmission": {"param":"transmission"},
+                "film": {"param":"film"},
+                "brushAngle": {"param":"brushAngle"},
+                "glow": {"param":"glow"},
+                "metal": {"param":"metal"},
+                "thickness": {"param":"thickness"},
+                "roughness": {"param":"roughness"}
+              }
+            }
+          }
+        },
+        "shards": {
+          "type": "emitter",
+          "settings": {
+            "lifetime": 12,
+            "space": "local",
+            "startSize": 0.21,
+            "startColor": [0.77,0.91,1,1],
+            "motion": {
+              "position": [0,0,0],
+              "rotation": [0,0,0,1],
+              "speed": [0.03,0.09],
+              "shape": {
+                "kind": "circle",
+                "offset": [0,0,0],
+                "angles": [0,0,0],
+                "scale": [0.99,0.95,1],
+                "radius": 0.795,
+                "thickness": 0.06,
+                "arc": 6.283185307179586
+              },
+              "startRotation": [[0,0],[0,0],[-1.12,1.12]],
+              "angularVelocity": [[0,0],[0,0],[-0.24,0.28]],
+              "gravity": [0,0.035,0]
+            },
+            "output": {
+              "shape": {"kind":"sprite"},
+              "offset": [0,0,0.62],
+              "material": "Crystal",
+              "bindings": {
+                "transmission": {"param":"transmission"},
+                "film": {"param":"film"},
+                "brushAngle": {"param":"brushAngle"},
+                "glow": {"param":"glow"},
+                "metal": {"param":"metal"},
+                "thickness": {"param":"thickness"},
+                "roughness": {"param":"roughness"}
+              }
+            }
+          }
+        }
+      },
+      "timeline": {"plate":{"kind":"burst","layer":"shield","count":1},"shards":{"kind":"burst","layer":"shards","count":9}}
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "materials": {
+    "WetMetal": {
+      "source": {
+        "format": "threert.material-bsdf/1",
+        "parameters": {
+          "wet": { "type": "float", "unit": "ratio", "min": 0, "max": 1, "default": 1 },
+          "waterDepth": { "type": "float", "unit": "mm", "min": 0, "max": 8, "default": 1.2 },
+          "ripples": { "type": "float", "unit": "ratio", "min": 0, "max": 1, "default": 0.21 },
+          "oxide": { "type": "float", "unit": "ratio", "min": 0, "max": 1, "default": 0.24 },
+          "pigment": { "type": "vec3", "unit": "1/mm", "min": 0, "max": 2, "default": [0.31, 0.092, 0.017] }
+        },
+        "textures": {
+          "puddles": { "type": "texture2d", "colorSpace": "none", "resource": "WetMask", "stage": "fragment" }
+        },
+        "base": { "color": [0.86, 0.46, 0.19], "roughness": 0.53, "metalness": 1 },
+        "layers": [
+          {
+            "kind": "mix", "id": "patina", "coverage": { "param": "oxide" },
+            "surface": { "color": [0.06, 0.32, 0.21], "roughness": 0.79, "metalness": 0, "ior": 1.53 }
+          },
+          {
+            "kind": "coat", "id": "water", "coverage": { "param": "wet" },
+            "mask": { "texture": "puddles", "channel": "r" },
+            "ior": 1.333, "roughness": { "param": "ripples" },
+            "thicknessMm": { "param": "waterDepth" }, "absorptionPerMm": { "param": "pigment" }
+          }
+        ]
+      }
+    }
+  },
+  "effects": [
+    {
+      "id": "Puddle", "finish": "idle",
+      "params": {
+        "wet": { "type": "float", "read": "live", "unit": "ratio", "range": [0, 1], "default": 1 },
+        "waterDepth": { "type": "float", "read": "live", "unit": "mm", "range": [0, 8], "default": 1.2 },
+        "oxide": { "type": "float", "read": "live", "unit": "ratio", "range": [0, 1], "default": 0.24 }
+      },
+      "layers": {
+        "plate": {
+          "type": "emitter",
+          "settings": {
+            "lifetime": 2, "space": "local", "startSize": 1.6, "startColor": [1, 1, 1, 1],
+            "motion": {
+              "position": [0, 0, 0], "rotation": [0, 0, 0, 1], "speed": [0, 0],
+              "shape": { "kind": "point" }, "gravity": [0, 0, 0],
+              "startRotation": [[0, 0], [0, 0], [0, 0]], "angularVelocity": [[0, 0], [0, 0], [0, 0]]
+            },
+            "output": {
+              "shape": { "kind": "sprite" }, "material": "WetMetal",
+              "bindings": {
+                "wet": { "param": "wet" }, "waterDepth": { "param": "waterDepth" }, "oxide": { "param": "oxide" }
+              }
+            }
+          }
+        }
+      },
+      "timeline": { "drop": { "kind": "burst", "layer": "plate", "count": 1 } }
+    }
+  ]
+}

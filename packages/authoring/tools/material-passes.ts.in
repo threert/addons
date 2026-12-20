@@ -1,0 +1,337 @@
+import * as T from 'three/webgpu'
+import { Fn, output, vec4 } from 'three/tsl'
+
+export type MaterialPassKind = 'color' | 'depth' | 'shadow' | 'velocity'
+
+export interface MaterialPassSettings {
+  /** Required for classic materials. The renderer selects their WebGPU node implementation. */
+  readonly renderer?: T.WebGPURenderer
+  /** Additional threshold on final alpha, before any blending. Applies to every pass.
+   * Omit to replay just the material's own mask, alpha test and shader discards. */
+  readonly alphaCutoff?: number | T.Node<'float'>
+}
+export interface MaterialPassSetOptions extends MaterialPassSettings {
+  /** Screen-space XY motion and confidence. History and its invalidation belong to the caller. */
+  readonly velocity?: T.Node<'vec3'>
+  /** Optional transparent velocity policy. Discard zero alpha or all-zero RGBA. */
+  readonly velocityCoverage?: 'alpha' | 'rgba'
+}
+export type MaterialPassOptions =
+  | (MaterialPassSettings & { readonly kind: 'color' | 'depth' | 'shadow' })
+  | (MaterialPassSetOptions & { readonly kind: 'velocity', readonly velocity: T.Node<'vec3'> })
+
+export interface MaterialPass {
+  readonly kind: MaterialPassKind
+  /** Borrowed until a shader change, source disposal or disposal of this handle. */
+  readonly material: T.NodeMaterial
+  readonly disposed: boolean
+  /** Call before drawing. Reuse the returned material until another synchronization. */
+  sync(): T.NodeMaterial
+  dispose(): void
+}
+export interface MaterialPassSet {
+  readonly disposed: boolean
+  /** Derive only used passes. Later calls synchronize with the live source. */
+  get(kind: MaterialPassKind): T.NodeMaterial
+  sync(): void
+  dispose(): void
+}
+
+export class MaterialPassError extends TypeError {
+  readonly pointer: string
+  readonly expected: string
+  constructor(pointer: string, expected: string) {
+    super(pointer + ' · ' + expected)
+    this.name = 'MaterialPassError'
+    this.pointer = pointer
+    this.expected = expected
+  }
+}
+function requirePass(value: unknown, path: string, message: string): asserts value {
+  if (!value) throw new MaterialPassError('/materialPass' + path, message)
+}
+
+function checkKind(kind: MaterialPassKind) {
+  requirePass(kind === 'color' || kind === 'depth' || kind === 'shadow' || kind === 'velocity',
+    '/kind', 'expected color, depth, shadow or velocity')
+}
+function checkNode(node: T.Node, type: string, path: string) {
+  requirePass(node instanceof T.Node && (!node.nodeType || node.nodeType === type), path, 'expected a TSL ' + type)
+  // Check inferred input types without executing graph functions. Resolving
+  // the type of an arbitrary shader expression requires a node builder.
+  if ('isInputNode' in node && node.isInputNode === true && !node.nodeType && 'value' in node) {
+    requirePass(T.NodeUtils.getValueType(node.value) === type, path, 'expected a TSL ' + type)
+  }
+}
+function checkOptions(options: MaterialPassSetOptions, single: boolean) {
+  requirePass(options && typeof options === 'object' && !Array.isArray(options), '', 'expected pass options')
+  const proto = Object.getPrototypeOf(options)
+  requirePass(proto === Object.prototype || proto === null, '', 'expected plain pass options')
+  for (const key of Reflect.ownKeys(options)) {
+    requirePass(typeof key === 'string', '', 'expected string setting names')
+    const path = '/' + key.replaceAll('~','~0').replaceAll('/','~1')
+    requirePass((single && key === 'kind') || key === 'renderer' || key === 'alphaCutoff' ||
+      key === 'velocity' || key === 'velocityCoverage', path, 'unknown pass setting')
+    const field = Object.getOwnPropertyDescriptor(options, key)
+    requirePass(field?.enumerable && 'value' in field, path, 'expected an enumerable data property')
+  }
+  const { renderer, alphaCutoff, velocity, velocityCoverage } = options
+  if (renderer !== undefined) requirePass(renderer instanceof T.WebGPURenderer, '/renderer', 'expected a WebGPURenderer')
+  if (alphaCutoff !== undefined) {
+    if (typeof alphaCutoff === 'number') requirePass(Number.isFinite(alphaCutoff) && alphaCutoff >= 0 && alphaCutoff <= 1,
+      '/alphaCutoff', 'expected a finite threshold between zero and one')
+    else checkNode(alphaCutoff, 'float', '/alphaCutoff')
+  }
+  if (velocity !== undefined) checkNode(velocity, 'vec3', '/velocity')
+  if (velocityCoverage !== undefined) {
+    requirePass(velocityCoverage === 'alpha' || velocityCoverage === 'rgba', '/velocityCoverage', 'expected alpha or rgba')
+    requirePass(velocity !== undefined, '/velocity', 'velocity coverage requires a velocity node')
+  }
+}
+
+// A subclass may allocate textures, make private uniforms, or require constructor
+// arguments. Never call its constructor or copy(). Borrow the public node graph
+// and use the corresponding native shader implementation.
+type NodeConstructor = new () => T.NodeMaterial
+const nodeClasses: readonly NodeConstructor[] = [
+  T.MeshSSSNodeMaterial, T.MeshPhysicalNodeMaterial, T.MeshStandardNodeMaterial,
+  T.MeshPhongNodeMaterial, T.MeshLambertNodeMaterial, T.MeshToonNodeMaterial,
+  T.MeshMatcapNodeMaterial, T.MeshNormalNodeMaterial, T.MeshBasicNodeMaterial,
+  T.LineDashedNodeMaterial, T.LineBasicNodeMaterial, T.PointsNodeMaterial,
+  T.SpriteNodeMaterial, T.NodeMaterial,
+]
+function nativeClass(source: T.Material, renderer?: T.WebGPURenderer): NodeConstructor {
+  requirePass(source instanceof T.Material, '/source', 'expected a Three material')
+  if (!(source instanceof T.NodeMaterial)) {
+    requirePass(renderer, '/renderer', 'classic materials require a WebGPURenderer')
+    const native = renderer.library.getMaterialNodeClass(source.type)
+    requirePass(native && nodeClasses.includes(native), '/source/type', 'no supported node implementation for ' + source.type)
+    return native
+  }
+  const native = nodeClasses.find(C => source instanceof C)!
+  // Overriding setup() could bypass the output replacement entirely. Bind only
+  // the supported custom lighting hooks below, preserving private shader state.
+  for (let p = source; p !== native.prototype; p = Object.getPrototypeOf(p)) {
+    for (const key of Object.getOwnPropertyNames(p)) {
+      if (key === 'setupSpecular' || key === 'setupLightingModel') continue
+      requirePass(!/^setup(?:$|[A-Z])/.test(key) && key !== 'build', '/source/' + key,
+        'use node properties for per-pass vertex and fragment logic')
+    }
+  }
+  return native
+}
+function checkOutputs(source: T.Material) {
+  if (source instanceof T.NodeMaterial) {
+    requirePass(!source.mrtNode, '/source/mrtNode', 'requires a single RGBA output')
+    for (const name of ['fragmentNode','outputNode'] as const) {
+      const node = source[name]
+      requirePass(!node || !('isOutputStructNode' in node && node.isOutputStructNode),
+        '/source/' + name, 'requires a single RGBA output')
+    }
+  }
+}
+
+function wrapOutput(material: T.NodeMaterial, options: MaterialPassOptions) {
+  const velocity = options.kind === 'velocity' ? options.velocity : undefined
+  const coverage = options.kind === 'velocity' ? options.velocityCoverage : undefined
+  const threshold = options.alphaCutoff
+  if (!velocity && threshold === undefined) return
+  // Reading the original fragment result keeps shader-local discard operations.
+  // Standard materials still execute Three's mask, alphaTest and alphaHash first.
+  const original = material.fragmentNode ?? material.outputNode ?? output
+  const result = Fn(() => {
+    const color = vec4(original as T.Node<'vec4'>).toVar()
+    if (threshold !== undefined) color.a.lessThanEqual(threshold).discard()
+    if (coverage === 'alpha') color.a.lessThanEqual(0).discard()
+    if (coverage === 'rgba') color.abs().dot(vec4(1)).equal(0).discard()
+    return velocity ? vec4(velocity, color.a) : color
+  })()
+  if (material.fragmentNode) material.fragmentNode = result
+  else material.outputNode = result
+}
+
+// Three exposes alphaTest and some Physical parameters via setters. Include
+// those even when they aren't own enumerable properties. NodeMaterial also
+// accepts a displacement map on implementations where it isn't a default.
+function properties(material: T.NodeMaterial) {
+  const keys = new Set(Object.keys(material).filter(key =>
+    !/^(?:is[A-Z]|_)|^(?:id|uuid|version|type|userData)$/.test(key)))
+  for (let p = Object.getPrototypeOf(material); p !== Object.prototype; p = Object.getPrototypeOf(p)) {
+    for (const [key, descriptor] of Object.entries(Object.getOwnPropertyDescriptors(p))) {
+      if (descriptor.set && key !== 'type' && key !== 'needsUpdate' && key !== 'iridescenceThicknessRange') keys.add(key)
+    }
+  }
+  for (const key of ['displacementMap', 'displacementScale', 'displacementBias']) keys.add(key)
+  return [...keys]
+}
+
+function buildView(source: T.Material, Native: NodeConstructor, options: MaterialPassOptions) {
+  checkOutputs(source)
+  const material = new Native()
+  try {
+    const kind = options.kind
+    const keys = properties(material)
+    const graph = keys.filter(key => key.endsWith('Node'))
+    const nodes = graph.map(key => Reflect.get(source, key))
+    const version = source.version
+    const fixed = new Set(['name', ...graph])
+    for (const key of keys) {
+      const value = Reflect.get(source, key)
+      if (value !== undefined) Reflect.set(material, key, value)
+    }
+    if (source instanceof T.NodeMaterial) {
+      for (const key of ['setupLightingModel', 'setupSpecular']) {
+        const hook = Reflect.get(source, key)
+        if (hook && hook !== Reflect.get(material, key)) Reflect.set(material, key, hook.bind(source))
+      }
+    }
+    wrapOutput(material, options)
+    if (kind !== 'color') {
+      material.depthWrite = true
+      material.colorWrite = kind === 'velocity'
+      fixed.add('depthWrite')
+      fixed.add('colorWrite')
+    }
+    if (kind === 'shadow') {
+      fixed.add('side')
+      material.side = source.shadowSide ?? source.side
+    }
+    if (kind === 'velocity') {
+      material.toneMapped = false
+      // For a custom fragment Three applies fog and premultiplication *after*
+      // that node. On the standard path they precede the output-node override.
+      if (material.fragmentNode) {
+        material.fog = material.premultipliedAlpha = false
+        fixed.add('fog')
+        fixed.add('premultipliedAlpha')
+      }
+      // Keep Three's isOpaque() classification so alpha is exactly the source
+      // output. NormalBlending on an opaque material already disables blending.
+      material.blending = velocityBlending(source)
+      fixed.add('toneMapped')
+      fixed.add('blending')
+    }
+    material.name = kind + ' · ' + source.name
+    const live = keys.filter(key => !fixed.has(key) && (key in source || key.startsWith('displacement')))
+    function sync() {
+      if (source.version !== version) return false
+      for (let i = 0; i < graph.length; i++) {
+        if (nodes[i] !== Reflect.get(source, graph[i])) return false
+      }
+      // Uniform nodes and texture contents are shared. Copy only changed
+      // primitive values, replaced maps, and native state owned by this pass.
+      for (const key of live) {
+        const value = Reflect.get(source, key)
+        if (value === Reflect.get(material, key)) continue
+        Reflect.set(material, key, value)
+        if (key === 'map' || key.endsWith('Map') || key === 'transparent' ||
+            key === 'alphaHash' || key === 'alphaToCoverage' || key === 'vertexColors') material.needsUpdate = true
+      }
+      if (kind === 'shadow') material.side = source.shadowSide ?? source.side
+      if (kind === 'velocity') material.blending = velocityBlending(source)
+      return true
+    }
+    return { material, sync }
+  } catch (error) {
+    material.dispose()
+    throw error
+  }
+}
+function velocityBlending(source: T.Material) {
+  return !source.transparent && source.blending === T.NormalBlending && !source.alphaToCoverage
+    ? T.NormalBlending : T.NoBlending
+}
+
+/** Single-target pass. For shadow, draw the returned depth-only material from
+ * the light camera. Explicit shadowSide wins, otherwise use the color side.
+ * The source is never mutated or disposed, and owns all nodes and textures. */
+export function deriveMaterialPass(source: T.Material, options: MaterialPassOptions): MaterialPass {
+  checkOptions(options, true)
+  const settings = { ...options }
+  const { kind } = settings
+  checkKind(kind)
+  if (kind === 'velocity') requirePass(settings.velocity, '/velocity', 'expected a TSL vec3')
+  else requirePass(!('velocity' in settings) && !('velocityCoverage' in settings), '/velocity', 'only valid for velocity passes')
+  const Native = nativeClass(source, settings.renderer)
+  let view = buildView(source, Native, settings)
+  let disposed = false
+  function active() { requirePass(!disposed, '', 'pass is disposed') }
+  function close() {
+    disposed = true
+    source.removeEventListener('dispose', dispose)
+    view.material.removeEventListener('dispose', close)
+  }
+  function dispose() {
+    if (disposed) return
+    close()
+    view.material.dispose()
+  }
+  source.addEventListener('dispose', dispose)
+  view.material.addEventListener('dispose', close)
+  return {
+    kind,
+    get material() { active(); return view.material },
+    get disposed() { return disposed },
+    sync() {
+      active()
+      if (!view.sync()) {
+        const old = view.material
+        view = buildView(source, Native, settings)
+        view.material.addEventListener('dispose', close)
+        old.removeEventListener('dispose', close)
+        old.dispose()
+      }
+      return view.material
+    },
+    dispose,
+  }
+}
+
+/** Lazily owned views for one source. A missing history expression is an error
+ * only when a velocity view is requested. */
+export function createMaterialPasses(source: T.Material, options: MaterialPassSetOptions = {}): MaterialPassSet {
+  checkOptions(options, false)
+  const { renderer, alphaCutoff, velocity, velocityCoverage } = options
+  nativeClass(source, renderer)
+  checkOutputs(source)
+  const passes = new Map<MaterialPassKind, MaterialPass>()
+  let disposed = false
+  function active() { requirePass(!disposed, '', 'pass set is disposed') }
+  function dispose() {
+    if (disposed) return
+    disposed = true
+    source.removeEventListener('dispose', dispose)
+    const errors: unknown[] = []
+    for (const pass of passes.values()) {
+      try { pass.dispose() } catch (error) { errors.push(error) }
+    }
+    passes.clear()
+    if (errors.length === 1) throw errors[0]
+    if (errors.length) throw new AggregateError(errors, 'Failed to release material passes')
+  }
+  source.addEventListener('dispose', dispose)
+  return {
+    get disposed() { return disposed },
+    get(kind) {
+      active()
+      checkKind(kind)
+      const cached = passes.get(kind)
+      if (cached && !cached.disposed) return cached.sync()
+      const settings = { renderer, alphaCutoff }
+      let pass: MaterialPass
+      if (kind === 'velocity') {
+        requirePass(velocity, '/velocity', 'expected a TSL vec3')
+        pass = deriveMaterialPass(source, { ...settings, kind, velocity, velocityCoverage })
+      } else {
+        pass = deriveMaterialPass(source, { ...settings, kind })
+      }
+      passes.set(kind, pass)
+      return pass.material
+    },
+    sync() {
+      active()
+      for (const pass of passes.values()) if (!pass.disposed) pass.sync()
+    },
+    dispose,
+  }
+}

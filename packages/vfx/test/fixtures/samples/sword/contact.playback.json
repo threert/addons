@@ -1,0 +1,23 @@
+{
+  "play": {
+    "seed": 37,
+    "bindings": {"grip": [0, 1, 0], "tip": [0, 2, 0]}
+  },
+  "samples": 3,
+  "frames": [
+    {"dt": 0, "commands": [{"op": "event", "name": "cut", "info": {"id": "swing1"}}]},
+    {"dt": 0.05, "bindings": {"tip": [0.6, 1.8, 0]}},
+    {
+      "dt": 0.05,
+      "bindings": {"tip": [1, 1, 0]},
+      "commands": [
+        {"op": "parameter", "name": "width", "value": 0.12},
+        {"op": "event", "name": "contact", "info": {"id": "hit1", "data": {"point": [1, 1, 0], "normal": [0, 1, 0]}}},
+        {"op": "event", "name": "contact", "info": {"id": "hit1", "data": {"point": [1, 1, 0], "normal": [0, 1, 0]}}}
+      ]
+    },
+    {"dt": 0.12, "bindings": {"tip": [0.6, 0.2, 0]}},
+    {"dt": 0, "commands": [{"op": "stop", "mode": "drain", "maxTail": 0.6}]},
+    {"dt": 0.7}
+  ]
+}

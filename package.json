@@ -1,0 +1,39 @@
+{
+  "name": "@threert/systems",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=24.12.0"
+  },
+  "scripts": {
+    "format": "biome format --write .",
+    "format:check": "biome format .",
+    "lint": "biome lint --diagnostic-level=warn --error-on-warnings .",
+    "typecheck": "npm run typecheck --workspaces && tsc -p tsconfig.json",
+    "check:contracts": "npm run check:generated -w @threert/authoring && npm run check:declarations",
+    "test": "npm test --workspaces && npm run test:integration",
+    "test:integration": "node --test \"tests/integration/*.test.mjs\"",
+    "test:webgpu": "npm run test:webgpu -w @threert/vfx && npm run test:webgpu -w @threert/materials && node tests/integration/webgpu.mjs",
+    "example": "node examples/foundry/run.mjs",
+    "check": "npm run lint && npm run format:check && npm run typecheck && npm run check:contracts && npm test",
+    "generate": "npm run generate -w @threert/authoring",
+    "check:declarations": "node tools/check-declarations.mjs"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.11",
+    "@types/node": "24.19.2",
+    "@types/three": "0.187.0",
+    "@webgpu/types": "0.1.74",
+    "ajv": "8.20.0",
+    "esbuild": "0.28.2",
+    "playwright-core": "1.65.0",
+    "three": "0.187.0",
+    "typescript": "5.9.3"
+  },
+  "allowScripts": {
+    "esbuild": true
+  }
+}

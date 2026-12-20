@@ -1,0 +1,365 @@
+{
+  "id": "DataImpact",
+  "duration": 1.2,
+  "finish": "manual",
+  "signals": {
+    "hit": {
+      "at": "point3"
+    }
+  },
+  "layers": {
+    "Echo": {
+      "type": "emitter",
+      "inputs": {
+        "position": {
+          "event": "at"
+        }
+      },
+      "settings": {
+        "space": "world",
+        "lifetime": 0.5,
+        "startSize": 0.5,
+        "startColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "motion": {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "shape": {
+            "kind": "point"
+          },
+          "speed": [
+            0,
+            0
+          ],
+          "startRotation": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "angularVelocity": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "gravity": [
+            0,
+            0,
+            0
+          ]
+        },
+        "output": {
+          "shape": {
+            "kind": "sprite"
+          },
+          "material": "M_FX_Qigong_GlowAmber"
+        }
+      }
+    },
+    "Rings": {
+      "type": "emitter",
+      "inputs": {
+        "position": {
+          "event": "at"
+        }
+      },
+      "settings": {
+        "space": "world",
+        "lifetime": 0.3,
+        "startSize": 1,
+        "startColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "motion": {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "shape": {
+            "kind": "point"
+          },
+          "speed": [
+            0,
+            0
+          ],
+          "startRotation": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "angularVelocity": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "gravity": [
+            0,
+            0,
+            0
+          ]
+        },
+        "output": {
+          "shape": {
+            "kind": "sprite"
+          },
+          "material": "M_FX_Qigong_ShockRing",
+          "bindings": {
+            "gain": {
+              "add": [
+                1,
+                {
+                  "mul": [
+                    0.2,
+                    {
+                      "field": "heat",
+                      "at": {
+                        "add": [
+                          {
+                            "particle": "position"
+                          },
+                          {
+                            "field": "wind"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  },
+  "timeline": {
+    "echo": {
+      "on": "hit",
+      "kind": "burst",
+      "layer": "Echo",
+      "count": 1
+    },
+    "ring": {
+      "on": "hit",
+      "kind": "burst",
+      "layer": "Rings",
+      "count": 3
+    }
+  },
+  "data": {
+    "tables": {
+      "palette": {
+        "base": "float",
+        "color": "vec3",
+        "tag": "uint"
+      }
+    },
+    "fields": {
+      "heat": "float",
+      "wind": "vec3"
+    },
+    "channels": {
+      "pulse": {
+        "fields": {
+          "amount": "float",
+          "point": "vec3",
+          "tag": "uint"
+        },
+        "capacity": 8,
+        "lifetime": 0.2,
+        "overflow": "drop-oldest"
+      },
+      "drive": {
+        "fields": {
+          "boost": "float"
+        },
+        "capacity": 3,
+        "lifetime": 0.2,
+        "overflow": "drop-oldest"
+      }
+    },
+    "emitters": {
+      "Echo": {
+        "outputs": {
+          "gain": {
+            "channel": "pulse",
+            "column": "amount",
+            "source": "Rings",
+            "fallback": 0.25
+          }
+        }
+      },
+      "Rings": {
+        "attributes": {
+          "energy": {
+            "type": "float",
+            "init": {
+              "mul": [
+                {
+                  "attribute": "base"
+                },
+                2
+              ]
+            },
+            "update": {
+              "add": [
+                {
+                  "attribute": "energy"
+                },
+                {
+                  "mul": [
+                    {
+                      "particle": "delta"
+                    },
+                    {
+                      "channel": "drive",
+                      "column": "boost",
+                      "fallback": 1
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "previous": {
+            "type": "float",
+            "init": 0,
+            "update": {
+              "attribute": "energy"
+            }
+          },
+          "base": {
+            "type": "float",
+            "init": {
+              "table": "palette",
+              "column": "base"
+            }
+          },
+          "tag": {
+            "type": "uint",
+            "init": {
+              "table": "palette",
+              "column": "tag"
+            }
+          },
+          "color": {
+            "type": "vec3",
+            "init": {
+              "table": "palette",
+              "column": "color"
+            }
+          },
+          "birthHeat": {
+            "type": "float",
+            "init": {
+              "field": "heat"
+            }
+          }
+        },
+        "publish": {
+          "channel": "pulse",
+          "data": {
+            "amount": {
+              "attribute": "energy"
+            },
+            "point": {
+              "particle": "position"
+            },
+            "tag": {
+              "attribute": "tag"
+            }
+          }
+        },
+        "outputs": {
+          "gain": {
+            "add": [
+              {
+                "attribute": "energy"
+              },
+              {
+                "field": "heat"
+              }
+            ]
+          },
+          "tint": {
+            "attribute": "color"
+          },
+          "offset": {
+            "field": "wind"
+          },
+          "size": {
+            "add": [
+              1,
+              {
+                "mul": [
+                  0.5,
+                  {
+                    "particle": "age"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

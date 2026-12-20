@@ -1,0 +1,20 @@
+{
+  "entries": [
+    "Tempered"
+  ],
+  "tiers": [
+    {
+      "id": "detail",
+      "requires": {
+        "compute": true
+      }
+    },
+    {
+      "id": "simple",
+      "materials": {
+        "Ember": "Spark",
+        "Alloy": "Plain"
+      }
+    }
+  ]
+}

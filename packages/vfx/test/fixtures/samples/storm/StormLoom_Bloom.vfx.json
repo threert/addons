@@ -1,0 +1,1497 @@
+{
+  "id": "StormLoom_Bloom",
+  "duration": 1.84,
+  "finish": "idle",
+  "layers": {
+    "nucleus": {
+      "type": "mesh",
+      "settings": {
+        "shape": "orb"
+      },
+      "inputs": {
+        "tint": [0.72, 1.29, 0.99],
+        "focus": {
+          "linear": [
+            [0, 0.81],
+            [0.1, 0.69],
+            [0.36, 0.16]
+          ]
+        },
+        "scale": {
+          "linear": [
+            [0, 0.132],
+            [0.038, 0.31],
+            [0.093, 0.207],
+            [0.147, 0.132],
+            [0.165, 0.156],
+            [0.32, 0.077],
+            [0.44, 0.042]
+          ]
+        },
+        "gain": {
+          "linear": [
+            [0, 1.04],
+            [0.037, 1.18],
+            [0.109, 0.72],
+            [0.155, 0.93],
+            [0.34, 0.51],
+            [0.44, 0.12]
+          ]
+        }
+      }
+    },
+    "shock": {
+      "type": "mesh",
+      "settings": {
+        "shape": "ring"
+      },
+      "inputs": {
+        "tint": [0.14, 1.9, 0.66],
+        "scale": {
+          "linear": [
+            [0, 0.13],
+            [0.056, 0.64],
+            [0.147, 1.14],
+            [0.296, 1.32]
+          ]
+        },
+        "gain": {
+          "linear": [
+            [0, 0.35],
+            [0.036, 1],
+            [0.19, 0.38],
+            [0.286, 0.07]
+          ]
+        }
+      }
+    },
+    "echo": {
+      "type": "mesh",
+      "settings": {
+        "shape": "ring",
+        "offset": [0, 0.116, 0]
+      },
+      "inputs": {
+        "tint": [1.12, 0.19, 1.21],
+        "scale": {
+          "linear": [
+            [0, 0.07],
+            [0.086, 0.59],
+            [0.21, 0.84],
+            [0.34, 0.92]
+          ]
+        },
+        "gain": {
+          "linear": [
+            [0, 0.11],
+            [0.056, 0.88],
+            [0.173, 0.52],
+            [0.31, 0.09]
+          ]
+        }
+      }
+    },
+    "impact": {
+      "type": "light",
+      "settings": {
+        "color": [0.42, 1, 0.82],
+        "radius": 4.1,
+        "intensity": 14.25,
+        "offset": [0, 0.12, 0.13],
+        "envelope": {
+          "duration": 0.33,
+          "curve": [
+            [0, 0.64],
+            [0.117, 1],
+            [0.26, 0.49],
+            [0.41, 0.24],
+            [0.485, 0.45],
+            [0.7, 0.091],
+            [1, 0]
+          ]
+        }
+      },
+      "inputs": {}
+    },
+    "undertone": {
+      "type": "light",
+      "settings": {
+        "color": [0.64, 0.1, 1],
+        "radius": 3.24,
+        "intensity": 5.24,
+        "offset": [0, 0.07, 0.06],
+        "envelope": {
+          "duration": 0.94,
+          "curve": [
+            [0, 0.11],
+            [0.16, 0.98],
+            [0.32, 0.76],
+            [0.57, 0.3],
+            [1, 0]
+          ]
+        }
+      },
+      "inputs": {}
+    },
+    "glint": {
+      "type": "emitter",
+      "settings": {
+        "importance": "primary",
+        "lifetime": 0.202,
+        "startSize": 3.62,
+        "startColor": [0.143, 0.82, 1, 0.77],
+        "startColorSpace": "linear",
+        "space": "local",
+        "motion": {
+          "position": [0, 0, 0],
+          "rotation": [0, 0, 0, 1],
+          "shape": {
+            "kind": "point"
+          },
+          "speed": [0, 0],
+          "startRotation": [
+            [0, 0],
+            [0, 0],
+            [-0.104, -0.104]
+          ],
+          "angularVelocity": [
+            [0, 0],
+            [0, 0],
+            [0, 0]
+          ],
+          "gravity": [0, 0, 0]
+        },
+        "output": {
+          "shape": {
+            "kind": "sprite"
+          },
+          "material": "M_FX_Qigong_Flare",
+          "opacity": [
+            [0, 0.73],
+            [0.19, 1],
+            [0.47, 0.48],
+            [1, 0]
+          ],
+          "size": [
+            [0, 0.36],
+            [0.19, 1],
+            [0.74, 0.56],
+            [1, 0.24]
+          ]
+        }
+      }
+    },
+    "afterImage": {
+      "type": "emitter",
+      "settings": {
+        "importance": "primary",
+        "lifetime": 0.337,
+        "startSize": 1.53,
+        "startColor": [0.42, 0.22, 1, 0.45],
+        "startColorSpace": "linear",
+        "space": "local",
+        "motion": {
+          "position": [0, 0, 0],
+          "rotation": [0, 0, 0, 1],
+          "shape": {
+            "kind": "point"
+          },
+          "speed": [0, 0],
+          "startRotation": [
+            [0, 0],
+            [0, 0],
+            [0, 0]
+          ],
+          "angularVelocity": [
+            [0, 0],
+            [0, 0],
+            [0, 0]
+          ],
+          "gravity": [0, 0, 0]
+        },
+        "output": {
+          "shape": {
+            "kind": "sprite"
+          },
+          "material": "M_FX_Qigong_GlowHot",
+          "opacity": [
+            [0, 0.76],
+            [0.25, 1],
+            [0.56, 0.66],
+            [1, 0]
+          ],
+          "size": [
+            [0, 0.27],
+            [0.28, 1],
+            [0.54, 0.54],
+            [1, 0.14]
+          ]
+        }
+      }
+    },
+    "iris": {
+      "type": "emitter",
+      "settings": {
+        "importance": "primary",
+        "lifetime": 0.452,
+        "startSize": 2.63,
+        "startColor": [0.17, 0.92, 0.81, 0.47],
+        "startColorSpace": "linear",
+        "space": "local",
+        "motion": {
+          "position": [0, 0, 0.06],
+          "rotation": [0, 0, 0, 1],
+          "shape": {
+            "kind": "point"
+          },
+          "speed": [0, 0],
+          "startRotation": [
+            [0, 0],
+            [0, 0],
+            [0, 0]
+          ],
+          "angularVelocity": [
+            [0, 0],
+            [0, 0],
+            [-0.51, -0.51]
+          ],
+          "gravity": [0, 0, 0]
+        },
+        "output": {
+          "shape": {
+            "kind": "mesh",
+            "mesh": "SM_FX_Plane"
+          },
+          "material": "M_FX_Qigong_RingCyan",
+          "opacity": [
+            [0, 0.27],
+            [0.095, 0.87],
+            [0.57, 0.43],
+            [1, 0]
+          ],
+          "size": [
+            [0, 0.082],
+            [0.173, 0.66],
+            [0.47, 0.9],
+            [1, 1]
+          ]
+        }
+      }
+    },
+    "corolla0": {
+      "type": "emitter",
+      "settings": {
+        "importance": "primary",
+        "lifetime": 0.916,
+        "startSize": 1,
+        "startColor": [1, 1, 1, 1],
+        "startColorSpace": "linear",
+        "space": "world",
+        "motion": {
+          "position": [0, 0.079, 0],
+          "rotation": [0, 0, 0, 1],
+          "shape": {
+            "kind": "box",
+            "offset": [0.144971983, 0.070029451, 0.018],
+            "angles": [0, 0, 0],
+            "scale": [0.003, 0.003, 0.003]
+          },
+          "speed": [0, 0],
+          "startRotation": [
+            [0, 0],
+            [0, 0],
+            [0, 0]
+          ],
+          "angularVelocity": [
+            [0, 0],
+            [0, 0],
+            [0, 0]
+          ],
+          "gravity": [0, 0, 0],
+          "velocity": {
+            "linear": [0, 0, 0],
+            "orbital": [0.61, 1.04, 8.04],
+            "center": [0, 0, 0],
+            "radial": 1.055,
+            "multiplier": 1
+          }
+        },
+        "output": {
+          "shape": {
+            "kind": "trail",
+            "lifetime": 0.754,
+            "minVertexDistance": 0.018,
+            "space": "world",
+            "dieWithParticles": false,
+            "sizeAffectsWidth": true,
+            "inheritParticleColor": true,
+            "width": [
+              [0, 0.16],
+              [0.17, 1],
+              [0.46, 0.96],
+              [0.69, 0.48],
+              [1, 0]
+            ]
+          },
+          "material": "M_FX_Qigong_StreamCyan",
+          "scale": 0.331,
+          "tint": [0.816, 5.37, 2.9145],
+          "gain": 0.9021
+        },
+        "outputs": {
+          "core": {
+            "shape": {
+              "kind": "trail",
+              "lifetime": 0.722,
+              "minVertexDistance": 0.018,
+              "space": "world",
+              "dieWithParticles": false,
+              "sizeAffectsWidth": true,
+              "inheritParticleColor": true,
+              "width": [
+                [0, 0.41],
+                [0.086, 1],
+                [0.29, 0.97],
+                [0.68, 0.62],
+                [1, 0]
+              ]
+            },
+            "material": "M_FX_Qigong_StreamCyan",
+            "scale": 0.151,
+            "tint": [1.8938, 6.47, 4.4232],
+            "gain": 2.73
+          },
+          "tip": {
+            "shape": {
+              "kind": "sprite"
+            },
+            "material": "M_FX_Qigong_Spark",
+            "opacity": [
+              [0, 1],
+              [0.55, 0.88],
+              [1, 0]
+            ],
+            "size": [
+              [0, 0.7],
+              [0.16, 1],
+              [0.57, 0.69],
+              [1, 0.14]
+            ],
+            "scale": 0.158,
+            "tint": [0.7104, 4.89, 5.863],
+            "gain": 1.273
+          }
+        }
+      }
+    },
+    "corolla1": {
+      "type": "emitter",
+      "settings": {
+        "importance": "primary",
+        "lifetime": 0.916,
+        "startSize": 1,
+        "startColor": [1, 1, 1, 1],
+        "startColorSpace": "linear",
+        "space": "world",
+        "motion": {
+          "position": [0, 0.079, 0],
+          "rotation": [0, 0, 0, 1],
+          "shape": {
+            "kind": "box",
+            "offset": [-0.144971983, -0.070029451, 0.018],
+            "angles": [0, 0, 0],
+            "scale": [0.003, 0.003, 0.003]
+          },
+          "speed": [0, 0],
+          "startRotation": [
+            [0, 0],
+            [0, 0],
+            [0, 0]
+          ],
+          "angularVelocity": [
+            [0, 0],
+            [0, 0],
+            [0, 0]
+          ],
+          "gravity": [0, 0, 0],
+          "velocity": {
+            "linear": [0, 0, 0],
+            "orbital": [0.61, 1.04, 8.04],
+            "center": [0, 0, 0],
+            "radial": 1.055,
+            "multiplier": 1
+          }
+        },
+        "output": {
+          "shape": {
+            "kind": "trail",
+            "lifetime": 0.754,
+            "minVertexDistance": 0.018,
+            "space": "world",
+            "dieWithParticles": false,
+            "sizeAffectsWidth": true,
+            "inheritParticleColor": true,
+            "width": [
+              [0, 0.16],
+              [0.17, 1],
+              [0.46, 0.96],
+              [0.69, 0.48],
+              [1, 0]
+            ]
+          },
+          "material": "M_FX_Qigong_StreamCyan",
+          "scale": 0.331,
+          "tint": [0.816, 5.37, 2.9145],
+          "gain": 0.9021
+        },
+        "outputs": {
+          "core": {
+            "shape": {
+              "kind": "trail",
+              "lifetime": 0.722,
+              "minVertexDistance": 0.018,
+              "space": "world",
+              "dieWithParticles": false,
+              "sizeAffectsWidth": true,
+              "inheritParticleColor": true,
+              "width": [
+                [0, 0.41],
+                [0.086, 1],
+                [0.29, 0.97],
+                [0.68, 0.62],
+                [1, 0]
+              ]
+            },
+            "material": "M_FX_Qigong_StreamCyan",
+            "scale": 0.151,
+            "tint": [1.8938, 6.47, 4.4232],
+            "gain": 2.73
+          },
+          "tip": {
+            "shape": {
+              "kind": "sprite"
+            },
+            "material": "M_FX_Qigong_Spark",
+            "opacity": [
+              [0, 1],
+              [0.55, 0.88],
+              [1, 0]
+            ],
+            "size": [
+              [0, 0.7],
+              [0.16, 1],
+              [0.57, 0.69],
+              [1, 0.14]
+            ],
+            "scale": 0.158,
+            "tint": [0.7104, 4.89, 5.863],
+            "gain": 1.273
+          }
+        }
+      }
+    },
+    "corolla2": {
+      "type": "emitter",
+      "settings": {
+        "importance": "primary",
+        "lifetime": 0.49,
+        "startSize": 1,
+        "startColor": [1, 1, 1, 1],
+        "startColorSpace": "linear",
+        "space": "world",
+        "motion": {
+          "position": [0, 0.079, 0],
+          "rotation": [0, 0, 0, 1],
+          "shape": {
+            "kind": "box",
+            "offset": [0.067494207, 0.058013206, 0.018],
+            "angles": [0, 0, 0],
+            "scale": [0.003, 0.003, 0.003]
+          },
+          "speed": [0, 0],
+          "startRotation": [
+            [0, 0],
+            [0, 0],
+            [0, 0]
+          ],
+          "angularVelocity": [
+            [0, 0],
+            [0, 0],
+            [0, 0]
+          ],
+          "gravity": [0, 0, 0],
+          "velocity": {
+            "linear": [0, 0, 0],
+            "orbital": [-0.75, -1.6, 5.41],
+            "center": [0, 0, 0],
+            "radial": 1.41,
+            "multiplier": 1
+          }
+        },
+        "output": {
+          "shape": {
+            "kind": "trail",
+            "lifetime": 0.468,
+            "minVertexDistance": 0.018,
+            "space": "world",
+            "dieWithParticles": false,
+            "sizeAffectsWidth": true,
+            "inheritParticleColor": true,
+            "width": [
+              [0, 0.16],
+              [0.17, 1],
+              [0.46, 0.96],
+              [0.69, 0.48],
+              [1, 0]
+            ]
+          },
+          "material": "M_FX_Qigong_StreamCyan",
+          "scale": 0.096,
+          "tint": [0.686, 4.18, 2.4589],
+          "gain": 1.6781
+        },
+        "outputs": {
+          "tip": {
+            "shape": {
+              "kind": "sprite"
+            },
+            "material": "M_FX_Qigong_Spark",
+            "opacity": [
+              [0, 1],
+              [0.55, 0.88],
+              [1, 0]
+            ],
+            "size": [
+              [0, 0.7],
+              [0.16, 1],
+              [0.57, 0.69],
+              [1, 0.14]
+            ],
+            "scale": 0.088,
+            "tint": [0.7104, 4.89, 5.863],
+            "gain": 1.273
+          }
+        }
+      }
+    },
+    "corolla3": {
+      "type": "emitter",
+      "settings": {
+        "importance": "primary",
+        "lifetime": 0.49,
+        "startSize": 1,
+        "startColor": [1, 1, 1, 1],
+        "startColorSpace": "linear",
+        "space": "world",
+        "motion": {
+          "position": [0, 0.079, 0],
+          "rotation": [0, 0, 0, 1],
+          "shape": {
+            "kind": "box",
+            "offset": [-0.083988013, 0.029445095, 0.018],
+            "angles": [0, 0, 0],
+            "scale": [0.003, 0.003, 0.003]
+          },
+          "speed": [0, 0],
+          "startRotation": [
+            [0, 0],
+            [0, 0],
+            [0, 0]
+          ],
+          "angularVelocity": [
+            [0, 0],
+            [0, 0],
+            [0, 0]
+          ],
+          "gravity": [0, 0, 0],
+          "velocity": {
+            "linear": [0, 0, 0],
+            "orbital": [-0.75, -1.6, 5.41],
+            "center": [0, 0, 0],
+            "radial": 1.41,
+            "multiplier": 1
+          }
+        },
+        "output": {
+          "shape": {
+            "kind": "trail",
+            "lifetime": 0.468,
+            "minVertexDistance": 0.018,
+            "space": "world",
+            "dieWithParticles": false,
+            "sizeAffectsWidth": true,
+            "inheritParticleColor": true,
+            "width": [
+              [0, 0.16],
+              [0.17, 1],
+              [0.46, 0.96],
+              [0.69, 0.48],
+              [1, 0]
+            ]
+          },
+          "material": "M_FX_Qigong_StreamCyan",
+          "scale": 0.096,
+          "tint": [0.686, 4.18, 2.4589],
+          "gain": 1.6781
+        },
+        "outputs": {
+          "tip": {
+            "shape": {
+              "kind": "sprite"
+            },
+            "material": "M_FX_Qigong_Spark",
+            "opacity": [
+              [0, 1],
+              [0.55, 0.88],
+              [1, 0]
+            ],
+            "size": [
+              [0, 0.7],
+              [0.16, 1],
+              [0.57, 0.69],
+              [1, 0.14]
+            ],
+            "scale": 0.088,
+            "tint": [0.7104, 4.89, 5.863],
+            "gain": 1.273
+          }
+        }
+      }
+    },
+    "corolla4": {
+      "type": "emitter",
+      "settings": {
+        "importance": "primary",
+        "lifetime": 0.49,
+        "startSize": 1,
+        "startColor": [1, 1, 1, 1],
+        "startColorSpace": "linear",
+        "space": "world",
+        "motion": {
+          "position": [0, 0.079, 0],
+          "rotation": [0, 0, 0, 1],
+          "shape": {
+            "kind": "box",
+            "offset": [0.016493806, -0.087458301, 0.018],
+            "angles": [0, 0, 0],
+            "scale": [0.003, 0.003, 0.003]
+          },
+          "speed": [0, 0],
+          "startRotation": [
+            [0, 0],
+            [0, 0],
+            [0, 0]
+          ],
+          "angularVelocity": [
+            [0, 0],
+            [0, 0],
+            [0, 0]
+          ],
+          "gravity": [0, 0, 0],
+          "velocity": {
+            "linear": [0, 0, 0],
+            "orbital": [-0.75, -1.6, 5.41],
+            "center": [0, 0, 0],
+            "radial": 1.41,
+            "multiplier": 1
+          }
+        },
+        "output": {
+          "shape": {
+            "kind": "trail",
+            "lifetime": 0.468,
+            "minVertexDistance": 0.018,
+            "space": "world",
+            "dieWithParticles": false,
+            "sizeAffectsWidth": true,
+            "inheritParticleColor": true,
+            "width": [
+              [0, 0.16],
+              [0.17, 1],
+              [0.46, 0.96],
+              [0.69, 0.48],
+              [1, 0]
+            ]
+          },
+          "material": "M_FX_Qigong_StreamCyan",
+          "scale": 0.096,
+          "tint": [0.686, 4.18, 2.4589],
+          "gain": 1.6781
+        },
+        "outputs": {
+          "tip": {
+            "shape": {
+              "kind": "sprite"
+            },
+            "material": "M_FX_Qigong_Spark",
+            "opacity": [
+              [0, 1],
+              [0.55, 0.88],
+              [1, 0]
+            ],
+            "size": [
+              [0, 0.7],
+              [0.16, 1],
+              [0.57, 0.69],
+              [1, 0.14]
+            ],
+            "scale": 0.088,
+            "tint": [0.7104, 4.89, 5.863],
+            "gain": 1.273
+          }
+        }
+      }
+    },
+    "crown0": {
+      "type": "emitter",
+      "settings": {
+        "importance": "primary",
+        "lifetime": 0.952,
+        "startSize": 1,
+        "startColor": [1, 1, 1, 1],
+        "startColorSpace": "linear",
+        "space": "world",
+        "motion": {
+          "position": [0, 0.079, 0],
+          "rotation": [0, 0, 0, 1],
+          "shape": {
+            "kind": "box",
+            "offset": [0.113118807, 0.211669874, -0.057],
+            "angles": [0, 0, 0],
+            "scale": [0.003, 0.003, 0.003]
+          },
+          "speed": [0, 0],
+          "startRotation": [
+            [0, 0],
+            [0, 0],
+            [0, 0]
+          ],
+          "angularVelocity": [
+            [0, 0],
+            [0, 0],
+            [0, 0]
+          ],
+          "gravity": [0, 0, 0],
+          "velocity": {
+            "linear": [0, 0, 0],
+            "orbital": [-1.23, 1.54, -6.16],
+            "center": [0, 0, 0],
+            "radial": 0.7,
+            "multiplier": 1
+          }
+        },
+        "output": {
+          "shape": {
+            "kind": "trail",
+            "lifetime": 0.725,
+            "minVertexDistance": 0.018,
+            "space": "world",
+            "dieWithParticles": false,
+            "sizeAffectsWidth": true,
+            "inheritParticleColor": true,
+            "width": [
+              [0, 0.21],
+              [0.16, 1],
+              [0.56, 0.89],
+              [0.79, 0.38],
+              [1, 0]
+            ]
+          },
+          "material": "M_FX_Qigong_StreamCyan",
+          "scale": 0.315,
+          "tint": [5.3802, 0.5096, 5.17],
+          "gain": 0.95
+        },
+        "outputs": {
+          "core": {
+            "shape": {
+              "kind": "trail",
+              "lifetime": 0.685,
+              "minVertexDistance": 0.018,
+              "space": "world",
+              "dieWithParticles": false,
+              "sizeAffectsWidth": true,
+              "inheritParticleColor": true,
+              "width": [
+                [0, 0.36],
+                [0.093, 1],
+                [0.37, 0.94],
+                [0.74, 0.53],
+                [1, 0]
+              ]
+            },
+            "material": "M_FX_Qigong_StreamCyan",
+            "scale": 0.142,
+            "tint": [7.65, 1.2084, 7.88],
+            "gain": 2.97
+          },
+          "tip": {
+            "shape": {
+              "kind": "sprite"
+            },
+            "material": "M_FX_Starblade_SparkViolet",
+            "opacity": [
+              [0, 1],
+              [0.55, 0.88],
+              [1, 0]
+            ],
+            "size": [
+              [0, 0.7],
+              [0.16, 1],
+              [0.57, 0.69],
+              [1, 0.14]
+            ],
+            "scale": 0.128,
+            "tint": [3.9867, 2.2007, 5.45],
+            "gain": 0.94
+          }
+        }
+      }
+    },
+    "crown1": {
+      "type": "emitter",
+      "settings": {
+        "importance": "primary",
+        "lifetime": 0.952,
+        "startSize": 1,
+        "startColor": [1, 1, 1, 1],
+        "startColorSpace": "linear",
+        "space": "world",
+        "motion": {
+          "position": [0, 0.079, 0],
+          "rotation": [0, 0, 0, 1],
+          "shape": {
+            "kind": "box",
+            "offset": [-0.113118807, -0.211669874, -0.057],
+            "angles": [0, 0, 0],
+            "scale": [0.003, 0.003, 0.003]
+          },
+          "speed": [0, 0],
+          "startRotation": [
+            [0, 0],
+            [0, 0],
+            [0, 0]
+          ],
+          "angularVelocity": [
+            [0, 0],
+            [0, 0],
+            [0, 0]
+          ],
+          "gravity": [0, 0, 0],
+          "velocity": {
+            "linear": [0, 0, 0],
+            "orbital": [-1.23, 1.54, -6.16],
+            "center": [0, 0, 0],
+            "radial": 0.7,
+            "multiplier": 1
+          }
+        },
+        "output": {
+          "shape": {
+            "kind": "trail",
+            "lifetime": 0.725,
+            "minVertexDistance": 0.018,
+            "space": "world",
+            "dieWithParticles": false,
+            "sizeAffectsWidth": true,
+            "inheritParticleColor": true,
+            "width": [
+              [0, 0.21],
+              [0.16, 1],
+              [0.56, 0.89],
+              [0.79, 0.38],
+              [1, 0]
+            ]
+          },
+          "material": "M_FX_Qigong_StreamCyan",
+          "scale": 0.315,
+          "tint": [5.3802, 0.5096, 5.17],
+          "gain": 0.95
+        },
+        "outputs": {
+          "core": {
+            "shape": {
+              "kind": "trail",
+              "lifetime": 0.685,
+              "minVertexDistance": 0.018,
+              "space": "world",
+              "dieWithParticles": false,
+              "sizeAffectsWidth": true,
+              "inheritParticleColor": true,
+              "width": [
+                [0, 0.36],
+                [0.093, 1],
+                [0.37, 0.94],
+                [0.74, 0.53],
+                [1, 0]
+              ]
+            },
+            "material": "M_FX_Qigong_StreamCyan",
+            "scale": 0.142,
+            "tint": [7.65, 1.2084, 7.88],
+            "gain": 2.97
+          },
+          "tip": {
+            "shape": {
+              "kind": "sprite"
+            },
+            "material": "M_FX_Starblade_SparkViolet",
+            "opacity": [
+              [0, 1],
+              [0.55, 0.88],
+              [1, 0]
+            ],
+            "size": [
+              [0, 0.7],
+              [0.16, 1],
+              [0.57, 0.69],
+              [1, 0.14]
+            ],
+            "scale": 0.128,
+            "tint": [3.9867, 2.2007, 5.45],
+            "gain": 0.94
+          }
+        }
+      }
+    },
+    "crown2": {
+      "type": "emitter",
+      "inputs": {
+        "tint": [5.49, 3.92, 5.17],
+        "gain": 1.87
+      },
+      "settings": {
+        "importance": "primary",
+        "lifetime": 0.67,
+        "startSize": 0.087,
+        "startColor": [0.98, 0.13, 1, 0.95],
+        "startColorSpace": "linear",
+        "space": "world",
+        "motion": {
+          "position": [0, 0.079, 0],
+          "rotation": [0, 0, 0, 1],
+          "shape": {
+            "kind": "box",
+            "offset": [-0.222933285, 0.631823354, -0.057],
+            "angles": [0, 0, 0],
+            "scale": [0.003, 0.003, 0.003]
+          },
+          "speed": [0, 0],
+          "startRotation": [
+            [0, 0],
+            [0, 0],
+            [0, 0]
+          ],
+          "angularVelocity": [
+            [0, 0],
+            [0, 0],
+            [0, 0]
+          ],
+          "gravity": [0, 0, 0],
+          "velocity": {
+            "linear": [0, 0, 0],
+            "orbital": [0.99, 0.46, -7.25],
+            "center": [0, 0, 0],
+            "radial": -0.76,
+            "multiplier": 1
+          }
+        },
+        "output": {
+          "shape": {
+            "kind": "trail",
+            "lifetime": 0.57,
+            "minVertexDistance": 0.018,
+            "space": "world",
+            "dieWithParticles": false,
+            "sizeAffectsWidth": true,
+            "inheritParticleColor": true,
+            "width": [
+              [0, 0.21],
+              [0.16, 1],
+              [0.56, 0.89],
+              [0.79, 0.38],
+              [1, 0]
+            ]
+          },
+          "material": "M_FX_Qigong_StreamCyan"
+        }
+      }
+    },
+    "filaments": {
+      "type": "emitter",
+      "inputs": {
+        "tint": [3.3, 2.63, 4.33],
+        "gain": 1.46
+      },
+      "settings": {
+        "importance": "primary",
+        "lifetime": [0.53, 0.77],
+        "startSize": [0.062, 0.105],
+        "startColor": [0.79, 0.2, 1, 0.81],
+        "startColorSpace": "linear",
+        "space": "world",
+        "motion": {
+          "position": [0, 0, 0],
+          "rotation": [0, 0, 0, 1],
+          "shape": {
+            "kind": "circle",
+            "offset": [0, 0, 0],
+            "angles": [0, 0, 0],
+            "scale": [1, 1, 1],
+            "radius": 0.154,
+            "thickness": 0.57,
+            "arc": 6.283185307
+          },
+          "speed": [1.58, 2.14],
+          "startRotation": [
+            [0, 0],
+            [0, 0],
+            [0, 0]
+          ],
+          "angularVelocity": [
+            [0, 0],
+            [0, 0],
+            [0, 0]
+          ],
+          "gravity": [0, 0, 0],
+          "velocity": {
+            "linear": [0, 0, 0],
+            "orbital": [-1.31, 2.26, -4.21],
+            "center": [0, 0, 0],
+            "radial": 0,
+            "multiplier": 1
+          }
+        },
+        "output": {
+          "shape": {
+            "kind": "trail",
+            "lifetime": 0.45,
+            "minVertexDistance": 0.018,
+            "space": "world",
+            "dieWithParticles": false,
+            "sizeAffectsWidth": true,
+            "inheritParticleColor": true,
+            "width": [
+              [0, 0.18],
+              [0.09, 0.94],
+              [0.21, 1],
+              [0.62, 0.57],
+              [1, 0]
+            ]
+          },
+          "material": "M_FX_Qigong_StreamCyan"
+        }
+      }
+    },
+    "needles": {
+      "type": "emitter",
+      "inputs": {
+        "tint": [0.17, 1.19, 4.53],
+        "gain": 1.42
+      },
+      "settings": {
+        "importance": "primary",
+        "lifetime": [0.174, 0.39],
+        "startSize": [0.039, 0.087],
+        "startColor": {
+          "from": [0.29, 0.83, 0.93, 1],
+          "to": [0.52, 1, 0.98, 0.91]
+        },
+        "startColorSpace": "linear",
+        "space": "world",
+        "motion": {
+          "position": [0, 0, 0],
+          "rotation": [0, 0, 0, 1],
+          "shape": {
+            "kind": "sphere",
+            "offset": [0, 0, 0],
+            "angles": [0, 0, 0],
+            "scale": [1, 1, 1],
+            "radius": 0.119,
+            "thickness": 1
+          },
+          "speed": [3.37, 6.71],
+          "startRotation": [
+            [0, 0],
+            [0, 0],
+            [0, 0]
+          ],
+          "angularVelocity": [
+            [0, 0],
+            [0, 0],
+            [0, 0]
+          ],
+          "gravity": [0, -2.25, 0]
+        },
+        "output": {
+          "shape": {
+            "kind": "stretched",
+            "length": 2.92,
+            "speed": 0.058
+          },
+          "material": "M_FX_Qigong_Spark",
+          "opacity": [
+            [0, 1],
+            [0.55, 0.88],
+            [1, 0]
+          ],
+          "size": [
+            [0, 0.7],
+            [0.16, 1],
+            [0.57, 0.69],
+            [1, 0.14]
+          ]
+        }
+      }
+    },
+    "lift": {
+      "type": "emitter",
+      "inputs": {
+        "tint": [2.71, 1.93, 3.47]
+      },
+      "settings": {
+        "importance": "primary",
+        "lifetime": [0.28, 0.68],
+        "startSize": [0.034, 0.081],
+        "startColor": [0.98, 0.51, 1, 0.96],
+        "startColorSpace": "linear",
+        "space": "world",
+        "motion": {
+          "position": [0, 0, 0],
+          "rotation": [-0.707106781, 0, 0, 0.707106781],
+          "shape": {
+            "kind": "cone",
+            "offset": [0, 0, 0],
+            "angles": [0, 0, 0],
+            "scale": [1, 1, 1],
+            "radius": 0.13,
+            "thickness": 1,
+            "arc": 6.283185307,
+            "angle": 0.73
+          },
+          "speed": [2.44, 4.85],
+          "startRotation": [
+            [0, 0],
+            [0, 0],
+            [0, 0]
+          ],
+          "angularVelocity": [
+            [0, 0],
+            [0, 0],
+            [0, 0]
+          ],
+          "gravity": [0, -8.62, 0]
+        },
+        "output": {
+          "shape": {
+            "kind": "stretched",
+            "length": 2.24,
+            "speed": 0.054
+          },
+          "material": "M_FX_Starblade_SparkViolet",
+          "opacity": [
+            [0, 1],
+            [0.55, 0.88],
+            [1, 0]
+          ],
+          "size": [
+            [0, 0.7],
+            [0.16, 1],
+            [0.57, 0.69],
+            [1, 0.14]
+          ]
+        }
+      }
+    },
+    "frost": {
+      "type": "emitter",
+      "settings": {
+        "importance": "detail",
+        "lifetime": [0.53, 1.18],
+        "startSize": [0.037, 0.081],
+        "startColor": {
+          "from": [0.1, 1, 0.62, 0.84],
+          "to": [0.95, 0.33, 1, 0.76]
+        },
+        "startColorSpace": "linear",
+        "space": "world",
+        "motion": {
+          "position": [0, 0, 0],
+          "rotation": [0, 0, 0, 1],
+          "shape": {
+            "kind": "sphere",
+            "offset": [0, 0, 0],
+            "angles": [0, 0, 0],
+            "scale": [1, 1, 1],
+            "radius": 0.19,
+            "thickness": 0.65
+          },
+          "speed": [0.35, 1.12],
+          "startRotation": [
+            [0, 0],
+            [0, 0],
+            [0, 6.283185307]
+          ],
+          "angularVelocity": [
+            [0, 0],
+            [0, 0],
+            [-5.7, 5.7]
+          ],
+          "gravity": [0, -1.73, 0],
+          "velocity": {
+            "linear": [0, 0.37, 0],
+            "orbital": [0.68, -2.1, 1.18],
+            "center": [0, 0, 0],
+            "radial": 0,
+            "multiplier": 1
+          }
+        },
+        "output": {
+          "shape": {
+            "kind": "sprite"
+          },
+          "material": "M_FX_Sword_Shard",
+          "atlas": {
+            "columns": 2,
+            "rows": 1,
+            "frame": "random"
+          },
+          "opacity": [
+            [0, 0],
+            [0.058, 0.86],
+            [0.21, 0.97],
+            [0.49, 0.56],
+            [0.72, 0.73],
+            [1, 0]
+          ],
+          "size": [
+            [0, 0.42],
+            [0.16, 1],
+            [0.66, 0.69],
+            [1, 0.13]
+          ]
+        }
+      }
+    },
+    "lastLight": {
+      "type": "emitter",
+      "inputs": {
+        "tint": [0.49, 2.69, 6.01]
+      },
+      "settings": {
+        "importance": "detail",
+        "lifetime": [0.56, 0.89],
+        "startSize": [0.029, 0.063],
+        "startColor": [0.41, 0.99, 0.86, 0.76],
+        "startColorSpace": "linear",
+        "space": "world",
+        "motion": {
+          "position": [0, 0, 0],
+          "rotation": [0, 0, 0, 1],
+          "shape": {
+            "kind": "circle",
+            "offset": [0, 0, 0],
+            "angles": [0, 0, 0],
+            "scale": [1, 1, 1],
+            "radius": 0.77,
+            "thickness": 0.53,
+            "arc": 6.283185307
+          },
+          "speed": [-0.76, -0.33],
+          "startRotation": [
+            [0, 0],
+            [0, 0],
+            [0, 0]
+          ],
+          "angularVelocity": [
+            [0, 0],
+            [0, 0],
+            [0, 0]
+          ],
+          "gravity": [0, 0, 0],
+          "velocity": {
+            "linear": [0, 0, 0],
+            "orbital": [0.35, 1.37, 3.52],
+            "center": [0, 0, 0],
+            "radial": 0,
+            "multiplier": 1
+          }
+        },
+        "output": {
+          "shape": {
+            "kind": "sprite"
+          },
+          "material": "M_FX_Qigong_Spark",
+          "opacity": [
+            [0, 0],
+            [0.16, 1],
+            [0.53, 0.86],
+            [1, 0]
+          ]
+        }
+      }
+    },
+    "coal": {
+      "type": "mesh",
+      "settings": {
+        "shape": "orb"
+      },
+      "inputs": {
+        "tint": [0.84, 0.37, 1.1],
+        "focus": 0.27,
+        "scale": {
+          "linear": [
+            [0, 0.026],
+            [0.24, 0.089],
+            [0.32, 0.061],
+            [0.57, 0.043],
+            [0.73, 0.022]
+          ]
+        },
+        "gain": {
+          "linear": [
+            [0, 0.27],
+            [0.22, 1.01],
+            [0.29, 0.64],
+            [0.38, 0.79],
+            [0.54, 0.36],
+            [0.73, 0.063]
+          ]
+        }
+      }
+    }
+  },
+  "timeline": {
+    "nucleus": {
+      "layer": "nucleus",
+      "kind": "window",
+      "duration": 0.44,
+      "tail": 0.061
+    },
+    "shock": {
+      "layer": "shock",
+      "kind": "window",
+      "duration": 0.286,
+      "tail": 0.093
+    },
+    "echo": {
+      "layer": "echo",
+      "kind": "window",
+      "start": 0.104,
+      "duration": 0.31,
+      "tail": 0.098
+    },
+    "impact": {
+      "layer": "impact",
+      "kind": "window",
+      "duration": 0.33
+    },
+    "undertone": {
+      "layer": "undertone",
+      "kind": "window",
+      "start": 0.065,
+      "duration": 0.94
+    },
+    "glint": {
+      "layer": "glint",
+      "kind": "burst",
+      "count": 1
+    },
+    "afterImage": {
+      "layer": "afterImage",
+      "kind": "burst",
+      "count": 1,
+      "start": 0.021
+    },
+    "iris": {
+      "layer": "iris",
+      "kind": "burst",
+      "count": 1,
+      "start": 0.036
+    },
+    "corolla0": {
+      "layer": "corolla0",
+      "kind": "burst",
+      "count": 1,
+      "start": 0.013
+    },
+    "corolla1": {
+      "layer": "corolla1",
+      "kind": "burst",
+      "count": 1,
+      "start": 0.013
+    },
+    "corolla2": {
+      "layer": "corolla2",
+      "kind": "burst",
+      "count": 1,
+      "start": 0.046
+    },
+    "corolla3": {
+      "layer": "corolla3",
+      "kind": "burst",
+      "count": 1,
+      "start": 0.067
+    },
+    "corolla4": {
+      "layer": "corolla4",
+      "kind": "burst",
+      "count": 1,
+      "start": 0.088
+    },
+    "crown0": {
+      "layer": "crown0",
+      "kind": "burst",
+      "count": 1,
+      "start": 0.092
+    },
+    "crown1": {
+      "layer": "crown1",
+      "kind": "burst",
+      "count": 1,
+      "start": 0.092
+    },
+    "crown2": {
+      "layer": "crown2",
+      "kind": "burst",
+      "count": 1,
+      "start": 0.397
+    },
+    "filaments": {
+      "layer": "filaments",
+      "kind": "burst",
+      "count": 6,
+      "start": 0.023
+    },
+    "needles": {
+      "layer": "needles",
+      "kind": "burst",
+      "count": 31
+    },
+    "lift": {
+      "layer": "lift",
+      "kind": "burst",
+      "count": 21,
+      "start": 0.056
+    },
+    "frost": {
+      "layer": "frost",
+      "kind": "burst",
+      "count": 17,
+      "start": 0.159
+    },
+    "lastLight": {
+      "layer": "lastLight",
+      "kind": "burst",
+      "count": 9,
+      "start": 0.402
+    },
+    "coal": {
+      "layer": "coal",
+      "kind": "window",
+      "start": 0.313,
+      "duration": 0.73,
+      "tail": 0.091
+    }
+  }
+}

@@ -1,0 +1,1025 @@
+{
+  "globals": {"power":{"type":"float","unit":"ratio","range":[0,1],"default":0.75}},
+  "materials": {
+    "PeriapsisHorizon": {
+      "source": {
+        "format": "threert.material-composition/1",
+        "model": "unlit",
+        "parameters": {
+          "power": {"type":"float","unit":"ratio","min":0,"max":1,"default":0.75},
+          "phase": {"type":"float","unit":"ratio","min":0,"max":1,"default":0},
+          "heat": {"type":"float","unit":"ratio","min":0,"max":1,"default":0.65}
+        },
+        "textures": {
+          "plasma": {"type":"texture2d","colorSpace":"none","stage":"fragment","resource":"T_FX_FlowStreak"},
+          "wisp": {"type":"texture2d","colorSpace":"none","stage":"fragment","resource":"T_FX_FlowWisp"},
+          "crescents": {"type":"texture2d","colorSpace":"none","stage":"fragment","resource":"T_FX_StarbladeSwirl"}
+        },
+        "nodes": {
+          "center": {"op":"subtract","a":{"input":"uv"},"b":[0.5,0.5]},
+          "orbit": {"fn":"polarUV","inputs":{"uv":{"input":"uv"}}},
+          "radius": {"op":"multiply","a":{"node":"orbit","channels":"y"},"b":5},
+          "angleDrift": {"op":"multiply","a":{"param":"phase"},"b":-0.86},
+          "contour": {"op":"subtract","a":{"node":"radius"},"b":1},
+          "spin": {"op":"add","a":{"node":"orbit","channels":"x"},"b":{"node":"angleDrift"}},
+          "filamentTwist": {"op":"multiply","a":{"node":"contour"},"b":0.38},
+          "azimuth": {"op":"add","a":{"node":"spin"},"b":{"node":"filamentTwist"}},
+          "fall": {"op":"multiply","a":{"param":"phase"},"b":0.58},
+          "radiusOffset": {"op":"multiply","a":{"node":"contour"},"b":1.47},
+          "rake": {"op":"add","a":{"node":"radiusOffset"},"b":{"node":"fall"}},
+          "plasmaUV": {"op":"vec2","components":[{"node":"azimuth"},{"node":"rake"}]},
+          "gas": {"sample":"plasma","uv":{"node":"plasmaUV"}},
+          "convection": {"op":"multiply","a":{"node":"spin"},"b":2},
+          "diffuseCoordinate": {"op":"multiply","a":{"node":"rake"},"b":0.46},
+          "cloudUV": {"op":"vec2","components":[{"node":"convection"},{"node":"diffuseCoordinate"}]},
+          "thickness": {"sample":"wisp","uv":{"node":"cloudUV"}},
+          "wave": {"op":"multiply","a":{"node":"thickness","channels":"r"},"b":0.024},
+          "fold": {"op":"subtract","a":{"node":"contour"},"b":{"node":"wave"}},
+          "swirlUV": {"fn":"rotateUV","inputs":{"uv":{"input":"uv"}},"parameters":{"turns":{"node":"angleDrift"},"center":[0.5,0.5]}},
+          "ringZoom": {"op":"subtract","a":{"node":"swirlUV"},"b":[0.5,0.5]},
+          "arcs": {"op":"multiply","a":{"node":"ringZoom"},"b":1.53},
+          "arcUV": {"op":"add","a":{"node":"arcs"},"b":[0.5,0.5]},
+          "lens": {"sample":"crescents","uv":{"node":"arcUV"}},
+          "distance": {"op":"abs","a":{"node":"fold"}},
+          "coronaFade": {"op":"smoothstep","a":0,"b":0.455,"c":{"node":"distance"}},
+          "cloud": {"op":"oneMinus","a":{"node":"coronaFade"}},
+          "surface": {"op":"smoothstep","a":-0.036,"b":0.007,"c":{"node":"contour"}},
+          "strand": {"op":"multiply","a":{"node":"gas","channels":"r"},"b":0.8},
+          "opacity": {"op":"mix","a":0.28,"b":1,"c":{"node":"thickness","channels":"r"}},
+          "churn": {"op":"add","a":{"node":"strand"},"b":{"node":"opacity"}},
+          "caustics": {"op":"multiply","a":{"node":"lens","channels":"r"},"b":0.86},
+          "flare": {"op":"add","a":{"node":"churn"},"b":{"node":"caustics"}},
+          "corona": {"op":"multiply","a":{"node":"flare"},"b":{"node":"cloud"}},
+          "scattered": {"op":"multiply","a":{"node":"corona"},"b":{"node":"surface"}},
+          "inside": {"op":"smoothstep","a":0.44,"b":1,"c":{"node":"radius"}},
+          "body": {"op":"multiply","a":{"node":"inside"},"b":[0.0025,0.00035,0.008]},
+          "doppler": {"op":"smoothstep","a":-0.16,"b":0.17,"c":{"node":"center","channels":"x"}},
+          "pigment": {"op":"mix","a":[0.53,0.003,0.087],"b":[0.084,0.018,0.58],"c":{"node":"doppler"}},
+          "glow": {"op":"multiply","a":{"node":"pigment"},"b":{"node":"scattered"}},
+          "innerLine": {"op":"smoothstep","a":0.003,"b":0.023,"c":{"node":"distance"}},
+          "core": {"op":"oneMinus","a":{"node":"innerLine"}},
+          "photon": {"op":"smoothstep","a":0.006,"b":0.067,"c":{"node":"distance"}},
+          "rim": {"op":"oneMinus","a":{"node":"photon"}},
+          "lineGain": {"op":"mix","a":0.5,"b":1.28,"c":{"param":"heat"}},
+          "filament": {"op":"multiply","a":{"node":"core"},"b":{"node":"lineGain"}},
+          "frost": {"op":"mix","a":[1.9,0.834,0.705],"b":[0.645,0.964,2.3],"c":{"node":"doppler"}},
+          "wire": {"op":"multiply","a":{"node":"frost"},"b":{"node":"filament"}},
+          "dye": {"op":"mix","a":[1.5,0.034,0.297],"b":[0.269,0.132,1.34],"c":{"node":"doppler"}},
+          "reflected": {"op":"multiply","a":{"node":"dye"},"b":{"node":"rim"}},
+          "penumbra": {"op":"multiply","a":{"node":"gas","channels":"r"},"b":0.022},
+          "echoCenter": {"op":"add","a":1.092,"b":{"node":"penumbra"}},
+          "echoOffset": {"op":"subtract","a":{"node":"radius"},"b":{"node":"echoCenter"}},
+          "echoD": {"op":"abs","a":{"node":"echoOffset"}},
+          "echoOut": {"op":"smoothstep","a":0.003,"b":0.016,"c":{"node":"echoD"}},
+          "echo": {"op":"oneMinus","a":{"node":"echoOut"}},
+          "haloStrength": {"op":"multiply","a":{"node":"echo"},"b":{"node":"opacity"}},
+          "rimLight": {"op":"multiply","a":{"node":"dye"},"b":{"node":"haloStrength"}},
+          "halo": {"op":"add","a":{"node":"glow"},"b":{"node":"rimLight"}},
+          "peak": {"op":"add","a":{"node":"wire"},"b":{"node":"reflected"}},
+          "radiation": {"op":"add","a":{"node":"peak"},"b":{"node":"halo"}},
+          "strength": {"op":"mix","a":0.235,"b":1.23,"c":{"param":"power"}},
+          "pulse": {"op":"mix","a":0.59,"b":1.12,"c":{"param":"heat"}},
+          "intensity": {"op":"multiply","a":{"node":"strength"},"b":{"node":"pulse"}},
+          "gained": {"op":"multiply","a":{"node":"radiation"},"b":{"node":"intensity"}},
+          "color": {"op":"add","a":{"node":"body"},"b":{"node":"gained"}},
+          "extinction": {"op":"smoothstep","a":1.045,"b":1.51,"c":{"node":"radius"}},
+          "coverage": {"op":"oneMinus","a":{"node":"extinction"}}
+        },
+        "surfaces": {"radiance":{"color":{"node":"color"},"opacity":{"node":"coverage"}}},
+        "layers": [{"id":"radiance","surface":"radiance"}]
+      },
+      "render": {
+        "blend": {
+          "color": {"operation":"add","srcFactor":"src-alpha","dstFactor":"one-minus-src-alpha"},
+          "alpha": {"operation":"add","srcFactor":"one","dstFactor":"one-minus-src-alpha"}
+        },
+        "side": "double",
+        "depthWrite": false,
+        "depthTest": "less-equal",
+        "queue": 3020
+      }
+    },
+    "PeriapsisEinsteinArc": {
+      "source": {
+        "format": "threert.material-composition/1",
+        "model": "unlit",
+        "parameters": {
+          "power": {"type":"float","unit":"ratio","min":0,"max":1,"default":0.75},
+          "phase": {"type":"float","unit":"ratio","min":0,"max":1,"default":0},
+          "heat": {"type":"float","unit":"ratio","min":0,"max":1,"default":0.65},
+          "shear": {"type":"float","unit":"ratio","min":0,"max":1,"default":0.5}
+        },
+        "textures": {
+          "gas": {"type":"texture2d","colorSpace":"none","stage":"fragment","resource":"T_FX_FlowStreak"},
+          "silk": {"type":"texture2d","colorSpace":"none","stage":"fragment","resource":"T_FX_FlowLines"},
+          "dust": {"type":"texture2d","colorSpace":"none","stage":"fragment","resource":"T_FX_FlowWisp"},
+          "current": {"type":"texture2d","colorSpace":"none","stage":"fragment","resource":"T_FX_StarbladeSwirl"}
+        },
+        "nodes": {
+          "center": {"op":"subtract","a":{"input":"uv"},"b":[0.5,0.5]},
+          "point": {"op":"multiply","a":{"node":"center"},"b":[4.48,1.95]},
+          "separation": {"op":"dot","a":{"node":"point"},"b":{"node":"point"}},
+          "back": {"op":"smoothstep","a":-0.04,"b":0.07,"c":{"node":"point","channels":"y"}},
+          "weight": {"op":"mix","a":0.027,"b":0.322,"c":{"node":"back"}},
+          "divisor": {"op":"add","a":{"node":"separation"},"b":0.046},
+          "bend": {"op":"divide","a":{"node":"weight"},"b":{"node":"divisor"}},
+          "magnification": {"op":"oneMinus","a":{"node":"bend"}},
+          "limit": {"op":"max","a":0.02,"b":{"node":"magnification"}},
+          "ray": {"op":"multiply","a":{"node":"point"},"b":{"node":"limit"}},
+          "tilt": {"op":"mix","a":4,"b":6.35,"c":{"param":"shear"}},
+          "ordinate": {"op":"multiply","a":{"node":"ray","channels":"y"},"b":{"node":"tilt"}},
+          "tangent": {"op":"vec2","components":[{"node":"point","channels":"x"},{"node":"ordinate"}]},
+          "map": {"op":"add","a":{"node":"tangent"},"b":[0.5,0.5]},
+          "orbit": {"fn":"polarUV","inputs":{"uv":{"node":"map"}}},
+          "speed": {"op":"multiply","a":{"param":"phase"},"b":-1.45},
+          "angle": {"op":"add","a":{"node":"orbit","channels":"x"},"b":{"node":"speed"}},
+          "spiral": {"op":"multiply","a":{"node":"orbit","channels":"y"},"b":0.29},
+          "twist": {"op":"add","a":{"node":"angle"},"b":{"node":"spiral"}},
+          "infall": {"op":"multiply","a":{"param":"phase"},"b":0.712},
+          "radial": {"op":"multiply","a":{"node":"orbit","channels":"y"},"b":0.915},
+          "depth": {"op":"add","a":{"node":"radial"},"b":{"node":"infall"}},
+          "stream": {"op":"vec2","components":[{"node":"twist"},{"node":"depth"}]},
+          "fiber": {"sample":"gas","uv":{"node":"stream"}},
+          "ionCoordinate": {"op":"multiply","a":{"node":"stream"},"b":[2,1.66]},
+          "ion": {"sample":"silk","uv":{"node":"ionCoordinate"}},
+          "mistCoordinates": {"op":"multiply","a":{"node":"stream"},"b":[1,0.44]},
+          "mist": {"sample":"dust","uv":{"node":"mistCoordinates"}},
+          "field": {"op":"multiply","a":{"node":"tangent"},"b":0.241},
+          "fieldUV": {"op":"add","a":{"node":"field"},"b":[0.5,0.5]},
+          "advect": {"op":"multiply","a":{"param":"phase"},"b":-0.787},
+          "curve": {"fn":"rotateUV","inputs":{"uv":{"node":"fieldUV"}},"parameters":{"turns":{"node":"advect"},"center":[0.5,0.5]}},
+          "eddy": {"sample":"current","uv":{"node":"curve"}},
+          "perspective": {"op":"smoothstep","a":0.256,"b":0.289,"c":{"node":"separation"}},
+          "occlusion": {"op":"mix","a":1,"b":{"node":"perspective"},"c":{"node":"back"}},
+          "innerEdge": {"op":"smoothstep","a":0.575,"b":0.89,"c":{"node":"orbit","channels":"y"}},
+          "limitDisk": {"op":"smoothstep","a":1.36,"b":2.065,"c":{"node":"orbit","channels":"y"}},
+          "outerEdge": {"op":"oneMinus","a":{"node":"limitDisk"}},
+          "annulus": {"op":"multiply","a":{"node":"innerEdge"},"b":{"node":"outerEdge"}},
+          "coverage": {"op":"multiply","a":{"node":"annulus"},"b":{"node":"occlusion"}},
+          "mistShift": {"op":"multiply","a":{"node":"mist","channels":"r"},"b":0.072},
+          "hotRadius": {"op":"add","a":0.936,"b":{"node":"mistShift"}},
+          "radialDelta": {"op":"subtract","a":{"node":"orbit","channels":"y"},"b":{"node":"hotRadius"}},
+          "distance": {"op":"abs","a":{"node":"radialDelta"}},
+          "fireOut": {"op":"smoothstep","a":0.008,"b":0.046,"c":{"node":"distance"}},
+          "fire": {"op":"oneMinus","a":{"node":"fireOut"}},
+          "gasFade": {"op":"smoothstep","a":0.025,"b":0.222,"c":{"node":"distance"}},
+          "brightGas": {"op":"oneMinus","a":{"node":"gasFade"}},
+          "base": {"op":"multiply","a":{"node":"brightGas"},"b":0.43},
+          "basePower": {"op":"multiply","a":{"node":"fire"},"b":0.72},
+          "whiteShift": {"op":"add","a":{"node":"basePower"},"b":{"node":"base"}},
+          "sideDifference": {"op":"subtract","a":{"node":"orbit","channels":"y"},"b":1.453},
+          "sideDistance": {"op":"abs","a":{"node":"sideDifference"}},
+          "outerRingFade": {"op":"smoothstep","a":0.004,"b":0.025,"c":{"node":"sideDistance"}},
+          "outerRing": {"op":"oneMinus","a":{"node":"outerRingFade"}},
+          "viewingAngle": {"op":"smoothstep","a":-0.62,"b":0.83,"c":{"node":"point","channels":"x"}},
+          "approaching": {"op":"mix","a":[1.22,0.016,0.197],"b":[0.123,0.032,1.06],"c":{"node":"viewingAngle"}},
+          "silver": {"op":"mix","a":[2.2,0.998,0.625],"b":[0.626,0.798,2.2],"c":{"node":"viewingAngle"}},
+          "alternating": {"op":"mix","a":[0.584,0.008,0.2],"b":[0.221,0.029,0.564],"c":{"node":"viewingAngle"}},
+          "matrix": {"op":"multiply","a":{"node":"mist","channels":"r"},"b":0.44},
+          "gas": {"op":"multiply","a":{"node":"fiber","channels":"r"},"b":0.885},
+          "filament": {"op":"multiply","a":{"node":"ion","channels":"r"},"b":0.77},
+          "turbulent": {"op":"add","a":{"node":"gas"},"b":{"node":"filament"}},
+          "scatter": {"op":"add","a":{"node":"matrix"},"b":0.081},
+          "band": {"op":"multiply","a":{"node":"eddy","channels":"r"},"b":0.71},
+          "secondArc": {"op":"multiply","a":{"node":"outerRing"},"b":0.265},
+          "outer": {"op":"add","a":{"node":"band"},"b":{"node":"secondArc"}},
+          "structure": {"op":"add","a":{"node":"scatter"},"b":{"node":"outer"}},
+          "variations": {"op":"mix","a":0.44,"b":1.33,"c":{"node":"fiber","channels":"r"}},
+          "jets": {"op":"multiply","a":{"node":"whiteShift"},"b":{"node":"variations"}},
+          "hotLight": {"op":"multiply","a":{"node":"jets"},"b":{"node":"silver"}},
+          "material": {"op":"multiply","a":{"node":"structure"},"b":{"node":"alternating"}},
+          "highlighted": {"op":"multiply","a":{"node":"turbulent"},"b":{"node":"approaching"}},
+          "continuum": {"op":"add","a":{"node":"highlighted"},"b":{"node":"material"}},
+          "spectrum": {"op":"add","a":{"node":"hotLight"},"b":{"node":"continuum"}},
+          "faceOn": {"op":"mix","a":1,"b":0.696,"c":{"node":"back"}},
+          "gradient": {"op":"multiply","a":{"node":"coverage"},"b":{"node":"faceOn"}},
+          "lift": {"op":"mix","a":0.46,"b":1.37,"c":{"param":"heat"}},
+          "strength": {"op":"mix","a":0.234,"b":1.095,"c":{"param":"power"}},
+          "brilliance": {"op":"multiply","a":{"node":"lift"},"b":{"node":"strength"}},
+          "color": {"op":"multiply","a":{"node":"spectrum"},"b":{"node":"brilliance"}}
+        },
+        "surfaces": {"radiance":{"color":{"node":"color"},"opacity":{"node":"gradient"}}},
+        "layers": [{"id":"radiance","surface":"radiance"}]
+      },
+      "render": {
+        "blend": {
+          "color": {"operation":"add","srcFactor":"src-alpha","dstFactor":"one"},
+          "alpha": {"operation":"add","srcFactor":"one","dstFactor":"one-minus-src-alpha"}
+        },
+        "side": "double",
+        "depthWrite": false,
+        "depthTest": "less-equal",
+        "queue": 3030
+      }
+    },
+    "PeriapsisTidalArms": {
+      "source": {
+        "format": "threert.material-composition/1",
+        "model": "unlit",
+        "parameters": {
+          "power": {"type":"float","unit":"ratio","min":0,"max":1,"default":0.75},
+          "phase": {"type":"float","unit":"ratio","min":0,"max":1,"default":0},
+          "heat": {"type":"float","unit":"ratio","min":0,"max":1,"default":0.6}
+        },
+        "textures": {
+          "veins": {"type":"texture2d","colorSpace":"none","stage":"fragment","resource":"T_FX_BHVeins"},
+          "rays": {"type":"texture2d","colorSpace":"none","stage":"fragment","resource":"T_FX_BHRays"},
+          "swoosh": {"type":"texture2d","colorSpace":"none","stage":"fragment","resource":"T_FX_BHSwoosh"},
+          "filaments": {"type":"texture2d","colorSpace":"none","stage":"fragment","resource":"T_FX_FlowStreak"},
+          "silt": {"type":"texture2d","colorSpace":"none","stage":"fragment","resource":"T_FX_FlowWisp"}
+        },
+        "nodes": {
+          "center": {"op":"subtract","a":{"input":"uv"},"b":[0.5,0.5]},
+          "orbit": {"fn":"polarUV","inputs":{"uv":{"input":"uv"}}},
+          "radius": {"op":"multiply","a":{"node":"orbit","channels":"y"},"b":2},
+          "falloff": {"op":"smoothstep","a":0.53,"b":1,"c":{"node":"radius"}},
+          "fade": {"op":"oneMinus","a":{"node":"falloff"}},
+          "twist": {"op":"multiply","a":{"node":"radius"},"b":0.627},
+          "spin": {"op":"multiply","a":{"param":"phase"},"b":-0.48},
+          "winding": {"op":"add","a":{"node":"twist"},"b":{"node":"spin"}},
+          "vortex": {"fn":"rotateUV","inputs":{"uv":{"input":"uv"}},"parameters":{"turns":{"node":"winding"},"center":[0.5,0.5]}},
+          "vein": {"sample":"veins","uv":{"node":"vortex"}},
+          "sheared": {"op":"multiply","a":{"node":"winding"},"b":0.582},
+          "rayUV": {"fn":"rotateUV","inputs":{"uv":{"input":"uv"}},"parameters":{"turns":{"node":"sheared"},"center":[0.5,0.5]}},
+          "rays": {"sample":"rays","uv":{"node":"rayUV"}},
+          "bend": {"op":"multiply","a":{"node":"radius"},"b":-0.138},
+          "velocity": {"op":"add","a":{"node":"spin"},"b":{"node":"bend"}},
+          "tailUV": {"fn":"rotateUV","inputs":{"uv":{"input":"uv"}},"parameters":{"turns":{"node":"velocity"},"center":[0.5,0.5]}},
+          "tail": {"sample":"swoosh","uv":{"node":"tailUV"}},
+          "drift": {"op":"multiply","a":{"param":"phase"},"b":0.54},
+          "coordinate": {"op":"add","a":{"node":"orbit","channels":"x"},"b":{"node":"winding"}},
+          "depth": {"op":"multiply","a":{"node":"radius"},"b":1.364},
+          "altitude": {"op":"add","a":{"node":"depth"},"b":{"node":"drift"}},
+          "plane": {"op":"vec2","components":[{"node":"coordinate"},{"node":"altitude"}]},
+          "texture": {"sample":"filaments","uv":{"node":"plane"}},
+          "fogUV": {"op":"multiply","a":{"node":"plane"},"b":[2,0.454]},
+          "cloud": {"sample":"silt","uv":{"node":"fogUV"}},
+          "length": {"op":"multiply","a":{"node":"orbit","channels":"x"},"b":12.56637},
+          "offset": {"op":"multiply","a":{"node":"winding"},"b":9.25},
+          "wave": {"op":"add","a":{"node":"length"},"b":{"node":"offset"}},
+          "signal": {"op":"sin","a":{"node":"wave"}},
+          "azimuth": {"op":"smoothstep","a":-0.75,"b":1,"c":{"node":"signal"}},
+          "broad": {"op":"mix","a":0.36,"b":1,"c":{"node":"azimuth"}},
+          "side": {"op":"smoothstep","a":-0.27,"b":0.256,"c":{"node":"center","channels":"x"}},
+          "plasma": {"op":"mix","a":[0.465,0.001,0.076],"b":[0.043,0.012,0.552],"c":{"node":"side"}},
+          "pearl": {"op":"mix","a":[1.22,0.146,0.587],"b":[0.363,0.292,1.3],"c":{"node":"side"}},
+          "diffuse": {"op":"multiply","a":{"node":"cloud","channels":"r"},"b":0.348},
+          "threads": {"op":"multiply","a":{"node":"texture","channels":"r"},"b":0.234},
+          "field": {"op":"add","a":{"node":"threads"},"b":{"node":"diffuse"}},
+          "tectonic": {"op":"multiply","a":{"node":"vein","channels":"r"},"b":0.665},
+          "arcs": {"op":"multiply","a":{"node":"rays","channels":"r"},"b":1.916},
+          "diffuseMix": {"op":"add","a":{"node":"field"},"b":{"node":"tectonic"}},
+          "nebula": {"op":"multiply","a":{"node":"diffuseMix"},"b":{"node":"broad"}},
+          "attenuation": {"op":"smoothstep","a":0.15,"b":0.83,"c":{"node":"radius"}},
+          "veil": {"op":"oneMinus","a":{"node":"attenuation"}},
+          "atmospheric": {"op":"multiply","a":{"node":"veil"},"b":{"node":"nebula"}},
+          "shadow": {"op":"multiply","a":{"node":"plasma"},"b":{"node":"atmospheric"}},
+          "glow": {"op":"multiply","a":{"node":"arcs"},"b":{"node":"plasma"}},
+          "tailLight": {"op":"multiply","a":{"node":"tail","channels":"r"},"b":{"node":"pearl"}},
+          "tint": {"op":"add","a":{"node":"shadow"},"b":{"node":"glow"}},
+          "gas": {"op":"multiply","a":{"node":"tint"},"b":{"node":"fade"}},
+          "clip": {"op":"smoothstep","a":0.938,"b":0.987,"c":{"node":"radius"}},
+          "edge": {"op":"oneMinus","a":{"node":"clip"}},
+          "tailFade": {"op":"multiply","a":{"node":"edge"},"b":0.478},
+          "head": {"op":"multiply","a":{"node":"tailLight"},"b":{"node":"tailFade"}},
+          "light": {"op":"add","a":{"node":"head"},"b":{"node":"gas"}},
+          "fadeIn": {"op":"mix","a":0.44,"b":0.94,"c":{"param":"heat"}},
+          "brilliance": {"op":"mix","a":0.123,"b":1.078,"c":{"param":"power"}},
+          "opacity": {"op":"multiply","a":{"node":"brilliance"},"b":{"node":"fadeIn"}}
+        },
+        "surfaces": {"radiance":{"color":{"node":"light"},"opacity":{"node":"opacity"}}},
+        "layers": [{"id":"radiance","surface":"radiance"}]
+      },
+      "render": {
+        "blend": {
+          "color": {"operation":"add","srcFactor":"src-alpha","dstFactor":"one"},
+          "alpha": {"operation":"add","srcFactor":"one","dstFactor":"one-minus-src-alpha"}
+        },
+        "side": "double",
+        "depthWrite": false,
+        "depthTest": "less-equal",
+        "queue": 2995
+      }
+    },
+    "PeriapsisShadow": {
+      "source": {
+        "format": "threert.material-composition/1",
+        "model": "unlit",
+        "parameters": {
+          "power": {"type":"float","unit":"ratio","min":0,"max":1,"default":0.75},
+          "phase": {"type":"float","unit":"ratio","min":0,"max":1,"default":0},
+          "heat": {"type":"float","unit":"ratio","min":0,"max":1,"default":0.6}
+        },
+        "textures": {
+          "swoosh": {"type":"texture2d","colorSpace":"none","stage":"fragment","resource":"T_FX_BHSwoosh"},
+          "streak": {"type":"texture2d","colorSpace":"none","stage":"fragment","resource":"T_FX_FlowStreak"},
+          "vein": {"type":"texture2d","colorSpace":"none","stage":"fragment","resource":"T_FX_BHVeins"}
+        },
+        "nodes": {
+          "orbit": {"fn":"polarUV","inputs":{"uv":{"input":"uv"}}},
+          "radius": {"op":"multiply","a":{"node":"orbit","channels":"y"},"b":2},
+          "decay": {"op":"smoothstep","a":0.12,"b":0.93,"c":{"node":"radius"}},
+          "coverage": {"op":"oneMinus","a":{"node":"decay"}},
+          "phaseOffset": {"op":"multiply","a":{"param":"phase"},"b":0.424},
+          "twist": {"fn":"rotateUV","inputs":{"uv":{"input":"uv"}},"parameters":{"turns":{"node":"phaseOffset"},"center":[0.5,0.5]}},
+          "spiral": {"sample":"swoosh","uv":{"node":"twist"}},
+          "projected": {"sample":"vein","uv":{"node":"twist"}},
+          "radial": {"op":"multiply","a":{"node":"radius"},"b":1.11},
+          "d": {"op":"add","a":{"node":"radial"},"b":{"node":"phaseOffset"}},
+          "u": {"op":"add","a":{"node":"orbit","channels":"x"},"b":{"node":"phaseOffset"}},
+          "uvLines": {"op":"vec2","components":[{"node":"u"},{"node":"d"}]},
+          "strip": {"sample":"streak","uv":{"node":"uvLines"}},
+          "channel": {"op":"multiply","a":{"node":"strip","channels":"r"},"b":0.046},
+          "variation": {"op":"multiply","a":{"node":"projected","channels":"r"},"b":0.116},
+          "ripple": {"op":"add","a":{"node":"channel"},"b":{"node":"variation"}},
+          "spot": {"op":"multiply","a":{"node":"coverage"},"b":0.104},
+          "lighting": {"op":"add","a":{"node":"spot"},"b":{"node":"ripple"}},
+          "cloud": {"op":"multiply","a":{"node":"coverage"},"b":{"node":"lighting"}},
+          "rimLimit": {"op":"smoothstep","a":0.94,"b":0.99,"c":{"node":"radius"}},
+          "rimCoverage": {"op":"oneMinus","a":{"node":"rimLimit"}},
+          "arcStrength": {"op":"multiply","a":{"node":"rimCoverage"},"b":0.26},
+          "striae": {"op":"multiply","a":{"node":"spiral","channels":"r"},"b":{"node":"arcStrength"}},
+          "glow": {"op":"multiply","a":{"node":"cloud"},"b":[0.75,0.028,1.27]},
+          "rim": {"op":"multiply","a":{"node":"striae"},"b":[0.64,0.042,1.26]},
+          "emission": {"op":"add","a":{"node":"glow"},"b":{"node":"rim"}},
+          "brightness": {"op":"mix","a":0.16,"b":0.86,"c":{"param":"power"}},
+          "pulse": {"op":"mix","a":0.49,"b":1.33,"c":{"param":"heat"}},
+          "opacity": {"op":"multiply","a":{"node":"brightness"},"b":{"node":"pulse"}}
+        },
+        "surfaces": {"radiance":{"color":{"node":"emission"},"opacity":{"node":"opacity"}}},
+        "layers": [{"id":"radiance","surface":"radiance"}]
+      },
+      "render": {
+        "blend": {
+          "color": {"operation":"add","srcFactor":"src-alpha","dstFactor":"one"},
+          "alpha": {"operation":"add","srcFactor":"one","dstFactor":"one-minus-src-alpha"}
+        },
+        "side": "double",
+        "depthWrite": false,
+        "depthTest": "less-equal",
+        "queue": 2960
+      }
+    },
+    "PeriapsisGlass": {
+      "source": {
+        "format": "threert.material-composition/1",
+        "model": "unlit",
+        "parameters": {
+          "power": {"type":"float","unit":"ratio","min":0,"max":1,"default":0.75},
+          "phase": {"type":"float","unit":"ratio","min":0,"max":1,"default":0}
+        },
+        "textures": {"prism":{"type":"texture2d","colorSpace":"none","stage":"fragment","resource":"T_FX_StarbladeShard"}},
+        "nodes": {
+          "atlas": {"sample":"prism","uv":{"input":"uv"}},
+          "silhouette": {"op":"smoothstep","a":0.04,"b":0.18,"c":{"node":"atlas","channels":"r"}},
+          "facets": {"op":"smoothstep","a":0.27,"b":0.71,"c":{"node":"atlas","channels":"r"}},
+          "warm": {"op":"smoothstep","a":0.125,"b":0.73,"c":{"param":"phase"}},
+          "tint": {"op":"mix","a":[0.149,0.013,0.54],"b":[1.27,0.025,0.38],"c":{"node":"warm"}},
+          "highlight": {"op":"mix","a":[0.636,0.337,2.1],"b":[2.3,0.936,0.745],"c":{"node":"warm"}},
+          "polished": {"op":"mix","a":{"node":"tint"},"b":{"node":"highlight"},"c":{"node":"facets"}},
+          "brightness": {"op":"mix","a":0.28,"b":1.37,"c":{"param":"power"}},
+          "color": {"op":"multiply","a":{"node":"polished"},"b":{"node":"brightness"}}
+        },
+        "surfaces": {"radiance":{"color":{"node":"color"},"opacity":{"node":"silhouette"}}},
+        "layers": [{"id":"radiance","surface":"radiance"}]
+      },
+      "render": {
+        "blend": {
+          "color": {"operation":"add","srcFactor":"src-alpha","dstFactor":"one-minus-src-alpha"},
+          "alpha": {"operation":"add","srcFactor":"one","dstFactor":"one-minus-src-alpha"}
+        },
+        "side": "double",
+        "depthWrite": false,
+        "depthTest": "less-equal",
+        "queue": 3010
+      }
+    },
+    "PeriapsisThread": {
+      "source": {
+        "format": "threert.material-composition/1",
+        "model": "unlit",
+        "parameters": {
+          "power": {"type":"float","unit":"ratio","min":0,"max":1,"default":0.75},
+          "phase": {"type":"float","unit":"ratio","min":0,"max":1,"default":0}
+        },
+        "textures": {"silk":{"type":"texture2d","colorSpace":"none","stage":"fragment","resource":"T_FX_Trail"}},
+        "nodes": {
+          "gas": {"sample":"silk","uv":{"input":"uv"}},
+          "mid": {"op":"subtract","a":{"input":"uv","channels":"y"},"b":0.5},
+          "dist": {"op":"abs","a":{"node":"mid"}},
+          "falloff": {"op":"smoothstep","a":0.03,"b":0.151,"c":{"node":"dist"}},
+          "edge": {"op":"oneMinus","a":{"node":"falloff"}},
+          "wire": {"op":"multiply","a":{"node":"edge"},"b":0.455},
+          "intensity": {"op":"add","a":{"node":"wire"},"b":{"node":"gas","channels":"r"}},
+          "alpha": {"op":"saturate","a":{"node":"intensity"}},
+          "shift": {"op":"smoothstep","a":0.14,"b":0.737,"c":{"param":"phase"}},
+          "color": {"op":"mix","a":[0.184,0.052,0.807],"b":[1.16,0.058,0.36],"c":{"node":"shift"}},
+          "lift": {"op":"mix","a":0.12,"b":1.17,"c":{"param":"power"}},
+          "tint": {"op":"multiply","a":{"node":"color"},"b":{"node":"lift"}}
+        },
+        "surfaces": {"radiance":{"color":{"node":"tint"},"opacity":{"node":"alpha"}}},
+        "layers": [{"id":"radiance","surface":"radiance"}]
+      },
+      "render": {
+        "blend": {
+          "color": {"operation":"add","srcFactor":"src-alpha","dstFactor":"one"},
+          "alpha": {"operation":"add","srcFactor":"one","dstFactor":"one-minus-src-alpha"}
+        },
+        "side": "double",
+        "depthWrite": false,
+        "depthTest": "less-equal",
+        "queue": 3003
+      }
+    },
+    "PeriapsisGrain": {
+      "source": {
+        "format": "threert.material-composition/1",
+        "model": "unlit",
+        "parameters": {
+          "power": {"type":"float","unit":"ratio","min":0,"max":1,"default":0.75},
+          "phase": {"type":"float","unit":"ratio","min":0,"max":1,"default":0}
+        },
+        "textures": {
+          "grain": {"type":"texture2d","colorSpace":"none","stage":"fragment","resource":"T_FX_SkyStar"},
+          "glow": {"type":"texture2d","colorSpace":"none","stage":"fragment","resource":"T_FX_GlowSoft"}
+        },
+        "nodes": {
+          "lamp": {"sample":"grain","uv":{"input":"uv"}},
+          "haze": {"sample":"glow","uv":{"input":"uv"}},
+          "flare": {"op":"multiply","a":{"node":"haze","channels":"r"},"b":0.21},
+          "light": {"op":"add","a":{"node":"lamp","channels":"r"},"b":{"node":"flare"}},
+          "glow": {"op":"saturate","a":{"node":"light"}},
+          "side": {"op":"smoothstep","a":0.17,"b":0.723,"c":{"param":"phase"}},
+          "hue": {"op":"mix","a":[0.553,0.304,1.83],"b":[1.935,0.287,0.88],"c":{"node":"side"}},
+          "power": {"op":"mix","a":0.31,"b":1.32,"c":{"param":"power"}},
+          "tint": {"op":"multiply","a":{"node":"hue"},"b":{"node":"power"}}
+        },
+        "surfaces": {"radiance":{"color":{"node":"tint"},"opacity":{"node":"glow"}}},
+        "layers": [{"id":"radiance","surface":"radiance"}]
+      },
+      "render": {
+        "blend": {
+          "color": {"operation":"add","srcFactor":"src-alpha","dstFactor":"one"},
+          "alpha": {"operation":"add","srcFactor":"one","dstFactor":"one-minus-src-alpha"}
+        },
+        "side": "double",
+        "depthWrite": false,
+        "depthTest": "less-equal",
+        "queue": 3005
+      }
+    },
+    "PeriapsisDiamond": {
+      "source": {
+        "format": "threert.material-composition/1",
+        "model": "unlit",
+        "parameters": {
+          "power": {"type":"float","unit":"ratio","min":0,"max":1,"default":0.75},
+          "phase": {"type":"float","unit":"ratio","min":0,"max":1,"default":0}
+        },
+        "textures": {
+          "ray": {"type":"texture2d","colorSpace":"none","stage":"fragment","resource":"T_FX_BHStreak"},
+          "flash": {"type":"texture2d","colorSpace":"none","stage":"fragment","resource":"T_FX_SkyStar"},
+          "rays": {"type":"texture2d","colorSpace":"none","stage":"fragment","resource":"T_FX_BHRays"}
+        },
+        "nodes": {
+          "beam": {"sample":"ray","uv":{"input":"uv"}},
+          "cross": {"sample":"flash","uv":{"input":"uv"}},
+          "dust": {"sample":"rays","uv":{"input":"uv"}},
+          "taper": {"op":"multiply","a":{"node":"dust","channels":"r"},"b":0.343},
+          "bloom": {"op":"multiply","a":{"node":"cross","channels":"r"},"b":0.748},
+          "shine": {"op":"add","a":{"node":"beam","channels":"r"},"b":{"node":"bloom"}},
+          "light": {"op":"add","a":{"node":"shine"},"b":{"node":"taper"}},
+          "core": {"op":"saturate","a":{"node":"light"}},
+          "lumens": {"op":"multiply","a":{"node":"core"},"b":{"node":"core"}},
+          "warm": {"op":"smoothstep","a":0.184,"b":0.853,"c":{"param":"phase"}},
+          "energy": {"op":"mix","a":[1.435,0.024,0.465],"b":[0.19,0.108,1.17],"c":{"node":"warm"}},
+          "center": {"op":"mix","a":{"node":"energy"},"b":[2.1,1.066,1.732],"c":{"node":"lumens"}},
+          "power": {"op":"mix","a":0.23,"b":1.24,"c":{"param":"power"}},
+          "tint": {"op":"multiply","a":{"node":"center"},"b":{"node":"power"}}
+        },
+        "surfaces": {"radiance":{"color":{"node":"tint"},"opacity":{"node":"core"}}},
+        "layers": [{"id":"radiance","surface":"radiance"}]
+      },
+      "render": {
+        "blend": {
+          "color": {"operation":"add","srcFactor":"src-alpha","dstFactor":"one"},
+          "alpha": {"operation":"add","srcFactor":"one","dstFactor":"one-minus-src-alpha"}
+        },
+        "side": "double",
+        "depthWrite": false,
+        "depthTest": "less-equal",
+        "queue": 3040
+      }
+    }
+  },
+  "effects": [
+    {
+      "id": "UmbralPeriapsis",
+      "finish": "idle",
+      "params": {"power":{"type":"float","unit":"ratio","range":[0,1],"default":0.75,"global":"power","read":"live"}},
+      "layers": {
+        "eventHorizon": {
+          "type": "emitter",
+          "inputs": {"position":[0,0.775,0]},
+          "settings": {
+            "importance": "primary",
+            "lifetime": 1.542,
+            "space": "local",
+            "startSize": 1,
+            "startColor": [1,1,1,1],
+            "motion": {
+              "position": [0,0,0],
+              "rotation": [0,0,0,1],
+              "shape": {"kind":"point"},
+              "speed": [0,0],
+              "startRotation": [[0,0],[0,0],[0.405,0.405]],
+              "angularVelocity": [[0,0],[0,0],[0,0]],
+              "gravity": [0,0,0]
+            },
+            "output": {
+              "shape": {"kind":"sprite"},
+              "material": "PeriapsisHorizon",
+              "bindings": {
+                "power": {"param":"power"},
+                "phase": {
+                  "curve": [
+                    [0,0],
+                    [0.11738,0.081],
+                    [0.191958,0.171],
+                    [0.252918,0.274],
+                    [0.447471,0.425],
+                    [0.674449,0.569],
+                    [0.815824,0.67],
+                    [0.885863,0.794],
+                    [0.972114,0.934],
+                    [1,1]
+                  ]
+                },
+                "heat": {
+                  "curve": [
+                    [0,0.13],
+                    [0.081064,0.68],
+                    [0.188067,0.387],
+                    [0.214008,0.18],
+                    [0.250973,1],
+                    [0.327497,0.74],
+                    [0.405966,0.503],
+                    [0.550584,0.74],
+                    [0.677691,0.968],
+                    [0.771725,0.748],
+                    [0.828794,0.574],
+                    [0.901427,0.995],
+                    [0.970817,1],
+                    [1,0.32]
+                  ]
+                }
+              },
+              "size": {
+                "x": [
+                  [0,0.0204],
+                  [0.055772,0.23205],
+                  [0.119326,0.86955],
+                  [0.185473,0.97155],
+                  [0.21725,0.7701],
+                  [0.252918,1.85385],
+                  [0.302853,2.4174],
+                  [0.365759,2.21085],
+                  [0.54345,2.3766],
+                  [0.674449,2.5704],
+                  [0.791829,2.5143],
+                  [0.867704,2.6775],
+                  [0.929961,2.14965],
+                  [0.96952,0.8313],
+                  [0.992866,0.0612],
+                  [1,0.0051]
+                ],
+                "y": [
+                  [0,0.0204],
+                  [0.055772,0.23205],
+                  [0.119326,0.86955],
+                  [0.185473,0.97155],
+                  [0.21725,0.7701],
+                  [0.252918,1.85385],
+                  [0.302853,2.4174],
+                  [0.365759,2.21085],
+                  [0.54345,2.3766],
+                  [0.674449,2.5704],
+                  [0.791829,2.5143],
+                  [0.867704,2.6775],
+                  [0.929961,2.14965],
+                  [0.96952,0.8313],
+                  [0.992866,0.0612],
+                  [1,0.0051]
+                ],
+                "z": [[0,1],[1,1]]
+              },
+              "opacity": [[0,0],[0.044099,1],[0.984436,1],[1,0]]
+            },
+            "outputs": {
+              "lensedRing": {
+                "shape": {"kind":"sprite"},
+                "material": "PeriapsisEinsteinArc",
+                "bindings": {
+                  "power": {"param":"power"},
+                  "phase": {
+                    "curve": [
+                      [0,0],
+                      [0.11738,0.081],
+                      [0.191958,0.171],
+                      [0.252918,0.274],
+                      [0.447471,0.425],
+                      [0.674449,0.569],
+                      [0.815824,0.67],
+                      [0.885863,0.794],
+                      [0.972114,0.934],
+                      [1,1]
+                    ]
+                  },
+                  "heat": {
+                    "curve": [
+                      [0,0.13],
+                      [0.081064,0.68],
+                      [0.188067,0.387],
+                      [0.214008,0.18],
+                      [0.250973,1],
+                      [0.327497,0.74],
+                      [0.405966,0.503],
+                      [0.550584,0.74],
+                      [0.677691,0.968],
+                      [0.771725,0.748],
+                      [0.828794,0.574],
+                      [0.901427,0.995],
+                      [0.970817,1],
+                      [1,0.32]
+                    ]
+                  },
+                  "shear": {
+                    "curve": [
+                      [0,1],
+                      [0.138132,0.38],
+                      [0.219196,0.597],
+                      [0.267834,0.895],
+                      [0.492866,0.531],
+                      [0.748379,0.28],
+                      [0.916342,0.935],
+                      [1,1]
+                    ]
+                  }
+                },
+                "size": {
+                  "x": [
+                    [0,0.03584],
+                    [0.055772,0.40768],
+                    [0.119326,1.52768],
+                    [0.185473,1.70688],
+                    [0.21725,1.35296],
+                    [0.252918,3.25696],
+                    [0.302853,4.24704],
+                    [0.365759,3.88416],
+                    [0.54345,4.17536],
+                    [0.674449,4.51584],
+                    [0.791829,4.41728],
+                    [0.867704,4.704],
+                    [0.929961,3.77664],
+                    [0.96952,1.46048],
+                    [0.992866,0.10752],
+                    [1,0.00896]
+                  ],
+                  "y": [
+                    [0,0.0156],
+                    [0.055772,0.17745],
+                    [0.119326,0.66495],
+                    [0.185473,0.74295],
+                    [0.21725,0.5889],
+                    [0.252918,1.41765],
+                    [0.302853,1.8486],
+                    [0.365759,1.69065],
+                    [0.54345,1.8174],
+                    [0.674449,1.9656],
+                    [0.791829,1.9227],
+                    [0.867704,2.0475],
+                    [0.929961,1.64385],
+                    [0.96952,0.6357],
+                    [0.992866,0.0468],
+                    [1,0.0039]
+                  ],
+                  "z": [[0,1],[1,1]]
+                },
+                "opacity": [[0,0],[0.080415,0.975],[0.175097,0.642],[0.233463,0.839],[0.254215,1],[0.953307,1],[1,0]]
+              }
+            }
+          }
+        },
+        "plasmaWake": {
+          "type": "emitter",
+          "inputs": {"position":[0,0.775,0]},
+          "settings": {
+            "importance": "primary",
+            "lifetime": 1.542,
+            "space": "local",
+            "startSize": 4.47,
+            "startColor": [1,1,1,1],
+            "motion": {
+              "position": [0,0,0],
+              "rotation": [0,0,0,1],
+              "shape": {"kind":"point"},
+              "speed": [0,0],
+              "startRotation": [[0,0],[0,0],[0.405,0.405]],
+              "angularVelocity": [[0,0],[0,0],[0,0]],
+              "gravity": [0,0,0]
+            },
+            "output": {
+              "shape": {"kind":"sprite"},
+              "material": "PeriapsisTidalArms",
+              "bindings": {
+                "power": {"param":"power"},
+                "phase": {
+                  "curve": [
+                    [0,0],
+                    [0.11738,0.081],
+                    [0.191958,0.171],
+                    [0.252918,0.274],
+                    [0.447471,0.425],
+                    [0.674449,0.569],
+                    [0.815824,0.67],
+                    [0.885863,0.794],
+                    [0.972114,0.934],
+                    [1,1]
+                  ]
+                },
+                "heat": {
+                  "curve": [
+                    [0,0.13],
+                    [0.081064,0.68],
+                    [0.188067,0.387],
+                    [0.214008,0.18],
+                    [0.250973,1],
+                    [0.327497,0.74],
+                    [0.405966,0.503],
+                    [0.550584,0.74],
+                    [0.677691,0.968],
+                    [0.771725,0.748],
+                    [0.828794,0.574],
+                    [0.901427,0.995],
+                    [0.970817,1],
+                    [1,0.32]
+                  ]
+                }
+              },
+              "size": [
+                [0,0.683],
+                [0.112192,0.805],
+                [0.214656,0.45],
+                [0.283398,1.014],
+                [0.440986,0.936],
+                [0.660182,1.015],
+                [0.815175,0.947],
+                [0.907263,1.04],
+                [0.963035,0.655],
+                [1,0.04]
+              ],
+              "opacity": [
+                [0,0],
+                [0.084306,0.38],
+                [0.146563,0.494],
+                [0.211414,0.31],
+                [0.27821,0.915],
+                [0.339818,0.807],
+                [0.531777,0.825],
+                [0.680934,0.974],
+                [0.797017,0.762],
+                [0.917639,1],
+                [1,0]
+              ]
+            }
+          }
+        },
+        "plasmaReflection": {
+          "type": "emitter",
+          "inputs": {"position":[0,0.012,0.095]},
+          "settings": {
+            "importance": "primary",
+            "lifetime": 1.88,
+            "space": "local",
+            "startSize": 1.61,
+            "startColor": [1,1,1,1],
+            "motion": {
+              "position": [0,0,0],
+              "rotation": [0,0,0,1],
+              "shape": {"kind":"point"},
+              "speed": [0,0],
+              "startRotation": [[0,0],[0,0],[0,0]],
+              "angularVelocity": [[0,0],[0,0],[0,0]],
+              "gravity": [0,0,0]
+            },
+            "output": {
+              "shape": {"kind":"mesh","mesh":"SM_FX_SwordDisc"},
+              "material": "PeriapsisShadow",
+              "bindings": {
+                "power": {"param":"power"},
+                "phase": {"particle":"phase"},
+                "heat": {
+                  "curve": [
+                    [0,0.14],
+                    [0.069149,0.352],
+                    [0.164362,0.24],
+                    [0.221809,0.97],
+                    [0.393085,0.588],
+                    [0.555851,0.959],
+                    [0.643617,0.607],
+                    [0.789362,1],
+                    [0.925532,0.18],
+                    [1,0]
+                  ]
+                }
+              },
+              "opacity": [
+                [0,0],
+                [0.077128,0.435],
+                [0.179787,0.339],
+                [0.242553,0.917],
+                [0.405851,0.653],
+                [0.550532,0.875],
+                [0.740426,0.974],
+                [0.806915,1],
+                [0.882447,0.488],
+                [1,0]
+              ],
+              "size": [
+                [0,0.5],
+                [0.104255,0.68],
+                [0.18617,0.554],
+                [0.281915,0.9],
+                [0.595213,0.981],
+                [0.771277,0.716],
+                [0.818085,0.64],
+                [0.92234,1.122],
+                [1,1.18]
+              ]
+            }
+          }
+        },
+        "collapse": {
+          "type": "emitter",
+          "inputs": {"position":[0,0.775,0]},
+          "settings": {
+            "importance": "primary",
+            "lifetime": 0.616,
+            "space": "local",
+            "startSize": 1,
+            "startColor": [1,1,1,1],
+            "motion": {
+              "position": [0,0,0],
+              "rotation": [0,0,0,1],
+              "shape": {"kind":"point"},
+              "speed": [0,0],
+              "startRotation": [[0,0],[0,0],[0.405,0.405]],
+              "angularVelocity": [[0,0],[0,0],[0,0]],
+              "gravity": [0,0,0]
+            },
+            "output": {
+              "shape": {"kind":"sprite"},
+              "material": "PeriapsisDiamond",
+              "bindings": {"power":{"param":"power"},"phase":{"particle":"phase"}},
+              "opacity": [[0,0],[0.062,0.094],[0.126,1],[0.168,0.988],[0.204,0.8],[0.307,0.51],[0.6,0.218],[0.81,0.128],[1,0]],
+              "size": {
+                "x": [[0,0.31],[0.074,0.55],[0.136,4.16],[0.225,3.58],[0.415,2.04],[0.797,0.726],[1,0.08]],
+                "y": [[0,0.23],[0.081,0.349],[0.135,1.19],[0.18,1.49],[0.277,0.865],[0.5,0.36],[1,0.1]],
+                "z": [[0,1],[1,1]]
+              }
+            }
+          }
+        },
+        "firstSpark": {
+          "type": "emitter",
+          "inputs": {"position":[0,0.775,0]},
+          "settings": {
+            "importance": "primary",
+            "lifetime": 0.351,
+            "space": "local",
+            "startSize": 1,
+            "startColor": [1,1,1,1],
+            "motion": {
+              "position": [0,0,0],
+              "rotation": [0,0,0,1],
+              "shape": {"kind":"point"},
+              "speed": [0,0],
+              "startRotation": [[0,0],[0,0],[0.405,0.405]],
+              "angularVelocity": [[0,0],[0,0],[0,0]],
+              "gravity": [0,0,0]
+            },
+            "output": {
+              "shape": {"kind":"sprite"},
+              "material": "PeriapsisDiamond",
+              "bindings": {"power":{"param":"power"},"phase":{"particle":"phase"}},
+              "size": {
+                "x": [[0,0.145],[0.227,1.532],[0.413,2.042],[0.853,0.478],[1,0.035]],
+                "y": [[0,0.113],[0.18,1],[0.455,0.54],[0.764,0.188],[1,0.037]],
+                "z": [[0,1],[1,1]]
+              },
+              "opacity": [[0,0],[0.137,0.919],[0.26,0.664],[0.61,0.131],[1,0]]
+            }
+          }
+        },
+        "capturedGlass": {
+          "type": "emitter",
+          "inputs": {"position":[0,0.775,0]},
+          "settings": {
+            "importance": "primary",
+            "lifetime": [0.571,0.718],
+            "space": "local",
+            "startSize": [0.085,0.234],
+            "startColor": [1,1,1,1],
+            "motion": {
+              "position": [0,0,0],
+              "rotation": [0,0,0,1],
+              "shape": {
+                "kind": "circle",
+                "offset": [0,0,0],
+                "angles": [0,0,0],
+                "scale": [1,0.961,1],
+                "radius": 2.107,
+                "thickness": 0.196,
+                "arc": 6.2831853
+              },
+              "speed": [0,0],
+              "startRotation": [[0,0],[0,0],[-3.14,3.14]],
+              "angularVelocity": [[0,0],[0,0],[-6.28,6.28]],
+              "gravity": [0,0,0],
+              "velocity": {"linear":[0,0,0],"center":[0,0,0],"orbital":[0.12,-0.06,3.21],"radial":-2.574,"multiplier":1}
+            },
+            "output": {
+              "shape": {"kind":"sprite"},
+              "material": "PeriapsisGlass",
+              "bindings": {"power":{"param":"power"},"phase":{"particle":"phase"}},
+              "atlas": {"columns":2,"rows":2,"frame":"random"},
+              "size": [[0,0.044],[0.165,0.8],[0.389,1.06],[0.64,0.852],[0.81,0.512],[1,0.037]],
+              "opacity": [[0,0],[0.09,0.72],[0.175,1],[0.443,0.961],[0.746,1],[0.956,0.33],[1,0]]
+            },
+            "outputs": {
+              "starlight": {
+                "shape": {"kind":"sprite"},
+                "material": "PeriapsisGrain",
+                "bindings": {"power":{"param":"power"},"phase":{"particle":"phase"}},
+                "size": [[0,0.01],[0.244,0.736],[0.46,0.594],[0.627,1.352],[0.712,0.851],[0.842,1.01],[1,0.024]],
+                "opacity": [[0,0],[0.131,0.264],[0.45,0.145],[0.62,0.479],[0.715,0.439],[0.817,0.609],[1,0]]
+              },
+              "tails": {
+                "shape": {
+                  "kind": "trail",
+                  "lifetime": 0.207,
+                  "minVertexDistance": 0.026,
+                  "space": "local",
+                  "dieWithParticles": true,
+                  "sizeAffectsWidth": true,
+                  "inheritParticleColor": true,
+                  "width": [[0,0.011],[0.158,0.158],[0.496,0.099],[0.9,0.028],[1,0]]
+                },
+                "material": "PeriapsisThread",
+                "bindings": {"power":{"param":"power"},"phase":{"particle":"phase"}},
+                "opacity": [[0,0],[0.13,0.34],[0.44,0.497],[0.628,0.734],[0.821,0.439],[1,0]]
+              }
+            }
+          }
+        },
+        "infall": {
+          "type": "emitter",
+          "inputs": {"position":[0,0.775,0]},
+          "settings": {
+            "importance": "detail",
+            "lifetime": [0.447,0.721],
+            "space": "local",
+            "startSize": [0.042,0.137],
+            "startColor": [1,1,1,1],
+            "motion": {
+              "position": [0,0,0],
+              "rotation": [0.6249,0,0,0.7807],
+              "shape": {"kind":"sphere","offset":[0,0,0],"angles":[0,0,0],"scale":[0.996,0.188,1],"radius":2.197,"thickness":0.125},
+              "speed": [0,0],
+              "startRotation": [[0,0],[0,0],[0,0]],
+              "angularVelocity": [[0,0],[0,0],[0,0]],
+              "gravity": [0,0,0],
+              "sweep": {"kind":"converge","wobble":0.038,"turns":0.751,"power":1.055}
+            },
+            "output": {
+              "shape": {"kind":"sprite"},
+              "material": "PeriapsisGrain",
+              "bindings": {"power":{"param":"power"},"phase":{"particle":"phase"}},
+              "size": [[0,0.33],[0.09,0.748],[0.325,1.094],[0.48,0.721],[0.673,1.034],[0.898,0.543],[1,0.044]],
+              "opacity": [[0,0],[0.077,0.708],[0.191,0.94],[0.365,0.48],[0.53,0.991],[0.827,0.841],[1,0]]
+            }
+          }
+        }
+      },
+      "timeline": {
+        "eventHorizon": {"kind":"burst","layer":"eventHorizon","start":0,"count":1},
+        "plasmaWake": {"kind":"burst","layer":"plasmaWake","start":0,"count":1},
+        "plasmaReflection": {"kind":"burst","layer":"plasmaReflection","start":0,"count":1},
+        "collapse": {"kind":"burst","layer":"collapse","start":1.451,"count":1},
+        "firstSpark": {"kind":"burst","layer":"firstSpark","start":0,"count":1},
+        "capturedGlass": {"kind":"burst","layer":"capturedGlass","start":0.034,"count":3,"every":0.089,"duration":0.897},
+        "infall": {"kind":"burst","layer":"infall","start":0.087,"count":7,"every":0.071,"duration":0.886}
+      }
+    }
+  ]
+}

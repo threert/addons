@@ -1,0 +1,105 @@
+{
+  "materials": {
+    "Prism": {
+      "source": {
+        "format": "threert.material-bsdf/1",
+        "parameters": {
+          "amount": {"type": "float", "unit": "ratio", "min": 0, "max": 1, "default": 0.9},
+          "depth": {"type": "float", "unit": "localUnits", "min": 0, "max": 4, "default": 0.8},
+          "distance": {"type": "float", "unit": "worldUnits", "min": 0, "max": 5, "default": 1.5},
+          "eta": {"type": "float", "unit": "ratio", "min": 1, "max": 2.5, "default": 1.55},
+          "spread": {"type": "float", "unit": "ratio", "min": 0, "max": 1, "default": 0.8},
+          "blur": {"type": "float", "unit": "ratio", "min": 0, "max": 1, "default": 0},
+          "metallic": {"type": "float", "unit": "ratio", "min": 0, "max": 1, "default": 0},
+          "film": {"type": "float", "unit": "ratio", "min": 0, "max": 1, "default": 0.82},
+          "ink": {"type": "float", "unit": "ratio", "min": 0, "max": 1, "default": 1},
+          "angle": {"type": "float", "unit": "radians", "min": -6.29, "max": 6.29, "default": 0.42},
+          "absorb": {"type": "color", "default": [0.25, 0.72, 0.95]}
+        },
+        "textures": {"etch": {"type": "texture2d", "stage": "fragment", "colorSpace": "none", "resource": "Etch"}},
+        "base": {
+          "color": [1, 0.98, 0.93],
+          "roughness": {"param": "blur"},
+          "metalness": {"param": "metallic"},
+          "normal": [0.42, -0.13, 1],
+          "ior": {"param": "eta"},
+          "transmission": {"param": "amount"},
+          "thickness": {"param": "depth"},
+          "attenuationColor": {"param": "absorb"},
+          "attenuationDistance": {"param": "distance"},
+          "dispersion": {"param": "spread"}
+        },
+        "layers": [
+          {
+            "kind": "mix",
+            "id": "bronze",
+            "mask": {"texture": "etch", "channel": "r"},
+            "coverage": {"param": "ink"},
+            "surface": {
+              "color": [0.94, 0.55, 0.24],
+              "roughness": 0.42,
+              "metalness": 1,
+              "anisotropy": 0.77,
+              "rotation": {"param": "angle"},
+              "normal": [-0.14, 0.06, 1]
+            }
+          },
+          {
+            "kind": "coat",
+            "id": "glaze",
+            "mask": {"texture": "etch", "channel": "g"},
+            "coverage": {"param": "film"},
+            "ior": 1.44,
+            "roughness": 0.33,
+            "thicknessMm": 0.63,
+            "absorptionPerMm": [0.32, 0.05, 0.12],
+            "normal": [0.19, 0.06, 1]
+          }
+        ]
+      }
+    }
+  },
+  "effects": [
+    {
+      "id": "Crystal",
+      "finish": "idle",
+      "params": {
+        "amount": {"type": "float", "unit": "ratio", "range": [0, 1], "default": 0.9, "read": "live"},
+        "depth": {"type": "float", "unit": "localUnits", "range": [0, 4], "default": 0.8, "read": "live"},
+        "film": {"type": "float", "unit": "ratio", "range": [0, 1], "default": 0.82, "read": "live"},
+        "angle": {"type": "float", "unit": "radians", "range": [-6.29, 6.29], "default": 0.42, "read": "live"}
+      },
+      "layers": {
+        "sheet": {
+          "type": "emitter",
+          "settings": {
+            "lifetime": 4,
+            "space": "local",
+            "startSize": 1.6,
+            "startColor": [1, 1, 1, 1],
+            "motion": {
+              "position": [0, 0, 0],
+              "rotation": [0, 0, 0, 1],
+              "speed": [0, 0],
+              "shape": {"kind": "point"},
+              "gravity": [0, 0, 0],
+              "startRotation": [[0, 0], [0, 0], [0, 0]],
+              "angularVelocity": [[0, 0], [0, 0], [0, 0]]
+            },
+            "output": {
+              "shape": {"kind": "sprite"},
+              "material": "Prism",
+              "bindings": {
+                "amount": {"param": "amount"},
+                "depth": {"param": "depth"},
+                "film": {"param": "film"},
+                "angle": {"param": "angle"}
+              }
+            }
+          }
+        }
+      },
+      "timeline": {"spawn": {"kind": "burst", "layer": "sheet", "count": 1}}
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+import type {Node,NodeMaterial} from 'three/webgpu'
+import type {MaterialProgramSpec} from './material-contract.generated.ts'
+
+/**
+ * Host-owned TSL expressions. Coordinates are world space, view points toward
+ * the camera, time is local elapsed seconds and tint is a linear RGBA multiplier.
+ * Only dynamically supplied ports occur in inputs. Omitted ports inherit defaults.
+ */
+export interface MaterialContext {
+  readonly inputs: Readonly<Record<string, Node>>
+  /** Raw mesh values for this stage, keyed by requirements.streams[].attribute.
+   * A mesh color is independent of tint. The full raw uv precedes tile mapping. */
+  readonly streams?: Readonly<Record<string, Node>>
+  /** Instanced mesh vertex stage only. Transform a local point into world space,
+   * including current particle size, animated growth and any parent shear. */
+  readonly meshPoint?: (local: Node<'vec3'>) => Node<'vec3'>
+  /** Same linear transform without translation. The result is not normalized. */
+  readonly meshDirection?: (local: Node<'vec3'>) => Node<'vec3'>
+  /** One private dictionary per instanced draw. Assign a scalar or vector
+   * varying(node) during vertex(), then read it during create(). */
+  readonly varyings?: Record<string, Node>
+  readonly time: Node<'float'>
+  readonly uv: Node<'vec2'>
+  readonly tint: Node<'vec4'>
+  readonly position: Node<'vec3'>
+  readonly normal: Node<'vec3'>
+  readonly view: Node<'vec3'>
+  /** Positive distance along the camera axis, -viewZ, in metres. */
+  readonly depth: Node<'float'>
+  /** Normalized screen coordinates with the origin at the top left. */
+  readonly screenUV?: Node<'vec2'>
+  /** Scene distances use the same positive metres as depth. */
+  readonly sceneDepth?: Node<'float'>
+  readonly sampleSceneDepth?: (uv: Node<'vec2'>) => Node<'float'>
+  /** Linear-sRGB scene color. A filtered backdrop may honor a fractional mip level. */
+  readonly sceneColor?: (uv: Node<'vec2'>, lod?: Node<'float'>) => Node<'vec4'>
+}
+
+export interface MaterialProgram {
+  readonly spec: MaterialProgramSpec
+  /** Number of separately evaluated reflection lobes, when declared. */
+  readonly lobeCount?: number
+  /** Return a program for the same material id, without acquiring any new GPU resources. */
+  withMaxLobes?(limit: number): MaterialProgram
+  /** Return a fresh node material. The receiving draw owns its lifetime. */
+  create(context: MaterialContext): NodeMaterial
+  /** Complete world-space position after displacement. */
+  vertex?(context: MaterialContext): Node<'vec3'>
+}

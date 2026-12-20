@@ -1,0 +1,6 @@
+{
+  "crescent": ["FallingSun", "FlyingSwallow", "Eclipse", "Crossing", "Afterglow", "Steel", "Fall"],
+  "core": ["stillWater", "inhaling", "moonPearl", "crest", "outgoing", "reflected", "breakingStars"],
+  "rune": ["scar", "ephemeris", "pressure", "solstice", "helices", "spindle", "ejecta"],
+  "rift": ["eventHorizon", "plasmaWake", "plasmaReflection", "collapse"]
+}

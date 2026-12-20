@@ -1,0 +1,193 @@
+{
+  "id": "StormLoom",
+  "finish": "idle",
+  "params": {
+    "power": {
+      "type": "float",
+      "unit": "ratio",
+      "default": 0.18,
+      "range": [0, 1],
+      "read": "live"
+    }
+  },
+  "bindings": {
+    "source": {
+      "type": "point3",
+      "space": "world",
+      "missing": "freeze"
+    },
+    "target": {
+      "type": "point3",
+      "space": "world",
+      "missing": "freeze"
+    }
+  },
+  "signals": {
+    "cancel": {},
+    "release": {
+      "point": "point3"
+    }
+  },
+  "parts": {
+    "shuttle": {
+      "effect": "StormLoom_Weave",
+      "until": [
+        "release",
+        "cancel"
+      ],
+      "stop": "kill",
+      "bindings": {
+        "source": {
+          "binding": "source"
+        },
+        "target": {
+          "binding": "target"
+        }
+      },
+      "parameters": {
+        "power": {
+          "param": "power"
+        }
+      }
+    },
+    "bloom": {
+      "effect": "StormLoom_Bloom",
+      "on": "release",
+      "origin": {
+        "event": "point"
+      }
+    }
+  },
+  "layers": {
+    "slack": {
+      "type": "emitter",
+      "inputs": {
+        "position": {
+          "binding": "source"
+        },
+        "tint": [3.95, 2.7, 4.1]
+      },
+      "settings": {
+        "importance": "primary",
+        "lifetime": [0.16, 0.39],
+        "startSize": [0.039, 0.079],
+        "startColor": [0.89, 0.44, 1, 0.68],
+        "startColorSpace": "linear",
+        "space": "world",
+        "motion": {
+          "position": [0, 0, 0],
+          "rotation": [0, 0, 0, 1],
+          "shape": {
+            "kind": "sphere",
+            "offset": [0, 0, 0],
+            "angles": [0, 0, 0],
+            "scale": [1, 1, 1],
+            "radius": 0.19,
+            "thickness": 0.65
+          },
+          "speed": [-0.26, 0.17],
+          "startRotation": [
+            [0, 0],
+            [0, 0],
+            [0, 0]
+          ],
+          "angularVelocity": [
+            [0, 0],
+            [0, 0],
+            [0, 0]
+          ],
+          "gravity": [0, -5.5, 0]
+        },
+        "output": {
+          "shape": {
+            "kind": "stretched",
+            "length": 1.45,
+            "speed": 0.028
+          },
+          "material": "M_FX_Starblade_SparkViolet",
+          "opacity": [
+            [0, 0.83],
+            [0.29, 0.57],
+            [1, 0]
+          ],
+          "size": [
+            [0, 1],
+            [1, 0.12]
+          ]
+        }
+      }
+    },
+    "snip": {
+      "type": "emitter",
+      "inputs": {
+        "position": {
+          "binding": "target"
+        },
+        "tint": [0.95, 3.14, 5.2]
+      },
+      "settings": {
+        "importance": "primary",
+        "lifetime": [0.16, 0.39],
+        "startSize": [0.039, 0.079],
+        "startColor": [0.13, 0.94, 0.77, 0.53],
+        "startColorSpace": "linear",
+        "space": "world",
+        "motion": {
+          "position": [0, 0, 0],
+          "rotation": [0, 0, 0, 1],
+          "shape": {
+            "kind": "sphere",
+            "offset": [0, 0, 0],
+            "angles": [0, 0, 0],
+            "scale": [1, 1, 1],
+            "radius": 0.11,
+            "thickness": 0.65
+          },
+          "speed": [-0.26, 0.17],
+          "startRotation": [
+            [0, 0],
+            [0, 0],
+            [0, 0]
+          ],
+          "angularVelocity": [
+            [0, 0],
+            [0, 0],
+            [0, 0]
+          ],
+          "gravity": [0, -5.5, 0]
+        },
+        "output": {
+          "shape": {
+            "kind": "stretched",
+            "length": 1.45,
+            "speed": 0.028
+          },
+          "material": "M_FX_Qigong_Spark",
+          "opacity": [
+            [0, 0.83],
+            [0.29, 0.57],
+            [1, 0]
+          ],
+          "size": [
+            [0, 1],
+            [1, 0.12]
+          ]
+        }
+      }
+    }
+  },
+  "timeline": {
+    "slack": {
+      "layer": "slack",
+      "kind": "burst",
+      "count": 8,
+      "on": "cancel"
+    },
+    "snip": {
+      "layer": "snip",
+      "kind": "burst",
+      "count": 5,
+      "on": "cancel"
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "capabilities": { "webgpu": true, "compute": true },
+  "pool": { "mode": "required" },
+  "maxPlays": 1,
+  "particleMotion": true
+}

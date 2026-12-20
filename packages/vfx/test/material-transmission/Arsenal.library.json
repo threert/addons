@@ -1,0 +1,197 @@
+{
+  "materialAssets": {
+    "CrystalVolume": {
+      "format": "threert.material-asset/1",
+      "kind": "layer",
+      "inputs": {
+        "transmission": "float",
+        "thickness": "float",
+        "attenuationDistance": "float",
+        "attenuationColor": "vec3",
+        "ior": "float",
+        "dispersion": "float"
+      },
+      "nodes": {},
+      "output": {
+        "transmission": {"arg":"transmission"},
+        "thickness": {"arg":"thickness"},
+        "attenuationDistance": {"arg":"attenuationDistance"},
+        "attenuationColor": {"arg":"attenuationColor"},
+        "ior": {"arg":"ior"},
+        "dispersion": {"arg":"dispersion"}
+      }
+    }
+  },
+  "materials": {
+    "PrismWard": {
+      "source": {
+        "format": "threert.material-composition/1",
+        "model": "physical",
+        "imports": {"crystal":{"kind":"layer","asset":"CrystalVolume"}},
+        "parameters": {
+          "transmission": {"type":"float","unit":"ratio","min":0,"max":1,"default":0.94},
+          "thickness": {"type":"float","unit":"localUnits","min":0,"max":2,"default":0.38},
+          "attenuationDistance": {"type":"float","unit":"worldUnits","min":0,"max":6,"default":0.86},
+          "attenuationColor": {"type":"color","default":[0.04,0.54,0.86]},
+          "ior": {"type":"float","unit":"ratio","min":1,"max":2.5,"default":1.57},
+          "dispersion": {"type":"float","unit":"ratio","min":0,"max":1,"default":0.56}
+        },
+        "nodes": {
+          "rim": {
+            "fn": "fresnelMask",
+            "inputs": {"normal":{"input":"normal"},"view":{"input":"view"}},
+            "parameters": {"power":2.4}
+          },
+          "seal": {
+            "fn": "ringMask",
+            "inputs": {"uv":{"input":"uv"}},
+            "parameters": {"radius":0.395,"width":0.012,"feather":0.005}
+          },
+          "emission": {"op":"multiply","a":{"node":"rim"},"b":[0.06,1.05,3.6]},
+          "center": {"op":"subtract","a":{"input":"uv"},"b":[0.5,0.5]},
+          "fold": {"op":"abs","a":{"node":"center"}},
+          "point": {"op":"sqrt","a":{"node":"fold"}},
+          "rays": {"op":"dot","a":{"node":"point"},"b":[1.12,0.94]},
+          "cut": {"op":"smoothstep","a":0.43,"b":0.47,"c":{"node":"rays"}},
+          "star": {"op":"oneMinus","a":{"node":"cut"}},
+          "halo": {"fn":"ringMask","inputs":{"uv":{"input":"uv"}},"parameters":{"radius":0.115,"width":0.011,"feather":0.004}},
+          "crest": {"op":"max","a":{"node":"star"},"b":{"node":"halo"}}
+        },
+        "surfaces": {
+          "polish": {"color":[0.965,0.99,1],"roughness":0.06},
+          "core": {
+            "call": "crystal",
+            "inputs": {
+              "transmission": {"param":"transmission"},
+              "thickness": {"param":"thickness"},
+              "attenuationDistance": {"param":"attenuationDistance"},
+              "attenuationColor": {"param":"attenuationColor"},
+              "ior": {"param":"ior"},
+              "dispersion": {"param":"dispersion"}
+            }
+          },
+          "edge": {"emissive":{"node":"emission"},"clearcoat":0.5,"clearcoatRoughness":0.17},
+          "etching": {"emissive":[0.06,0.64,0.93],"roughness":0.4},
+          "crest": {"emissive":[0.53,0.97,1.3],"roughness":0.14}
+        },
+        "layers": [
+          {"id":"polish","surface":"polish"},
+          {"id":"volume","surface":"core"},
+          {"id":"edge","surface":"edge"},
+          {"id":"seal","surface":"etching","mask":{"node":"seal"}},
+          {"id":"star","surface":"crest","mask":{"node":"crest"}}
+        ]
+      }
+    },
+    "BrushedSteel": {
+      "source": {
+        "format": "threert.material-composition/1",
+        "model": "physical",
+        "parameters": {
+          "anisotropy": {"type":"float","unit":"ratio","min":0,"max":1,"default":0.83},
+          "anisotropyRotation": {"type":"float","unit":"radians","min":-6.29,"max":6.29,"default":0}
+        },
+        "nodes": {
+          "axis": {"op":"vec2","components":[{"node":"x"},{"node":"y"}]},
+          "x": {"op":"cos","a":{"param":"anisotropyRotation"}},
+          "y": {"op":"sin","a":{"param":"anisotropyRotation"}},
+          "coordinate": {"op":"dot","a":{"input":"uv"},"b":{"node":"axis"}},
+          "phase": {"op":"multiply","a":{"node":"coordinate"},"b":64},
+          "groove": {"fn":"stripeMask","inputs":{"phase":{"node":"phase"}},"parameters":{"duty":0.32}},
+          "scratches": {"op":"multiply","a":{"node":"groove"},"b":{"param":"anisotropy"}}
+        },
+        "surfaces": {
+          "steel": {"color":[0.57,0.67,0.82],"metalness":1,"roughness":0.29},
+          "polish": {"anisotropy":{"param":"anisotropy"},"anisotropyRotation":{"param":"anisotropyRotation"}},
+          "striations": {"roughness":0.385}
+        },
+        "layers": [
+          {"id":"metal","surface":"steel"},
+          {"id":"brush","surface":"polish"},
+          {"id":"striations","surface":"striations","mask":{"node":"scratches"}}
+        ]
+      }
+    }
+  },
+  "effects": [
+    {
+      "id": "Ward",
+      "finish": "idle",
+      "params": {
+        "transmission": {"type":"float","read":"live","unit":"ratio","range":[0,1],"default":0.94},
+        "thickness": {"type":"float","read":"live","unit":"localUnits","range":[0,2],"default":0.38},
+        "attenuationDistance": {"type":"float","read":"live","unit":"worldUnits","range":[0,6],"default":0.86},
+        "attenuationColor": {"type":"color","space":"linear-srgb","read":"live","default":[0.04,0.54,0.86]},
+        "ior": {"type":"float","read":"live","unit":"ratio","range":[1,2.5],"default":1.57},
+        "dispersion": {"type":"float","read":"live","unit":"ratio","range":[0,1],"default":0.56}
+      },
+      "layers": {
+        "body": {
+          "type": "emitter",
+          "settings": {
+            "space": "world",
+            "lifetime": 2,
+            "startSize": 1,
+            "startColor": [1,1,1,1],
+            "motion": {
+              "position": [0,0,0],
+              "rotation": [0,0,0,1],
+              "startRotation": [[0,0],[0,0],[0,0]],
+              "angularVelocity": [[0,0],[0,0],[0,0]],
+              "gravity": [0,0,0],
+              "shape": {"kind":"point"},
+              "speed": [0,0]
+            },
+            "output": {
+              "material": "PrismWard",
+              "shape": {"kind":"mesh","mesh":"CrystalShield"},
+              "bindings": {
+                "transmission": {"param":"transmission"},
+                "thickness": {"param":"thickness"},
+                "attenuationDistance": {"param":"attenuationDistance"},
+                "attenuationColor": {"param":"attenuationColor"},
+                "ior": {"param":"ior"},
+                "dispersion": {"param":"dispersion"}
+              }
+            }
+          }
+        }
+      },
+      "timeline": {"spawn":{"kind":"burst","layer":"body","count":1}}
+    },
+    {
+      "id": "Disc",
+      "finish": "idle",
+      "params": {
+        "anisotropy": {"type":"float","read":"live","unit":"ratio","range":[0,1],"default":0.83},
+        "anisotropyRotation": {"type":"float","read":"live","unit":"radians","range":[-6.29,6.29],"default":0}
+      },
+      "layers": {
+        "body": {
+          "type": "emitter",
+          "settings": {
+            "space": "world",
+            "lifetime": 2,
+            "startSize": 1,
+            "startColor": [1,1,1,1],
+            "motion": {
+              "position": [0,0,0],
+              "rotation": [0,0,0,1],
+              "startRotation": [[0,0],[0,0],[0,0]],
+              "angularVelocity": [[0,0],[0,0],[0,0]],
+              "gravity": [0,0,0],
+              "shape": {"kind":"point"},
+              "speed": [0,0]
+            },
+            "output": {
+              "material": "BrushedSteel",
+              "shape": {"kind":"mesh","mesh":"Bearing"},
+              "bindings": {"anisotropy":{"param":"anisotropy"},"anisotropyRotation":{"param":"anisotropyRotation"}}
+            }
+          }
+        }
+      },
+      "timeline": {"spawn":{"kind":"burst","layer":"body","count":1}}
+    }
+  ]
+}

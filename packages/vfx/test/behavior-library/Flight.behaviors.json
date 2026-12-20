@@ -1,0 +1,38 @@
+{
+  "format": "threert.behaviors/1",
+  "id": "Flight",
+  "anchors": {
+    "beacon": [0.1, 0.9, -0.3],
+    "foot": [-0.52, -1.8, 0.17],
+    "crown": [-0.11, 1.86, 0.78],
+    "ground": [0, -0.72, 0]
+  },
+  "modules": {
+    "shoal": {
+      "kind": "swarm", "radius": 0.64, "spacing": 0.178, "buckets": [14, 10, 9],
+      "separation": 9.5, "alignment": 2.2, "cohesion": 1.45, "viewCos": -0.55
+    },
+    "roost": {
+      "kind": "arrive", "target": "beacon", "speed": 2.75, "response": 0.34, "slowRadius": 1.13, "stopRadius": 0.17
+    },
+    "updraft": {
+      "kind": "vortex", "from": "foot", "to": "crown", "radius": 2.8, "swirl": 12.2, "pull": 2.7, "lift": 1.8
+    },
+    "avoidStem": {
+      "kind": "avoid", "from": "foot", "to": "crown", "radius": 0.21, "clearance": 0.43, "anticipation": 0.25, "strength": 14.5
+    },
+    "glide": {
+      "kind": "surface", "point": "ground", "normal": [-0.17, 1, 0.13], "height": 0.33, "stiffness": 9.4, "damping": 2.6
+    }
+  },
+  "programs": {
+    "Murmuration": {
+      "capacity": 2048, "maxSpeed": 3, "maxAcceleration": 9,
+      "use": ["shoal", "avoidStem", "roost", "updraft", {"module": "glide", "weight": 0.39}]
+    },
+    "Leaves": {
+      "capacity": 512, "maxSpeed": 2.3, "maxAcceleration": 14,
+      "use": ["glide", "updraft", {"module": "avoidStem", "weight": 0.5}]
+    }
+  }
+}

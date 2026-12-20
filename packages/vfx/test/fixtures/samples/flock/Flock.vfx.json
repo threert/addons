@@ -1,0 +1,58 @@
+{
+  "id": "Flock",
+  "layers": {
+    "birds": {
+      "type": "emitter",
+      "simulation": {
+        "hz": 60,
+        "stages": {
+          "resources": {
+            "members": { "kind": "grid", "format": "u32", "size": [32, 24, 128] },
+            "pages": { "kind": "grid", "format": "u32", "size": [32, 24, 4] },
+            "forceX": { "kind": "buffer", "format": "f32", "length": 4096 },
+            "forceY": { "kind": "buffer", "format": "f32", "length": 4096 },
+            "neighbors": { "kind": "buffer", "format": "u32", "length": 4096 }
+          },
+          "sequence": [
+            {
+              "id": "heading", "kernel": "flockHeading", "iterate": "particles",
+              "reads": ["particles"], "writes": ["particles"]
+            },
+            {
+              "id": "bin", "kernel": "flockBin", "iterate": "particles",
+              "reads": ["particles"], "writes": ["members"], "clear": ["members"]
+            },
+            {
+              "id": "index", "kernel": "flockPages", "iterate": "members",
+              "reads": ["members"], "writes": ["pages"], "clear": ["pages"]
+            },
+            {
+              "id": "steer", "kernel": "flockSteer", "iterate": "particles",
+              "reads": ["particles", "members", "pages"], "writes": ["forceX", "forceY", "neighbors"]
+            },
+            {
+              "id": "commit", "kernel": "flockCommit", "iterate": "particles",
+              "reads": ["particles", "forceX", "forceY", "members", "neighbors"], "writes": ["particles"]
+            }
+          ]
+        }
+      },
+      "settings": {
+        "lifetime": [2.5, 3.5],
+        "space": "world",
+        "startSize": 0.065,
+        "startColor": [1, 1, 1, 1],
+        "motion": {
+          "position": [0, 0, 0],
+          "rotation": [0, 0, 0, 1],
+          "shape": { "kind": "box", "angles": [0, 0, 0], "offset": [0, 0, 0], "scale": [16, 12, 0] },
+          "speed": [0, 0], "gravity": [0, 0, 0],
+          "startRotation": [[0, 0], [0, 0], [0, 0]],
+          "angularVelocity": [[0, 0], [0, 0], [0, 0]]
+        },
+        "output": { "material": "FlockInk", "shape": { "kind": "sprite" } }
+      }
+    }
+  },
+  "timeline": { "launch": { "kind": "burst", "layer": "birds", "count": 4096 } }
+}

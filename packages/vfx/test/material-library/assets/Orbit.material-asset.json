@@ -1,0 +1,17 @@
+{
+  "format": "threert.material-asset/1",
+  "kind": "mask",
+  "imports": { "move": { "kind": "function", "asset": "Phase" } },
+  "inputs": { "uv": "vec2", "clock": "float", "rate": "float" },
+  "nodes": {
+    "coord": { "call": "move", "inputs": {
+      "point": { "arg": "uv" }, "clock": { "arg": "clock" }, "speed": { "arg": "rate" }
+    } },
+    "outer": { "fn": "ringMask", "inputs": { "uv": { "node": "coord" } },
+      "parameters": { "radius": 0.245, "width": 0.085, "feather": 0.012 } },
+    "spoke": { "fn": "boxMask", "inputs": { "uv": { "node": "coord" } },
+      "parameters": { "extent": [0.34, 0.035], "corner": 0.024, "feather": 0.009 } },
+    "combined": { "op": "max", "a": { "node": "outer" }, "b": { "node": "spoke" } }
+  },
+  "output": { "node": "combined" }
+}

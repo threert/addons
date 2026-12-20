@@ -1,0 +1,45 @@
+{
+  "nodes": {
+    "uv2": {
+      "fn": "tileUV",
+      "inputs": {
+        "uv": {
+          "input": "uv"
+        }
+      },
+      "parameters": {
+        "scale": [
+          2,
+          2
+        ]
+      }
+    },
+    "data": {
+      "sample": "packed",
+      "uv": {
+        "node": "uv2"
+      }
+    },
+    "grain": {
+      "fn": "valueNoise2D",
+      "inputs": {
+        "uv": {
+          "node": "uv2"
+        }
+      },
+      "parameters": {
+        "scale": 8,
+        "seed": 3
+      }
+    },
+    "wear": {
+      "op": "multiply",
+      "a": {
+        "node": "grain"
+      },
+      "b": {
+        "param": "age"
+      }
+    }
+  }
+}

@@ -1,0 +1,80 @@
+{
+  "materials": {
+    "satin": {
+      "source": {
+        "type": "FabricMaterial@1",
+        "inputs": {
+          "preset": "satin"
+        }
+      }
+    }
+  },
+  "effects": [
+    {
+      "id": "SatinFinish",
+      "layers": {
+        "surface": {
+          "type": "emitter",
+          "settings": {
+            "space": "world",
+            "lifetime": 1.2,
+            "startSize": 1.25,
+            "startColor": [1, 1, 1, 1],
+            "motion": {
+              "shape": {
+                "kind": "point"
+              },
+              "position": [0, 0, 0],
+              "rotation": [0, 0, 0, 1],
+              "speed": [0, 0],
+              "gravity": [0, 0, 0],
+              "startRotation": [
+                [0, 0],
+                [0, 0],
+                [0, 0]
+              ],
+              "angularVelocity": [
+                [0, 0],
+                [0, 0],
+                [0, 0]
+              ]
+            },
+            "output": {
+              "shape": {
+                "kind": "sprite"
+              },
+              "material": "satin",
+              "bindings": {
+                "surfaceRoughness": {
+                  "curve": [
+                    [0, 0.9],
+                    [1, 0.16]
+                  ]
+                },
+                "fiberSheen": {
+                  "curve": [
+                    [0, 0.06],
+                    [1, 0.98]
+                  ]
+                },
+                "weaveAngle": {
+                  "curve": [
+                    [0, -36],
+                    [1, 36]
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "timeline": {
+        "show": {
+          "kind": "burst",
+          "layer": "surface",
+          "count": 1
+        }
+      }
+    }
+  ]
+}

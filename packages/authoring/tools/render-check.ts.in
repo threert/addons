@@ -1,0 +1,85 @@
+import {blendFactors,blendOperations,depthComparisons,type MaterialRenderState,
+  type MaterialRenderOptions} from './material-contract.generated.ts'
+
+type Reject=(path:string,message:string)=>never
+type Dict=Record<string,unknown>
+const pipeline=['blend','side','depthTest','depthWrite','colorWrite','depthBias','queue'] as const
+const complete=[...pipeline,'colorSpace','coverage','coveragePresets','displacement','localTime','resources']
+const child=(path:string,k:string|number)=>path+'/'+String(k).replaceAll('~','~0').replaceAll('/','~1')
+function float32(value:unknown):value is number{
+  return typeof value==='number'&&Math.abs(value)<=3.4028234663852886e38
+}
+
+// The catalog and the runtime supply their own error type and document path.
+// A partial override may select a draw state. The shader owns its resources and coverage.
+function validate(value:unknown,path:string,partial:boolean,fail:Reject){
+  function check(ok:unknown,at:string,message:string):asserts ok {
+    if(!ok)fail(at,message)
+  }
+  function fields(v:unknown,at:string,keys:readonly string[]):asserts v is Dict{
+    check(v!==null&&typeof v==='object'&&!Array.isArray(v),at,'expected an object')
+    const proto=Object.getPrototypeOf(v)
+    check(proto===Object.prototype||proto===null,at,'expected a plain object')
+    for(const k of Object.keys(v))check(keys.includes(k),child(at,k),'unknown field')
+  }
+  function choice(v:unknown,choices:readonly string[],at:string){
+    check(typeof v==='string'&&choices.includes(v),at,'expected one of '+choices.join(', '))
+  }
+  function component(v:unknown,at:string){
+    fields(v,at,['operation','srcFactor','dstFactor'])
+    choice(v.operation,blendOperations,at+'/operation')
+    for(const key of ['srcFactor','dstFactor']){
+      choice(v[key],blendFactors,child(at,key))
+      if(v.operation==='min'||v.operation==='max')
+        check(v[key]==='one',child(at,key),'min and max require both factors to be one')
+    }
+  }
+
+  fields(value,path,partial?pipeline:complete)
+  const has=(key:string)=>!partial||Object.hasOwn(value,key)
+  const {blend,depthBias,queue,displacement,resources,coveragePresets}=value
+  if(has('blend')&&blend!=='opaque'){
+    fields(blend,path+'/blend',['color','alpha'])
+    component(blend.color,path+'/blend/color')
+    component(blend.alpha,path+'/blend/alpha')
+  }
+  if(has('side'))choice(value.side,['front','back','double'],path+'/side')
+  if(has('depthTest')&&value.depthTest!==false)choice(value.depthTest,depthComparisons,path+'/depthTest')
+  for(const key of ['depthWrite','colorWrite'])if(has(key))
+    check(typeof value[key]==='boolean',child(path,key),'expected a boolean')
+  if(Object.hasOwn(value,'depthBias')){
+    const at=path+'/depthBias'
+    fields(depthBias,at,['factor','units'])
+    const {factor,units}=depthBias
+    check(float32(factor),at+'/factor','expected a finite float32 slope factor')
+    check(typeof units==='number'&&Number.isInteger(units)&&units>=-2147483648&&units<=2147483647,
+      at+'/units','expected a signed 32-bit integer')
+  }
+  if(has('queue'))check(typeof queue==='number'&&Number.isInteger(queue)&&queue>=0&&queue<=5000,
+    path+'/queue','expected an integer from 0 to 5000')
+  if(partial)return
+  check(value.colorSpace==='linear-srgb',path+'/colorSpace','expected linear-srgb')
+  choice(value.coverage,['solid','cutout','alpha','alpha-to-coverage'],path+'/coverage')
+  if(Object.hasOwn(value,'coveragePresets')){
+    check(Array.isArray(coveragePresets),path+'/coveragePresets','expected a preset list')
+    for(const [i,name] of coveragePresets.entries())
+      check(typeof name==='string'&&name,child(path+'/coveragePresets',i),'expected a preset name')
+  }
+  check(typeof value.localTime==='boolean',path+'/localTime','expected a boolean')
+  check(float32(displacement)&&displacement>=0,path+'/displacement','expected maximum world displacement in metres')
+  check(Array.isArray(resources),path+'/resources','expected a resource list')
+  for(const [i,res] of resources.entries()){
+    const at=child(path+'/resources',i)
+    fields(res,at,['id','kind','owner','description'])
+    check(typeof res.id==='string'&&res.id,at+'/id','expected a resource id')
+    choice(res.kind,['texture','opaque-backdrop'],at+'/kind')
+    choice(res.owner,['library','renderer'],at+'/owner')
+    check(typeof res.description==='string',at+'/description','expected a description')
+  }
+}
+export function checkRenderOptions(value:unknown,path:string,fail:Reject):asserts value is MaterialRenderOptions{
+  validate(value,path,true,fail)
+}
+export function checkRenderState(value:unknown,path:string,fail:Reject):asserts value is MaterialRenderState{
+  validate(value,path,false,fail)
+}

@@ -1,0 +1,177 @@
+{
+  "id": "FX_BlackHole_Seed",
+  "finish": "idle",
+  "bindings": {
+    "source": {
+      "type": "point3",
+      "space": "world",
+      "missing": "freeze"
+    }
+  },
+  "layers": {
+    "wake": {
+      "type": "emitter",
+      "inputs": {
+        "position": {
+          "binding": "source"
+        }
+      },
+      "settings": {
+        "space": "local",
+        "importance": "primary",
+        "lifetime": 3,
+        "startSize": [
+          0.01,
+          0.03
+        ],
+        "startColor": {
+          "from": [
+            0.93,
+            0.9,
+            1,
+            1
+          ],
+          "to": [
+            0.5,
+            0.28,
+            1,
+            1
+          ]
+        },
+        "motion": {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "speed": [
+            0.5,
+            0.5
+          ],
+          "gravity": [
+            0,
+            0,
+            0
+          ],
+          "shape": {
+            "kind": "sphere",
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "angles": [
+              0,
+              0,
+              0
+            ],
+            "offset": [
+              0,
+              0,
+              0
+            ],
+            "radius": 0.3,
+            "thickness": 1
+          },
+          "startRotation": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "angularVelocity": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "sweep": {
+            "kind": "wake",
+            "wobble": 0.15,
+            "cycle": {
+              "period": [
+                0.5,
+                1.1
+              ],
+              "repeat": true
+            }
+          }
+        },
+        "output": {
+          "material": "M_FX_BH_GpuDust",
+          "gain": 0.85,
+          "shape": {
+            "kind": "stretched",
+            "length": 1,
+            "speed": 0.012
+          },
+          "size": [
+            [
+              0,
+              0
+            ],
+            [
+              0.1,
+              1
+            ],
+            [
+              0.6,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "opacity": [
+            [
+              0,
+              0
+            ],
+            [
+              0.15,
+              1
+            ],
+            [
+              0.6,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "timeline": {
+    "launch": {
+      "kind": "burst",
+      "layer": "wake",
+      "count": 700
+    }
+  }
+}

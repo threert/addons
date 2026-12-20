@@ -1,0 +1,69 @@
+{
+  "materialAssets": {
+    "Film": {
+      "format": "threert.material-asset/1", "kind": "layer",
+      "inputs": { "amount": "float", "nm": "float", "coverage": "float" },
+      "nodes": {},
+      "output": { "iridescence": { "arg": "amount" }, "iridescenceThickness": { "arg": "nm" } },
+      "mask": { "arg": "coverage" }
+    }
+  },
+  "materials": {
+    "Finish": {
+      "source": {
+        "format": "threert.material-composition/1", "model": "physical",
+        "imports": { "film": { "asset": "Film", "kind": "layer" } },
+        "parameters": {
+          "amount": { "type": "float", "unit": "ratio", "min": 0, "max": 1, "default": 0.92 },
+          "thickness": { "type": "float", "unit": "nm", "min": 0, "max": 1000, "default": 240 },
+          "thread": { "type": "color", "default": [0.8, 0.02, 0.14] },
+          "fuzz": { "type": "float", "unit": "ratio", "min": 0, "max": 1, "default": 0.78 },
+          "coverage": { "type": "float", "unit": "ratio", "min": 0, "max": 1, "default": 1 }
+        },
+        "textures": {
+          "stencil": { "type": "texture2d", "stage": "fragment", "colorSpace": "none", "resource": "Split" }
+        },
+        "nodes": { "split": { "sample": "stencil", "uv": { "input": "uv" } } },
+        "surfaces": {
+          "primer": { "color": [0.26, 0.19, 0.13], "metalness": 0.44, "roughness": 0.43 },
+          "treatment": { "call": "film", "inputs": {
+            "amount": { "param": "amount" }, "nm": { "param": "thickness" }, "coverage": { "node": "split", "channels": "r" }
+          } },
+          "velvet": { "sheenColor": { "param": "thread" }, "sheenRoughness": { "param": "fuzz" } }
+        },
+        "layers": [
+          { "id": "base", "surface": "primer" },
+          { "id": "foil", "surface": "treatment", "strength": { "param": "coverage" } },
+          { "id": "nap", "surface": "velvet", "mask": { "node": "split", "channels": "r" }, "strength": { "param": "coverage" } }
+        ]
+      }
+    }
+  },
+  "effects": [
+    {
+      "id": "FinishTest", "finish": "idle",
+      "params": {
+        "amount": { "type": "float", "read": "live", "unit": "ratio", "range": [0, 1], "default": 0.92 },
+        "thickness": { "type": "float", "read": "live", "unit": "nm", "range": [0, 1000], "default": 240 },
+        "thread": { "type": "color", "read": "live", "space": "linear-srgb", "default": [0.8, 0.02, 0.14] },
+        "fuzz": { "type": "float", "read": "live", "unit": "ratio", "range": [0, 1], "default": 0.78 },
+        "coverage": { "type": "float", "read": "live", "unit": "ratio", "range": [0, 1], "default": 1 }
+      },
+      "layers": {
+        "plate": { "type": "emitter", "settings": {
+          "lifetime": 2, "space": "local", "startSize": 1.6, "startColor": [1, 1, 1, 1],
+          "motion": {
+            "position": [0, 0, 0], "rotation": [0, 0, 0, 1], "speed": [0, 0], "shape": { "kind": "point" },
+            "startRotation": [[0, 0], [0, 0], [0, 0]], "angularVelocity": [[0, 0], [0, 0], [0, 0]], "gravity": [0, 0, 0],
+            "velocity": { "linear": [0, 0, 0], "orbital": [0, 0, 0], "center": [0, 0, 0], "radial": 0, "multiplier": 1 }
+          },
+          "output": { "material": "Finish", "shape": { "kind": "sprite" }, "bindings": {
+            "amount": { "param": "amount" }, "thickness": { "param": "thickness" }, "thread": { "param": "thread" },
+            "fuzz": { "param": "fuzz" }, "coverage": { "param": "coverage" }
+          } }
+        } }
+      },
+      "timeline": { "print": { "kind": "burst", "layer": "plate", "count": 1 } }
+    }
+  ]
+}

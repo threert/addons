@@ -1,0 +1,207 @@
+{
+  "globals": {
+    "cinnabar": { "type": "float", "unit": "ratio", "range": [0, 1], "default": 0.78 }
+  },
+  "materialAssets": {
+    "RicePaper": {
+      "format": "threert.material-asset/1",
+      "kind": "function",
+      "inputs": { "uv": "vec2", "age": "float", "bleed": "float" },
+      "nodes": {
+        "seep": { "fn": "flowUV", "inputs": { "uv": { "arg": "uv" } }, "parameters": { "time": { "arg": "age" }, "velocity": [0.046, -0.081] } },
+        "pulp": { "fn": "valueNoise2D", "inputs": { "uv": { "node": "seep" } }, "parameters": { "scale": 8.5, "seed": 653 } },
+        "fibers": { "fn": "valueNoise2D", "inputs": { "uv": { "node": "seep" } }, "parameters": { "scale": 13, "seed": 947 } },
+        "field": { "op": "vec2", "components": [{ "node": "pulp" }, { "node": "fibers" }] },
+        "signed": { "op": "subtract", "a": { "node": "field" }, "b": [0.5, 0.5] },
+        "stain": { "fn": "flowUV", "inputs": { "uv": { "arg": "uv" } }, "parameters": { "warp": { "node": "signed" }, "strength": { "arg": "bleed" } } }
+      },
+      "output": { "node": "stain" }
+    }
+  },
+  "materials": {
+    "MoonWash": {
+      "source": {
+        "format": "threert.material-composition/1",
+        "model": "unlit",
+        "imports": { "paper": { "kind": "function", "asset": "RicePaper" } },
+        "parameters": {
+          "age": { "type": "float", "unit": "ratio", "min": 0, "max": 1, "default": 0 },
+          "red": { "type": "float", "unit": "ratio", "min": 0, "max": 1, "default": 0.78 }
+        },
+        "nodes": {
+          "turn": { "op": "multiply", "a": { "param": "age" }, "b": 0.19 },
+          "curl": { "fn": "swirlUV", "inputs": { "uv": { "input": "uv" } }, "parameters": { "radius": 0.48, "turns": { "node": "turn" } } },
+          "spread": { "op": "mix", "a": 0.036, "b": 0.115, "c": { "param": "age" } },
+          "ink": { "call": "paper", "inputs": { "uv": { "node": "curl" }, "age": { "param": "age" }, "bleed": { "node": "spread" } } },
+          "halo": { "fn": "discMask", "inputs": { "uv": { "node": "ink" } }, "parameters": { "radius": 0.439, "feather": 0.374 } },
+          "pool": { "fn": "ringMask", "inputs": { "uv": { "node": "ink" } }, "parameters": { "radius": 0.314, "width": 0.107, "feather": 0.05 } },
+          "rim": { "fn": "ringMask", "inputs": { "uv": { "node": "ink" } }, "parameters": { "radius": 0.351, "width": 0.021, "feather": 0.009 } },
+          "brush": { "fn": "ringMask", "inputs": { "uv": { "node": "ink" } }, "parameters": { "radius": 0.397, "width": 0.009, "feather": 0.004 } },
+          "dry": { "fn": "valueNoise2D", "inputs": { "uv": { "node": "curl" } }, "parameters": { "scale": 22, "seed": 811 } },
+          "fleck": { "op": "smoothstep", "a": 0.24, "b": 0.64, "c": { "node": "dry" } },
+          "line": { "op": "max", "a": { "node": "rim" }, "b": { "node": "brush" } },
+          "goldDust": { "op": "multiply", "a": { "node": "line" }, "b": { "node": "fleck" } },
+          "flash": { "fn": "discMask", "inputs": { "uv": { "node": "ink" } }, "parameters": { "radius": 0.149, "feather": 0.14 } },
+          "spark": { "op": "oneMinus", "a": { "param": "age" } },
+          "light": { "fn": "colorRamp", "inputs": { "value": { "param": "red" } }, "parameters": { "low": [0.16, 0.9, 1.12], "high": [1.48, 0.36, 0.048] } }
+        },
+        "surfaces": {
+          "water": { "color": [0.023, 0.16, 0.23], "opacity": 0 },
+          "jade": { "color": [0.08, 0.47, 0.52], "opacity": 0.34 },
+          "soot": { "color": [0.006, 0.043, 0.085], "opacity": 0.91 },
+          "gilding": { "color": { "node": "light" }, "opacity": 0.98 },
+          "pearl": { "color": [1.68, 1.36, 0.79], "opacity": 1 }
+        },
+        "layers": [
+          { "id": "ground", "surface": "water" },
+          { "id": "mist", "surface": "jade", "mask": { "node": "halo" } },
+          { "id": "stroke", "surface": "soot", "mask": { "node": "pool" } },
+          { "id": "glint", "surface": "gilding", "mask": { "node": "goldDust" } },
+          { "id": "heart", "surface": "pearl", "mask": { "node": "flash" }, "strength": { "node": "spark" } }
+        ]
+      },
+      "render": {
+        "blend": {
+          "color": { "operation": "add", "srcFactor": "src-alpha", "dstFactor": "one-minus-src-alpha" },
+          "alpha": { "operation": "add", "srcFactor": "one", "dstFactor": "one-minus-src-alpha" }
+        },
+        "depthWrite": false, "side": "double", "queue": 3000
+      }
+    },
+    "FlyingInk": {
+      "source": {
+        "format": "threert.material-composition/1",
+        "model": "unlit",
+        "imports": { "paper": { "kind": "function", "asset": "RicePaper" } },
+        "parameters": {
+          "age": { "type": "float", "unit": "ratio", "min": 0, "max": 1, "default": 0 },
+          "red": { "type": "float", "unit": "ratio", "min": 0, "max": 1, "default": 0.78 },
+          "leaf": { "type": "float", "unit": "ratio", "min": 0, "max": 1, "default": 0.36 }
+        },
+        "nodes": {
+          "spread": { "op": "mix", "a": 0.074, "b": 0.163, "c": { "param": "age" } },
+          "ink": { "call": "paper", "inputs": { "uv": { "input": "uv" }, "age": { "param": "age" }, "bleed": { "node": "spread" } } },
+          "tide": { "fn": "discMask", "inputs": { "uv": { "node": "ink" } }, "parameters": { "radius": 0.414, "feather": 0.186 } },
+          "lip": { "fn": "ringMask", "inputs": { "uv": { "node": "ink" } }, "parameters": { "radius": 0.291, "width": 0.092, "feather": 0.035 } },
+          "ash": { "fn": "valueNoise2D", "inputs": { "uv": { "node": "ink" } }, "parameters": { "scale": 7.3, "seed": 1801 } },
+          "breakup": { "op": "mix", "a": 0.045, "b": 0.49, "c": { "param": "age" } },
+          "edge": { "op": "add", "a": { "node": "breakup" }, "b": 0.22 },
+          "deposit": { "op": "smoothstep", "a": { "node": "breakup" }, "b": { "node": "edge" }, "c": { "node": "ash" } },
+          "density": { "op": "mix", "a": 0.25, "b": 1, "c": { "node": "deposit" } },
+          "alpha": { "op": "multiply", "a": { "node": "tide" }, "b": { "node": "density" } },
+          "rim": { "op": "multiply", "a": { "node": "lip" }, "b": { "node": "deposit" } },
+          "midnight": { "fn": "colorRamp", "inputs": { "value": { "param": "red" } }, "parameters": { "low": [0.006, 0.13, 0.22], "high": [0.14, 0.006, 0.011] } },
+          "petal": { "fn": "colorRamp", "inputs": { "value": { "param": "red" } }, "parameters": { "low": [0.052, 0.95, 1.21], "high": [1.55, 0.092, 0.01] } },
+          "gold": { "fn": "colorRamp", "inputs": { "value": { "param": "red" } }, "parameters": { "low": [0.74, 1.34, 1.61], "high": [1.87, 0.97, 0.22] } },
+          "glaze": { "op": "smoothstep", "a": 0.49, "b": 0.94, "c": { "param": "leaf" } }
+        },
+        "surfaces": {
+          "blackInk": { "color": { "node": "midnight" }, "opacity": { "node": "alpha" } },
+          "mineral": { "color": { "node": "petal" } },
+          "foil": { "color": { "node": "gold" } }
+        },
+        "layers": [
+          { "id": "sumi", "surface": "blackInk" },
+          { "id": "bloom", "surface": "mineral", "mask": { "node": "deposit" }, "strength": { "param": "leaf" } },
+          { "id": "glaze", "surface": "foil", "mask": { "node": "glaze" } },
+          { "id": "pinstripe", "surface": "foil", "mask": { "node": "rim" } }
+        ]
+      },
+      "render": {
+        "blend": {
+          "color": { "operation": "add", "srcFactor": "src-alpha", "dstFactor": "one-minus-src-alpha" },
+          "alpha": { "operation": "add", "srcFactor": "one", "dstFactor": "one-minus-src-alpha" }
+        },
+        "depthWrite": false, "side": "double", "queue": 3001
+      }
+    }
+  },
+  "effects": [
+    {
+      "id": "InkChrysanthemum",
+      "duration": 1.1,
+      "params": {
+        "cinnabar": { "type": "float", "unit": "ratio", "range": [0, 1], "default": 0.78, "read": "live", "global": "cinnabar" }
+      },
+      "layers": {
+        "seal": {
+          "type": "emitter",
+          "settings": {
+            "space": "world", "lifetime": 0.86, "startSize": 3.85, "startColor": [1, 1, 1, 1],
+            "motion": {
+              "position": [0, 0.12, -0.02], "rotation": [0, 0, 0, 1],
+              "shape": { "kind": "point" }, "speed": [0, 0], "gravity": [0, -0.32, 0],
+              "startRotation": [[0, 0], [0, 0], [0, 2.9]],
+              "angularVelocity": [[0, 0], [0, 0], [0.09, 0.23]]
+            },
+            "output": {
+              "material": "MoonWash", "shape": { "kind": "sprite" },
+              "size": [[0, 0.051], [0.12, 0.36], [0.32, 0.71], [0.59, 0.914], [1, 1.09]],
+              "opacity": [[0, 0.84], [0.06, 1], [0.38, 0.97], [0.63, 0.58], [1, 0]],
+              "bindings": { "age": { "particle": "phase" }, "red": { "param": "cinnabar" } }
+            }
+          }
+        },
+        "brush": {
+          "type": "emitter",
+          "settings": {
+            "space": "world", "lifetime": [0.628, 0.917], "startSize": [0.15, 0.302],
+            "startColorSpace": "linear", "startColor": { "from": [0.83, 0.95, 1, 0.85], "to": [1, 0.95, 0.71, 1] },
+            "motion": {
+              "position": [0, 0.12, 0.02], "rotation": [0, 0, 0, 1],
+              "shape": { "kind": "circle", "offset": [0, 0, 0], "angles": [0, 0, 0], "scale": [1, 1, 1], "radius": 0.081, "thickness": 0.75, "arc": 6.2831853 },
+              "speed": [1.82, 4.11], "gravity": [0, -2.25, 0],
+              "startRotation": [[0, 0], [0, 0], [0, 0]],
+              "angularVelocity": [[0, 0], [0, 0], [0, 0]]
+            },
+            "output": {
+              "material": "FlyingInk", "shape": { "kind": "stretched", "length": 3.87, "speed": 0.042 },
+              "size": [[0, 0.11], [0.143, 0.73], [0.37, 1.13], [0.61, 0.83], [1, 0.11]],
+              "opacity": [[0, 0.32], [0.115, 1], [0.53, 0.99], [0.82, 0.55], [1, 0]],
+              "bindings": {
+                "age": { "particle": "phase" }, "red": { "param": "cinnabar" },
+                "leaf": { "mul": [{ "particle": "index" }, 0.022] }
+              }
+            },
+            "outputs": {
+              "dew": {
+                "material": "FlyingInk", "shape": { "kind": "sprite" },
+                "size": [[0, 0.09], [0.19, 0.61], [0.6, 0.52], [1, 0.12]],
+                "opacity": [[0, 0], [0.1, 1], [0.73, 0.93], [1, 0]],
+                "bindings": { "age": { "particle": "phase" }, "red": { "param": "cinnabar" }, "leaf": 1 }
+              }
+            }
+          }
+        },
+        "spray": {
+          "type": "emitter",
+          "settings": {
+            "space": "world", "lifetime": [0.446, 0.909], "startSize": [0.048, 0.146],
+            "startColorSpace": "linear", "startColor": { "from": [0.92, 0.7, 0.54, 0.76], "to": [1, 1, 1, 1] },
+            "motion": {
+              "position": [0, 0.115, 0.04], "rotation": [0, 0, 0, 1],
+              "shape": { "kind": "sphere", "offset": [0, 0, 0], "angles": [0, 0, 0], "scale": [1, 1, 1], "radius": 0.079, "thickness": 0.8 },
+              "speed": [2.8, 5.19], "gravity": [0, -4.12, 0],
+              "startRotation": [[0, 0], [0, 0], [0, 6.28]],
+              "angularVelocity": [[0, 0], [0, 0], [-3.6, 3.6]]
+            },
+            "output": {
+              "material": "FlyingInk", "shape": { "kind": "sprite" },
+              "size": [[0, 0.39], [0.09, 0.96], [0.36, 1.13], [0.77, 0.68], [1, 0.27]],
+              "opacity": [[0, 0.54], [0.11, 1], [0.62, 0.98], [1, 0]],
+              "bindings": {
+                "age": { "particle": "phase" }, "red": { "param": "cinnabar" },
+                "leaf": { "add": [0.122, { "mul": [{ "particle": "index" }, 0.0098] }] }
+              }
+            }
+          }
+        }
+      },
+      "timeline": {
+        "bloom": { "kind": "burst", "layer": "seal", "count": 1 },
+        "rays": { "kind": "burst", "layer": "brush", "count": 34, "start": 0.014 },
+        "dust": { "kind": "burst", "layer": "spray", "count": 88, "start": 0.026 }
+      }
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "name": "@threert/materials",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Procedural surfaces, composable material programs and data-only validation for Three.js WebGPU.",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts",
+    "./nodes": "./src/nodes.ts",
+    "./catalog": "./src/catalog.ts",
+    "./authoring": "./src/authoring.ts",
+    "./cpu": "./src/cpu.ts"
+  },
+  "scripts": {
+    "test": "node --test \"test/*.test.ts\"",
+    "test:webgpu": "node test/webgpu.ts",
+    "typecheck": "tsc -p ."
+  },
+  "peerDependencies": {
+    "three": ">=0.187.0"
+  }
+}

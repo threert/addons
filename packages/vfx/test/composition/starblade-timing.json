@@ -1,0 +1,186 @@
+[
+  {
+    "id": "FX_Starblade_Slash",
+    "observed": [
+      {
+        "frame": 187,
+        "seconds": 3.11666656
+      },
+      {
+        "frame": 296,
+        "seconds": 4.9333334
+      }
+    ],
+    "fadeOut": 0.45,
+    "emitters": {
+      "WhirlInner": {
+        "hz": 30,
+        "life": [
+          0.1,
+          0.16
+        ],
+        "capacity": 20
+      },
+      "Dust": {
+        "hz": 12,
+        "life": [
+          0.6,
+          1
+        ],
+        "capacity": 30
+      },
+      "Shards": {
+        "hz": 26,
+        "life": [
+          0.3,
+          0.6
+        ],
+        "capacity": 60
+      },
+      "CutsDark": {
+        "hz": 5,
+        "life": [
+          0.26,
+          0.36
+        ],
+        "capacity": 12
+      },
+      "Sparks": {
+        "hz": 300,
+        "life": [
+          0.2,
+          0.45
+        ],
+        "capacity": 420
+      },
+      "Cuts": {
+        "hz": 9,
+        "life": [
+          0.2,
+          0.32
+        ],
+        "capacity": 24
+      },
+      "Whirl": {
+        "hz": 48,
+        "life": [
+          0.09,
+          0.15
+        ],
+        "capacity": 30
+      },
+      "CutsWide": {
+        "hz": 3,
+        "life": [
+          0.28,
+          0.4
+        ],
+        "capacity": 8
+      }
+    },
+    "light": {
+      "cycle": 0.15,
+      "release": 0.25,
+      "intensity": 12,
+      "curve": [
+        [
+          0,
+          0.6,
+          0.99999994,
+          0.99999994
+        ],
+        [
+          0.4,
+          1,
+          0.16666666,
+          0.16666666
+        ],
+        [
+          1,
+          0.6,
+          -0.6666666,
+          -0.6666666
+        ]
+      ]
+    }
+  },
+  {
+    "id": "FX_Starblade_GroundArc",
+    "observed": [
+      {
+        "frame": 78,
+        "seconds": 1.3
+      },
+      {
+        "frame": 171,
+        "seconds": 2.85000014
+      }
+    ],
+    "fadeOut": 0.5,
+    "emitters": {
+      "Arcs": {
+        "hz": 11,
+        "life": [
+          0.07,
+          0.14
+        ],
+        "capacity": 24
+      },
+      "Cracks": {
+        "hz": 13,
+        "life": [
+          0.1,
+          0.2
+        ],
+        "capacity": 24
+      },
+      "GroundGlow": {
+        "hz": 4,
+        "life": [
+          0.5,
+          0.8
+        ],
+        "capacity": 6
+      },
+      "Sparks": {
+        "hz": 26,
+        "life": [
+          0.3,
+          0.7
+        ],
+        "capacity": 60
+      }
+    },
+    "light": {
+      "cycle": 0.25,
+      "release": 0.25,
+      "intensity": 5,
+      "curve": [
+        [
+          0,
+          0.5,
+          1.6666666,
+          1.6666666
+        ],
+        [
+          0.3,
+          1,
+          -0.16666669,
+          -0.16666669
+        ],
+        [
+          0.6,
+          0.4,
+          -0.49999994,
+          -0.49999994
+        ],
+        [
+          1,
+          0.8,
+          1.0000001,
+          1.0000001
+        ]
+      ]
+    }
+  }
+]

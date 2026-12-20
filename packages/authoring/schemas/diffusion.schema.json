@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "format": {
+      "type": "string",
+      "const": "threert.diffusion/1"
+    },
+    "distanceMm": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "$ref": "#/$defs/__schema0"
+        },
+        {
+          "$ref": "#/$defs/__schema0"
+        },
+        {
+          "$ref": "#/$defs/__schema0"
+        }
+      ],
+      "items": false,
+      "minItems": 3,
+      "maxItems": 3,
+      "description": "Red, green and blue diffusion lengths in mm."
+    },
+    "millimetersPerUnit": {
+      "type": "number",
+      "minimum": 0.01,
+      "maximum": 1000000,
+      "description": "Physical length of a world unit."
+    },
+    "strength": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "samples": {
+      "type": "integer",
+      "minimum": 9,
+      "maximum": 129,
+      "description": "Maximum taps, including the center and antipodal pairs."
+    },
+    "depthFalloffMm": {
+      "type": "number",
+      "minimum": 0.01,
+      "maximum": 1000,
+      "description": "Rejection distance from the tangent plane in mm."
+    },
+    "normalThreshold": {
+      "type": "number",
+      "minimum": -1,
+      "maximum": 0.99,
+      "description": "Minimum accepted geometric normal dot product."
+    }
+  },
+  "required": [
+    "format"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "__schema0": {
+      "type": "number",
+      "minimum": 0.01,
+      "maximum": 300
+    }
+  }
+}

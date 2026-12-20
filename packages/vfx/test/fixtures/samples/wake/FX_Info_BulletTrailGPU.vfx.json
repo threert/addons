@@ -1,0 +1,176 @@
+{
+  "id": "FX_Info_BulletTrailGPU",
+  "finish": "idle",
+  "bindings": {
+    "source": {
+      "type": "point3",
+      "space": "world",
+      "missing": "freeze"
+    }
+  },
+  "layers": {
+    "wake": {
+      "type": "emitter",
+      "inputs": {
+        "position": {
+          "binding": "source"
+        }
+      },
+      "settings": {
+        "space": "local",
+        "importance": "primary",
+        "lifetime": 3,
+        "startSize": [
+          0.14,
+          0.42
+        ],
+        "startColor": {
+          "from": [
+            0.04,
+            0.2,
+            0.84,
+            2
+          ],
+          "to": [
+            0.1,
+            0.4,
+            1,
+            1
+          ]
+        },
+        "motion": {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "speed": [
+            0.25,
+            0.25
+          ],
+          "gravity": [
+            0,
+            0,
+            0
+          ],
+          "shape": {
+            "kind": "sphere",
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "angles": [
+              0,
+              0,
+              0
+            ],
+            "offset": [
+              0,
+              0,
+              0
+            ],
+            "radius": 0.22,
+            "thickness": 0.8181818181818181
+          },
+          "startRotation": [
+            [
+              0,
+              6.283185307179586
+            ],
+            [
+              0,
+              6.283185307179586
+            ],
+            [
+              0,
+              6.283185307179586
+            ]
+          ],
+          "angularVelocity": [
+            [
+              -3,
+              3
+            ],
+            [
+              2,
+              5
+            ],
+            [
+              -3,
+              3
+            ]
+          ],
+          "sweep": {
+            "kind": "wake",
+            "wobble": 0.14,
+            "cycle": {
+              "period": [
+                0.25,
+                0.62
+              ],
+              "repeat": true
+            }
+          }
+        },
+        "output": {
+          "material": "M_FX_Info_TrailCube",
+          "gain": 0.775,
+          "shape": {
+            "kind": "mesh",
+            "mesh": "cube"
+          },
+          "size": [
+            [
+              0,
+              0
+            ],
+            [
+              0.04,
+              1
+            ],
+            [
+              0.2,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "opacity": [
+            [
+              0,
+              0
+            ],
+            [
+              0.05,
+              1
+            ],
+            [
+              0.45,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "timeline": {
+    "launch": {
+      "kind": "burst",
+      "layer": "wake",
+      "count": 90
+    }
+  }
+}

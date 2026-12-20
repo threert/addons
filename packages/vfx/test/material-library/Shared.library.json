@@ -1,0 +1,101 @@
+{
+  "materials": {
+    "Blade": {
+      "source": {
+        "format": "threert.material-composition/1",
+        "model": "unlit",
+        "imports": { "shared": { "kind": "layer", "asset": "Seal" } },
+        "parameters": {
+          "ink": { "type": "color", "default": [0.15, 0.7, 0.95] },
+          "rate": { "type": "float", "unit": "cyclesPerSecond", "min": -2, "max": 2, "default": 0.18 }
+        },
+        "surfaces": {
+          "clear": { "color": [0, 0, 0], "opacity": 0 },
+          "face": { "call": "shared", "inputs": {
+            "uv": { "input": "uv" }, "clock": { "input": "time" }, "speed": { "param": "rate" }, "ink": { "param": "ink" }
+          } }
+        },
+        "layers": [
+          { "id": "base", "surface": "clear" },
+          { "id": "symbol", "surface": "face", "mask": 0.9 }
+        ]
+      }
+    },
+    "Flame": {
+      "source": {
+        "format": "threert.material-composition/1",
+        "model": "unlit",
+        "imports": { "ornament": { "kind": "layer", "asset": "Inlay" } },
+        "parameters": {
+          "ink": { "type": "color", "default": [0.95, 0.42, 0.07] },
+          "rate": { "type": "float", "unit": "cyclesPerSecond", "min": -2, "max": 2, "default": -0.13 }
+        },
+        "nodes": {
+          "upright": { "fn": "rotateUV", "inputs": { "uv": { "input": "uv" } }, "parameters": { "turns": 0.25 } }
+        },
+        "surfaces": {
+          "coal": { "color": [0, 0, 0], "opacity": 0 },
+          "fire": { "call": "ornament", "inputs": {
+            "uv": { "node": "upright" }, "clock": { "input": "time" }, "speed": { "param": "rate" }, "ink": { "param": "ink" }
+          } }
+        },
+        "layers": [
+          { "id": "base", "surface": "coal" },
+          { "id": "rising", "surface": "fire" }
+        ]
+      }
+    },
+    "Independent": {
+      "source": {
+        "format": "threert.material-composition/1",
+        "model": "unlit",
+        "imports": { "dot": { "kind": "mask", "asset": "Dot" } },
+        "nodes": { "cut": { "call": "dot", "inputs": { "point": { "input": "uv" } } } },
+        "surfaces": { "marker": { "color": [0.14, 0.73, 0.26] } },
+        "layers": [{ "id": "dot", "surface": "marker", "mask": { "node": "cut" } }]
+      }
+    }
+  },
+  "effects": [
+    {
+      "id": "BladeTest", "finish": "idle",
+      "params": {
+        "color": { "type": "color", "read": "live", "space": "linear-srgb", "default": [0.15, 0.7, 0.95] },
+        "speed": { "type": "float", "read": "live", "unit": "cyclesPerSecond", "range": [-2, 2], "default": 0.18 }
+      },
+      "layers": {
+        "plate": { "type": "emitter", "settings": {
+          "lifetime": 3, "space": "local", "startSize": 0.59, "startColor": [1, 1, 1, 1],
+          "motion": {
+            "position": [0, 0, 0], "rotation": [0, 0, 0, 1], "speed": [0, 0], "shape": { "kind": "point" },
+            "startRotation": [[0, 0], [0, 0], [0, 0]], "angularVelocity": [[0, 0], [0, 0], [0, 0]], "gravity": [0, 0, 0],
+            "velocity": { "linear": [0.002, 0, 0], "orbital": [0, 0, 0], "center": [0, 0, 0], "radial": 0, "multiplier": 1 }
+          },
+          "output": { "material": "Blade", "shape": { "kind": "stretched", "length": 1.45, "speed": 0 },
+            "bindings": { "ink": { "param": "color" }, "rate": { "param": "speed" } } }
+        } }
+      },
+      "timeline": { "print": { "kind": "burst", "layer": "plate", "count": 1 } }
+    },
+    {
+      "id": "FlameTest", "finish": "idle",
+      "params": {
+        "color": { "type": "color", "read": "live", "space": "linear-srgb", "default": [0.95, 0.42, 0.07] },
+        "speed": { "type": "float", "read": "live", "unit": "cyclesPerSecond", "range": [-2, 2], "default": -0.13 }
+      },
+      "layers": {
+        "plate": { "type": "emitter", "settings": {
+          "lifetime": 3, "space": "local", "startSize": 0.87, "startColor": [1, 1, 1, 1],
+          "motion": {
+            "position": [0, 0, 0], "rotation": [0, 0, 0, 1], "speed": [0, 0], "shape": { "kind": "point" },
+            "startRotation": [[0, 0], [0, 0], [0, 0]], "angularVelocity": [[0, 0], [0, 0], [0, 0]], "gravity": [0, 0, 0],
+            "velocity": { "linear": [0, 0, 0], "orbital": [0, 0, 0], "center": [0, 0, 0], "radial": 0, "multiplier": 1 }
+          },
+          "output": { "material": "Flame", "shape": { "kind": "sprite" },
+            "bindings": { "ink": { "param": "color" }, "rate": { "param": "speed" } } }
+        } }
+      },
+      "timeline": { "print": { "kind": "burst", "layer": "plate", "count": 1 } }
+    }
+  ]
+}

@@ -1,0 +1,177 @@
+{
+  "id": "FX_Starblade_FlyTrailGPU",
+  "finish": "idle",
+  "bindings": {
+    "source": {
+      "type": "point3",
+      "space": "world",
+      "missing": "freeze"
+    }
+  },
+  "layers": {
+    "wake": {
+      "type": "emitter",
+      "inputs": {
+        "position": {
+          "binding": "source"
+        }
+      },
+      "settings": {
+        "space": "local",
+        "importance": "primary",
+        "lifetime": 3,
+        "startSize": [
+          0.02,
+          0.06
+        ],
+        "startColor": {
+          "from": [
+            0.22,
+            0.86,
+            1,
+            1
+          ],
+          "to": [
+            0.86,
+            0.98,
+            1,
+            1
+          ]
+        },
+        "motion": {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "speed": [
+            0.8,
+            0.8
+          ],
+          "gravity": [
+            0,
+            -0.6,
+            0
+          ],
+          "shape": {
+            "kind": "sphere",
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "angles": [
+              0,
+              0,
+              0
+            ],
+            "offset": [
+              0,
+              0,
+              0
+            ],
+            "radius": 4.2,
+            "thickness": 0.9047619047619048
+          },
+          "startRotation": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "angularVelocity": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "sweep": {
+            "kind": "wake",
+            "wobble": 0.5,
+            "cycle": {
+              "period": [
+                0.3,
+                0.8
+              ],
+              "repeat": true
+            }
+          }
+        },
+        "output": {
+          "material": "M_FX_Starblade_GpuDot",
+          "gain": 0.75,
+          "shape": {
+            "kind": "stretched",
+            "length": 1,
+            "speed": 0.004125
+          },
+          "size": [
+            [
+              0,
+              0
+            ],
+            [
+              0.05,
+              1
+            ],
+            [
+              0.3,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "opacity": [
+            [
+              0,
+              0
+            ],
+            [
+              0.05,
+              1
+            ],
+            [
+              0.4,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "timeline": {
+    "launch": {
+      "kind": "burst",
+      "layer": "wake",
+      "count": 2200
+    }
+  }
+}
