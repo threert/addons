@@ -1,4 +1,10 @@
-import { warmupEffect, profileEffect, type EffectProfile, type EffectProbe } from '../performance/probe.ts'
+import {
+  warmupEffect,
+  profileEffect,
+  type EffectProfile,
+  type EffectProbe,
+  type ProfileOptions,
+} from '../performance/probe.ts'
 import {
   Group,
   PerspectiveCamera,
@@ -30,7 +36,9 @@ export interface EffectPlayerOptions {
 }
 type ProbeOptions<I extends EffectInputs, R extends keyof I> = EffectStart<I, R> & {
   duration?: number
+  compute?: (dt: number) => void
   render?: () => void
+  postprocess?: () => void
 }
 type ProbeArgs<I extends EffectInputs, R extends keyof I, T> = [R] extends [never]
   ? [options?: ProbeOptions<I, R> & T]
@@ -44,7 +52,7 @@ export interface EffectPlayer<I extends EffectInputs = EffectInputs, R extends k
     ...args: [R] extends [never] ? [options?: EffectStart<I>] : [options: EffectStart<I, R>]
   ): EffectHandle<I>
   warmup(...args: ProbeArgs<I, R, { times?: readonly number[] }>): Promise<void>
-  profile(...args: ProbeArgs<I, R, unknown>): Promise<EffectProfile>
+  profile(...args: ProbeArgs<I, R, ProfileOptions>): Promise<EffectProfile>
   update(dt: number): DrawStats | undefined
   dispose(): Promise<void>
 }
@@ -121,7 +129,13 @@ export async function createEffectPlayer(
     available()
     check(!plays.size, '/probe', 'expected an idle player')
     check(renderer && camera, '/probe', 'expected a renderer and camera')
-    const { duration = Number.isFinite(effect.duration) ? effect.duration : 3, render, ...start } = options
+    const {
+      duration = Number.isFinite(effect.duration) ? effect.duration : 3,
+      compute,
+      render,
+      postprocess,
+      ...start
+    } = options
     check(duration <= effect.duration, '/probe/duration', 'cannot exceed the effect duration')
     busy = true
     try {
@@ -135,8 +149,15 @@ export async function createEffectPlayer(
           duration,
           update(dt) {
             play.tick(dt)
-            simulation?.update(dt)
           },
+          compute:
+            simulation || compute
+              ? dt => {
+                  simulation?.update(dt)
+                  compute?.(dt)
+                }
+              : undefined,
+          postprocess,
           render:
             render ??
             (() => {
@@ -161,8 +182,8 @@ export async function createEffectPlayer(
     warmup({ times, ...options } = {}) {
       return probe(options, p => warmupEffect(p, times))
     },
-    profile(options = {}) {
-      return probe(options, profileEffect)
+    profile({ stages, ...options } = {}) {
+      return probe(options, p => profileEffect(p, { stages }))
     },
     root,
     get active() {
@@ -195,17 +216,22 @@ export async function createEffectPlayer(
       check(Number.isFinite(dt) && dt >= 0, '/dt', 'expected nonnegative seconds')
       busy = true
       try {
-        // All simulations share one clock. Reach the nearest boundary before
-        // releasing its slot or starting another cycle at time zero.
-        if (effect.loop && plays.size)
+        if (effect.loop && plays.size) {
           check(dt / effect.duration <= 4096, '/dt', 'too many loops in one update')
+          if (!simulation) {
+            for (const p of plays) p.advanceLoop(dt)
+            return undefined
+          }
+        }
+        // Simulation slots share a clock. Advance to the nearest boundary
+        // before releasing a slot or starting another cycle at time zero.
         let left = dt,
           advanced = 0
         do {
           let step = left,
             scale = dt
-          if (simulation || effect.loop) for (const p of plays) step = Math.min(step, p.remaining)
-          const finished: ReturnType<typeof startPlay>[] = []
+          if (simulation) for (const p of plays) step = Math.min(step, p.remaining)
+          let finished: ReturnType<typeof startPlay>[] | undefined
           let stats: DrawStats | undefined
           try {
             for (const p of plays) {
@@ -213,20 +239,22 @@ export async function createEffectPlayer(
                 p.tick(step)
               } finally {
                 if (p.remaining === 0) {
+                  finished ??= []
                   finished.push(p)
                   scale = Math.max(scale, p.handle.elapsed)
                 }
               }
             }
             stats = simulation?.update(step)
+            if (!finished) return stats
             for (const p of finished) p.finish()
           } catch (error) {
+            if (!finished) throw error
             releaseDrawResources(
               finished.map(p => p.handle),
               error,
             )
           }
-          if (!finished.length) return stats
           advanced += step
           left = dt - advanced
           // Rounding at a cycle boundary must not produce another time-zero update.

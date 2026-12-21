@@ -61,6 +61,7 @@ test('probes reuse prepared resources, reach late cues and leave live playback a
   assert.deepEqual(seen, [0, 0.5, 0.9])
   const report = await player.profile()
   assert.equal(report.frames, 60)
+  assert.equal(report.stages, undefined)
   assert.equal(report.gpuMs, null)
   assert.equal(report.draws.avg, 1)
   assert.equal(report.triangles.peak, 2)
@@ -125,4 +126,121 @@ test('custom effects use seconds, validate poses before drawing and count multip
   assert.equal(result.draws.peak, 2)
   assert.equal(result.triangles.p95, 4)
   assert.equal(renderer.info.autoReset, true)
+})
+
+test('each offline pose advances automatic Three frame caches and restores the host clock', async () => {
+  const { renderer } = host()
+  let frame = 0
+  renderer.frameAutoUpdate = true
+  renderer.updateFrame = function () {
+    assert.equal(this.frameAutoUpdate, false)
+    frame++
+  }
+  const seen = []
+  const probe = { renderer, duration: 0.05, update() {}, render: () => seen.push(frame) }
+  await warmupEffect(probe, [0, 0.01])
+  assert.equal(renderer.frameAutoUpdate, true)
+  await profileEffect(probe, { stages: true })
+  assert.deepEqual(seen, [1, 2, 3, 4, 5])
+  assert.equal(renderer.frameAutoUpdate, true)
+  const broken = {
+    ...probe,
+    render() {
+      throw Error('aborted')
+    },
+  }
+  await assert.rejects(warmupEffect(broken), /aborted/)
+  assert.equal(renderer.frameAutoUpdate, true)
+  await assert.rejects(profileEffect(broken), /aborted/)
+  assert.equal(renderer.frameAutoUpdate, true)
+  renderer.frameAutoUpdate = false
+  const last = frame
+  await warmupEffect(probe)
+  await profileEffect(probe)
+  assert.equal(frame, last)
+  assert.equal(renderer.frameAutoUpdate, false)
+})
+
+test('stage profiling preserves order, per-callback counters and peak frames without timestamps', async () => {
+  const { renderer } = host()
+  let frame = -1
+  const events = []
+  const probe = {
+    renderer,
+    duration: 0.05,
+    update(dt) {
+      frame++
+      events.push(['update', dt])
+    },
+    compute(dt) {
+      events.push(['compute', dt])
+    },
+    render(...args) {
+      assert.deepEqual(args, [])
+      events.push(['render'])
+      renderer.render()
+      if (frame === 1) renderer.render()
+    },
+    postprocess() {
+      events.push(['postprocess'])
+      renderer.render()
+    },
+  }
+  const report = await profileEffect(probe, { stages: true })
+  const { update, compute, render, postprocess } = report.stages
+  assert.equal(report.frames, 3)
+  assert.equal(update.draws.avg, 0)
+  assert.equal(compute.gpuMs, null)
+  assert.equal(render.gpuMs, null)
+  assert.equal(render.draws.peakFrame, 1)
+  assert.equal(render.triangles.peak, 4)
+  assert.equal(postprocess.draws.avg, 1)
+  assert.equal(report.draws.peak, 3)
+  assert.equal(report.draws.peakFrame, 1)
+  assert.equal(report.triangles.peak, 6)
+  assert.ok(render.cpuMs.p95 >= 0)
+  const expected = [0, 1 / 60, 1 / 60].flatMap(dt => [
+    ['update', dt],
+    ['compute', dt],
+    ['render'],
+    ['postprocess'],
+  ])
+  assert.deepEqual(events, expected)
+  events.length = 0
+  await warmupEffect(probe, [0, 1 / 60, 2 / 60])
+  assert.deepEqual(events, expected)
+})
+
+test('player profiles only supplied stages and recovers when an optional pass fails', async t => {
+  const setup = host()
+  const player = await createEffectPlayer(
+    defineEffect({
+      duration: 0.05,
+      create: () => ({ object: new Group(), dispose() {} }),
+    }),
+    setup,
+  )
+  t.after(() => player.dispose())
+  await assert.rejects(
+    player.profile({
+      stages: true,
+      postprocess() {
+        throw Error('post failed')
+      },
+    }),
+    /post failed/,
+  )
+  assert.equal(setup.renderer.info.autoReset, true)
+  const report = await player.profile({ stages: true })
+  assert.deepEqual(Object.keys(report.stages), ['update', 'render'])
+  const all = await player.profile({
+    stages: true,
+    compute() {},
+    postprocess() {
+      setup.renderer.render()
+    },
+  })
+  assert.deepEqual(Object.keys(all.stages), ['update', 'compute', 'render', 'postprocess'])
+  assert.equal(all.draws.avg, 2)
+  assert.equal(player.active, 0)
 })

@@ -2,7 +2,7 @@ import { createScenePipeline } from '@threert/vfx/webgpu/runtime'
 import * as T from 'three/webgpu'
 import { vec2, vec3, vec4, screenUV, texture, smoothstep } from 'three/tsl'
 import { bloom } from 'three/addons/tsl/display/BloomNode.js'
-import { gpuTime, measure, type ByLayer, type Playback } from './measure.ts'
+import { measure, type ByLayer, type Playback } from './measure.ts'
 
 export interface Settings {
   width: number
@@ -42,7 +42,7 @@ export async function preview(
   const errors: string[] = []
   device.addEventListener('uncapturederror', e => errors.push(e.error.message))
   device.pushErrorScope('validation')
-  const renderer = new T.WebGPURenderer({ device, antialias: true, alpha: false, trackTimestamp: timestamps })
+  const renderer = new T.WebGPURenderer({ device, antialias: true, alpha: false })
   const scene = new T.Scene()
   const camera = new T.OrthographicCamera(
     (-extent * width) / side,
@@ -107,7 +107,6 @@ export async function preview(
         renderer.info.reset()
         draw()
         present.render()
-        await gpuTime(renderer, timestamps)
         await device.queue.onSubmittedWorkDone()
       }
       const firstStart = performance.now()
@@ -126,13 +125,9 @@ export async function preview(
           await device.queue.onSubmittedWorkDone()
           firstFrameMs = performance.now() - firstStart
         }
-        if (!steps.includes(f)) {
-          await gpuTime(renderer, timestamps)
-          continue
-        }
+        if (!steps.includes(f)) continue
         if (capture)
           await capture(f, renderer.domElement.toDataURL(quality ? 'image/jpeg' : 'image/png', quality || 1))
-        await gpuTime(renderer, timestamps)
         rows.push({ f, draws, triangles })
         if (errors.length) throw Error(errors[0])
       }
@@ -160,7 +155,6 @@ export async function preview(
         draw()
         const { drawCalls: draws, triangles } = renderer.info.render
         present.render()
-        await gpuTime(renderer, timestamps)
         await device.queue.onSubmittedWorkDone()
         const bytes = renderer.info.memory.total
         const layers: ByLayer | undefined = settings.layers ? new Map() : undefined

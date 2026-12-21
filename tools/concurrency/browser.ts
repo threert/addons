@@ -1,6 +1,6 @@
 import { OrthographicCamera, RenderTarget, REVISION, Scene, WebGPURenderer } from 'three/webgpu'
 import { workloads } from '../../tests/fixtures/presets/index.ts'
-import { gpuTime } from '../preview/measure.ts'
+import { createPassTimer } from '@threert/vfx/webgpu/runtime'
 import { summarize, type Sample } from '../preview/report.ts'
 import { stress } from './stress.ts'
 import { grid, launch, type Mode, modes } from './play.ts'
@@ -31,8 +31,7 @@ function compare(actual: Uint8Array[], expected: Uint8Array[]) {
 // Use an independent renderer per mode so asset caches do not favor the last run.
 async function measure(device: GPUDevice, workload: Workload, mode: Mode, frames: number, heavy: boolean) {
   const { preset, count } = workload
-  const timestamps = device.features.has('timestamp-query')
-  const renderer = new WebGPURenderer({ device, trackTimestamp: timestamps, antialias: false, alpha: true })
+  const renderer = new WebGPURenderer({ device, antialias: false, alpha: true })
   const target = new RenderTarget(width, height)
   const scene = new Scene()
   const aspect = width / height
@@ -50,7 +49,8 @@ async function measure(device: GPUDevice, workload: Workload, mode: Mode, frames
     renderer.setClearColor(0, 0)
     renderer.setRenderTarget(target)
     renderer.render(scene, camera)
-    await gpuTime(renderer, timestamps)
+    await device.queue.onSubmittedWorkDone()
+    const timer = createPassTimer(renderer)
     const memory = renderer.info.memory
     const bytes = () => memory.total - memory.readbackBuffersSize - memory.programsSize
     const baseline = bytes()
@@ -69,6 +69,7 @@ async function measure(device: GPUDevice, workload: Workload, mode: Mode, frames
         const previous = time
         time = preset.duration * phase
         renderer.info.reset()
+        timer?.begin()
         const start = performance.now()
         play.update(time, time - previous)
         const updated = performance.now()
@@ -76,8 +77,8 @@ async function measure(device: GPUDevice, workload: Workload, mode: Mode, frames
         renderer.render(scene, camera)
         const end = performance.now()
         const { drawCalls: draws, triangles } = renderer.info.render
-        const gpuMs = await gpuTime(renderer, timestamps)
-        if (!timestamps) await device.queue.onSubmittedWorkDone()
+        const gpuMs = (await timer?.end()) ?? null
+        if (!timer) await device.queue.onSubmittedWorkDone()
         if (i <= warmup) continue
         samples.push({ updateMs: updated - start, renderMs: end - updated, gpuMs, draws, triangles })
         peakBytes = Math.max(peakBytes, bytes() - baseline)

@@ -170,6 +170,27 @@ test('looping simulations restart finite launches or preserve a manually sustain
   }
 })
 
+test('shared particle simulations keep staggered anchors on the same clock', async t => {
+  const seen = [[], []]
+  const player = await make(
+    t,
+    {
+      loop: true,
+      layers: { point: native({ create: component(({ seed, time }) => seen[seed].push(time)) }) },
+      simulation: simulation({ definition: definition(), programs: [program()] }),
+    },
+    { maxPlays: 2, renderer: { ...mock }, camera: new PerspectiveCamera() },
+  )
+  player.play()
+  player.update(0.75)
+  player.play({ seed: 1 })
+  player.update(0.5)
+  assert.deepEqual(seen, [
+    [0, 0.75, 1, 0, 0.25],
+    [0, 0.25, 0.5],
+  ])
+})
+
 test('decimal cycles reach the terminal cue without extra time-zero callbacks', async t => {
   let starts = 0,
     ends = 0
@@ -190,6 +211,90 @@ test('decimal cycles reach the terminal cue without extra time-zero callbacks', 
   assert.equal(handle.elapsed, 10)
   assert.equal(starts, 101)
   assert.equal(ends, 100)
+})
+
+test('staggered native loops only visit their own boundaries', async t => {
+  const count = 64
+  const frames = Array.from({ length: count }, () => [])
+  const player = await make(
+    t,
+    {
+      loop: true,
+      timeline: [{ signal: 'done', at: 1 }],
+      create: component(frame => {
+        if (frame.time === 1) assert.equal(frame.since('done'), 0)
+        frames[frame.seed].push(frame)
+      }),
+    },
+    { maxPlays: count },
+  )
+  for (let seed = 0; seed < count; seed++) {
+    player.play({ seed })
+    player.update(0.0001)
+  }
+  player.update(0.99)
+  for (const list of frames) list.length = 0
+  player.update(1 / 60)
+  for (const [i, list] of frames.entries()) {
+    assert.equal(list.length, 3)
+    const [end, start, tail] = list
+    assert.deepEqual([end.time, start.time, start.dt], [1, 0, 0])
+    assert.ok(Math.abs(tail.time - ((count - i) * 0.0001 + 0.99 + 1 / 60 - 1)) < 1e-12)
+    assert.ok(Math.abs(end.dt + tail.dt - 1 / 60) < 1e-12)
+  }
+  player.update(1 / 60)
+  for (const list of frames) assert.equal(list.length, 4)
+})
+
+test('one loop crossing does not split a neighbor or its drain', async t => {
+  const trace = [[], []]
+  const player = await make(
+    t,
+    {
+      loop: true,
+      create: component(({ seed, time, dt }) => trace[seed].push([time, dt])),
+    },
+    { maxPlays: 2 },
+  )
+  player.play()
+  player.update(0.875)
+  const neighbor = player.play({ seed: 1 })
+  neighbor.stop(0.375)
+  player.update(0.25)
+  assert.deepEqual(trace[1], [
+    [0, 0],
+    [0.25, 0.25],
+  ])
+  player.update(0.25)
+  assert.equal(neighbor.disposed, true)
+  assert.deepEqual(trace[0].slice(-4), [
+    [1, 0.125],
+    [0, 0],
+    [0.125, 0.125],
+    [0.375, 0.25],
+  ])
+})
+
+test('an independent loop frees only the failed play at the end or restart', async t => {
+  for (const failure of [1, 0]) {
+    const player = await make(
+      t,
+      {
+        loop: true,
+        create: component(({ seed, elapsed, time }) => {
+          if (seed === 1 && elapsed === 1 && time === failure) throw Error('boundary')
+        }),
+      },
+      { maxPlays: 2 },
+    )
+    const play = player.play({ seed: 1 })
+    const other = player.play()
+    assert.throws(() => player.update(1.25), /boundary/)
+    assert.equal(play.disposed, true)
+    assert.equal(other.disposed, false)
+    assert.equal(player.active, 1)
+    player.update(0)
+  }
 })
 
 test('a staggered loop and a draining play retain separate clocks and cleanup', async t => {

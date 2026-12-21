@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { distribution, summarize, formatPreview } from '../../tools/preview/report.ts'
-import { gpuTime, measure } from '../../tools/preview/measure.ts'
+import { measure } from '../../tools/preview/measure.ts'
 
 test('preview reports the nearest-rank P95 and preserves the peak', () => {
   const values = Array.from({ length: 20 }, (_, i) => 20 - i)
@@ -11,8 +11,7 @@ test('preview reports the nearest-rank P95 and preserves the peak', () => {
   for (const bad of [[], [-1], [NaN], [Infinity]]) assert.throws(() => distribution(bad))
 })
 
-test('missing timestamps stay unavailable and zero counts remain valid', async () => {
-  assert.equal(await gpuTime({}, false), null)
+test('missing timestamps stay unavailable and zero counts remain valid', () => {
   const frame = { draws: 0, triangles: 0, updateMs: 0, renderMs: 0, gpuMs: 0 }
   const report = summarize([frame, { ...frame, gpuMs: null }])
   const text = formatPreview({ width: 1920, height: 1080, ...report })
@@ -34,7 +33,14 @@ test('preview excludes the background and post draws and only counts current com
         render.drawCalls = render.triangles = compute.frameCalls = 0
       },
     },
-    resolveTimestampsAsync: async kind => (kind === 'render' ? 1 : 2),
+    backend: {
+      isWebGPUBackend: true,
+      beginTimer() {},
+      async endTimer() {
+        return { start: 0, delta: 1 + 2 * compute.frameCalls }
+      },
+      resolveTimestamps() {},
+    },
     getRenderObjectFunction: () => hook,
     setRenderObjectFunction: fn => {
       hook = fn
@@ -45,6 +51,7 @@ test('preview excludes the background and post draws and only counts current com
     },
   }
   const device = { features: new Set(['timestamp-query']), queue: { onSubmittedWorkDone: async () => {} } }
+  renderer.backend.device = device
   const root = {},
     layers = new Map([['sparks', { draws: 0, triangles: 0 }]])
   const play = {

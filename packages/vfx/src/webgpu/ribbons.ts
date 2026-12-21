@@ -98,8 +98,8 @@ export class StripBatch {
     this.vertices = new T.InterleavedBuffer(
       new Float32Array(this.capacity * 2 * this.width),
       this.width,
-    ).setUsage(T.DynamicDrawUsage)
-    this.indices = new T.BufferAttribute(new Uint32Array(this.capacity * 6), 1).setUsage(T.DynamicDrawUsage)
+    ).setUsage(T.StreamDrawUsage)
+    this.indices = new T.BufferAttribute(new Uint32Array(this.capacity * 6), 1).setUsage(T.StreamDrawUsage)
     const field = (name: string, n: number, offset: number) =>
       geo.setAttribute(name, new T.InterleavedBufferAttribute(this.vertices, n, offset))
     field('position', 3, 0)

@@ -32,6 +32,12 @@ export async function run() {
   const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 4)
   camera.position.z = 1
   const coverage: number[] = []
+  let geometryWrites = 0
+  const write = device.queue.writeBuffer
+  device.queue.writeBuffer = function (buffer, offset, data, start, length) {
+    if (buffer.usage & (GPUBufferUsage.VERTEX | GPUBufferUsage.INDEX)) geometryWrites++
+    write.call(this, buffer, offset, data, start, length)
+  }
   const errors: string[] = []
   device.onuncapturederror = event => errors.push(event.error.message)
   device.pushErrorScope('validation')
@@ -42,6 +48,13 @@ export async function run() {
     for (const time of [0, 1, 2, 0]) {
       mesh.geometry = geometry.update({ time })
       renderer.render(scene, camera)
+      // A second view of the same pose must reuse the first view's buffers.
+      const afterFirst = geometryWrites
+      renderer.render(scene, camera)
+      check(
+        geometryWrites === afterFirst,
+        'Second view re-uploaded ' + (geometryWrites - afterFirst) + ' geometry buffers',
+      )
       const pixels = await renderer.readRenderTargetPixelsAsync(target, 0, 0, 64, 64)
       const width = (time + 1) * 16
       const left = 36 - width / 2
@@ -65,6 +78,7 @@ export async function run() {
     check(!errors.length, errors.join('\n'))
     return { adapter: { vendor: adapter.info.vendor, architecture: adapter.info.architecture }, coverage }
   } finally {
+    device.queue.writeBuffer = write
     renderer.setRenderTarget(null)
     material.dispose()
     geometry.dispose()

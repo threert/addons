@@ -1,6 +1,6 @@
 import {
   BufferGeometry,
-  DynamicDrawUsage,
+  StreamDrawUsage,
   type BufferAttribute,
   type InterleavedBufferAttribute,
 } from 'three/webgpu'
@@ -25,7 +25,8 @@ export function nativeGeometry(value: unknown): value is BufferGeometry {
 
 function changed(a: BufferAttribute | InterleavedBufferAttribute, initial: boolean) {
   const buffer = 'isInterleavedBufferAttribute' in a ? a.data : a
-  if (initial) buffer.setUsage(DynamicDrawUsage)
+  // Explicit version bumps let a second view reuse the same GPU buffers.
+  if (initial) buffer.setUsage(StreamDrawUsage)
   else buffer.needsUpdate = true
 }
 

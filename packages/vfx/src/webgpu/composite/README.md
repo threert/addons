@@ -149,7 +149,7 @@ Use an idle player with an initialized WebGPU renderer and camera. Run during lo
 
 ```ts
 await player.warmup()
-const report = await player.profile() // Optional development check
+const report = await player.profile({ stages: true }) // Optional development check
 console.log(report.cpuMs.p95, report.gpuMs?.p95, report.draws.peak)
 player.play()
 ```
@@ -159,6 +159,8 @@ Each call borrows prepared resources for one temporary play and releases it on e
 Warmup draws six poses across the timeline. Use `player.warmup({ times: [0, 0.35, 0.8] })` for short-lived materials, in increasing seconds before the end. Unseen variants and resources recreated on each play can still incur startup work.
 
 Profile advances at 60 Hz and resets renderer counters per sample. It reports average, P95 and peak CPU submission time, GPU timeline time, draws and triangles for the whole scene. GPU timestamps include raw WebGPU submissions and idle gaps between markers. Without the device feature `timestamp-query`, GPU time is null. Run this measurement outside the live frame loop.
+
+Pass `stages: true` to measure update, simulation or custom compute, rendering and any explicit postprocessing separately. Each metric includes a zero-based `peakFrame`. A combined render graph stays in one stage. See the [performance guide](../../../PERFORMANCE.md) for examples and timing limits.
 
 For a custom effect import `warmupEffect` or `profileEffect` from `@threert/vfx/webgpu`. Supply a fresh playback for each call and dispose it afterwards. Both functions advance that playback using synchronous callbacks.
 
@@ -190,7 +192,7 @@ The preview warms up, then measures a fresh playback at 60 steps per second, 192
 - Peak extra bytes and the signed delta after disposal use the renderer's resource counter relative to a warmed host after the first playback. Drivers, shader caches and untracked allocations are outside this estimate. Extra scene roots fail the preview.
 - `--side` rotates the camera about 38 degrees. Export `previewPipeline = true` from a source module to enable opaque capture and scene sampling. An optional numeric `previewExtent` sets the half-height of the orthographic frame.
 - CPU update measures the playback step. CPU render covers scene and postprocessing submission. Image encoding, file writes and timestamp readback are outside the timings.
-- GPU time sums timestamped renderer passes including postprocessing. It shows `n/a` without timestamp support. CPU and GPU workloads can overlap.
+- GPU time spans the first through last timestamped Three.js pass, including postprocessing and any intervening gaps. It shows `n/a` without timestamp support. CPU and GPU workloads can overlap.
 - Draw calls and triangles use scene renderer counters with the empty background subtracted. They exclude postprocessing.
 - `--layers` also counts submissions by layer, groups the shared simulation under `@simulation` and times native update callbacks. Layer instrumentation adds CPU work.
 

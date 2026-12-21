@@ -103,3 +103,21 @@ test('Tidal Iris shares compute across views and samples live opaque color and d
   const { data } = await runBrowser(new URL('./iris.ts', import.meta.url))
   t.diagnostic(JSON.stringify(data))
 })
+
+test('offline profiles time Three.js compute, render and post passes separately from native work', {
+  timeout: 30000,
+}, async t => {
+  const {
+    data: { timestamps, report },
+  } = await runBrowser(new URL('./stage-profile.ts', import.meta.url))
+  assert.equal(report.frames, 3)
+  assert.equal(report.stages.update.gpuMs, null)
+  assert.equal(report.gpuMs !== null, timestamps)
+  for (const key of ['compute', 'render', 'postprocess']) {
+    const stage = report.stages[key]
+    assert.ok(stage.cpuMs.p95 >= 0)
+    assert.equal(stage.gpuMs !== null, timestamps, key)
+    if (timestamps) assert.ok(stage.gpuMs.peakFrame >= 0 && stage.gpuMs.peakFrame < 3)
+  }
+  t.diagnostic(JSON.stringify({ timestamps, gpu: report.gpuMs }))
+})

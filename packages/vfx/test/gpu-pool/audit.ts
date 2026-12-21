@@ -41,7 +41,10 @@ export function monitor() {
     write = queue.writeBuffer,
     draw = pass.drawIndirect
   const live = new Set<GPUBuffer>()
+  // r188 initializes storage with one aligned zero upload instead of mappedAtCreation.
+  const fresh = new WeakSet<GPUBuffer>()
   const totals = {
+    initializedBytes: 0,
     created: 0,
     destroyed: 0,
     indirectDraws: 0,
@@ -55,6 +58,7 @@ export function monitor() {
     const b = create.call(this, descriptor)
     if (b.label.startsWith('VFX pool | ')) {
       live.add(b)
+      if (b.label === 'VFX pool | particles' && !descriptor.mappedAtCreation) fresh.add(b)
       totals.created++
     }
     return b
@@ -72,7 +76,17 @@ export function monitor() {
       const unit = 'BYTES_PER_ELEMENT' in data ? Number(data.BYTES_PER_ELEMENT) : 1
       const bytes = length === undefined ? data.byteLength - start * unit : length * unit
       totals.uploaded += bytes
-      if (b.label !== 'VFX pool | input' && b.label !== 'VFX pool | indirect') totals.stateBytes += bytes
+      if (
+        fresh.delete(b) &&
+        offset === 0 &&
+        start === 0 &&
+        bytes === b.size &&
+        data instanceof Uint8Array &&
+        data.every(x => x === 0)
+      ) {
+        totals.initializedBytes += bytes
+      } else if (b.label !== 'VFX pool | input' && b.label !== 'VFX pool | indirect')
+        totals.stateBytes += bytes
     }
     write.call(this, b, offset, data, start, length)
   }
