@@ -121,12 +121,16 @@ test('setup stops on an unexpected account or a conflicting custom domain', asyn
     Response.json({
       success: true,
       result: path.includes('/r2/')
-        ? { name: 'threert' }
+        ? { name: 'threert-apps' }
         : path.startsWith('zones?')
           ? [{ name: 'threert.dev', account: { id }, status: 'active' }]
           : [{ hostname: 'vfx.threert.dev', service }],
     })
   await checkAccount(api(config.account_id, config.name))
+  await assert.rejects(
+    checkAccount(async () => Response.json({ success: true, result: { name: 'unrelated' } }), false),
+    /Unexpected bucket/,
+  )
   await assert.rejects(checkAccount(api('different', config.name)), /zone/)
   await assert.rejects(checkAccount(api(config.account_id, 'unrelated')), /different Worker/)
 })

@@ -10,7 +10,7 @@
   "r2_buckets": [
     {
       "binding": "MEDIA",
-      "bucket_name": "threert"
+      "bucket_name": "threert-apps"
     }
   ],
   "routes": [

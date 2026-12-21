@@ -1,6 +1,6 @@
 # ThreeRT VFX website
 
-The site serves an interactive WebGPU gallery at [vfx.threert.dev](https://vfx.threert.dev). Its Worker reads a fixed list of demo objects from the private `threert` R2 bucket. The site makes those objects public through its own domain. Other bucket contents stay outside the site's routes.
+The site serves an interactive WebGPU gallery at [vfx.threert.dev](https://vfx.threert.dev). Its Worker reads a fixed list of demo objects from the private `threert-apps` R2 bucket. The site makes those objects public through its own domain. Other bucket contents stay outside the site's routes.
 
 Run commands from the repository root with Node.js 24.12 or later.
 
@@ -8,7 +8,7 @@ Run commands from the repository root with Node.js 24.12 or later.
 
 1. Check out the branch containing the site and run `npm ci`. Sign in to GitHub CLI with `gh auth login` as an administrator of `threert/addons`.
 2. Extract both media archives into the same directory. Pass the resulting `media` folder to the commands below. It should contain `covers`, `fx`, `frontier`, `live`, `motion` and `world`. The default path is `sites/vfx/.cache/media`.
-3. Check the Cloudflare account ID in [wrangler.json](wrangler.json). The account must hold the active `threert.dev` zone and the existing `threert` bucket. Leave the bucket private. Check that `vfx.threert.dev` is available or already points to `threert-vfx`.
+3. Check the Cloudflare account ID in [wrangler.json](wrangler.json). The account must hold the active `threert.dev` zone and the existing `threert-apps` bucket. Keep the shared bucket private. Only the VFX Worker should serve entries in the VFX manifest. Check that `vfx.threert.dev` is available or already points to `threert-vfx`.
 4. Create scoped API tokens and put them in the ignored `.env.local` at the repository root. Keep the token values out of commits, terminal history, chat and CI logs.
 
 | Variable | Permissions |
@@ -28,7 +28,7 @@ npm run verify-local:vfx -- /path/to/media
 npm run setup:vfx -- /path/to/media
 ```
 
-Setup checks the account, custom domain ownership and local checksums. It uploads missing objects under `vfx/<sha256>/<relative-path>`, verifies every remote file by reading it back, and sets or replaces the repository secret `VFX_CLOUDFLARE_API_TOKEN` through GitHub CLI on standard input. Rerunning it skips existing valid objects. It stops on a mismatch and never deletes objects. A successful setup leaves production unchanged until deployment.
+Setup checks the account, custom domain ownership and local checksums. It uploads missing objects under `threert-apps/vfx/<sha256>/<relative-path>`, verifies every remote file by reading it back, and sets or replaces the repository secret `VFX_CLOUDFLARE_API_TOKEN` through GitHub CLI on standard input. Rerunning it skips existing valid objects. It stops on a mismatch and never deletes objects. A successful setup leaves production unchanged until deployment.
 
 If different people administer storage and GitHub, the storage owner can run `npm run upload:vfx -- /path/to/media` with only the storage token. The repository administrator can then add the deploy token as `VFX_CLOUDFLARE_API_TOKEN` under **Settings → Secrets and variables → Actions**. To verify with the deploy token outside CI, set it as `CLOUDFLARE_API_TOKEN` and run `npm run verify:vfx`.
 
