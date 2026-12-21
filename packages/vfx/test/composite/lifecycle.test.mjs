@@ -240,3 +240,147 @@ test('terminal callbacks deliver dependent signals before cleanup', async t => {
   assert.deepEqual(trace, [[0, { power: 7 }]])
   assert.equal(player.active, 0)
 })
+
+test('a held timeline keeps its pose and live bindings until resumed once', async t => {
+  const samples = []
+  const player = await make(t, {
+    holdAt: 0.25,
+    inputs: { gain: 1 },
+    timeline: [
+      { at: 0.25, signal: 'start' },
+      { at: 0.5, signal: 'mid' },
+      { at: 1, signal: 'end' },
+    ],
+    create: component(({ time, dt, elapsed, inputs, since }) =>
+      samples.push([time, dt, elapsed, inputs.gain, since('start'), since('mid'), since('end')]),
+    ),
+  })
+  const p = player.play()
+  player.update(2)
+  assert.deepEqual(samples.at(-1), [0.25, 0.25, 2, 1, 1.75, Infinity, Infinity])
+  p.setInput('gain', 4)
+  player.update(30000)
+  assert.deepEqual(samples.at(-1), [0.25, 0, 30002, 4, 30001.75, Infinity, Infinity])
+  p.resume()
+  player.update(0.125)
+  assert.equal(samples.at(-1)[0], 0.375)
+  p.resume()
+  player.update(0.25)
+  assert.equal(samples.at(-1)[5], 0.125)
+  player.update(20)
+  assert.equal(p.disposed, true)
+  assert.deepEqual(samples.at(-1).slice(0, 4), [1, 0.375, 30002.75, 4])
+  assert.deepEqual(samples.at(-1).slice(5), [0.5, 0])
+  p.resume()
+})
+test('early resume skips to the hold point and clocks crossed cues at the transition', async t => {
+  let latest
+  const player = await make(t, {
+    holdAt: 0.5,
+    timeline: [
+      { at: 0.4, signal: 'early' },
+      { at: 0.625, signal: 'late' },
+    ],
+    create: component(({ time, dt, since }) => {
+      latest = [time, dt, since('early'), since('late')]
+    }),
+  })
+  const p = player.play()
+  player.update(0.125)
+  p.resume()
+  player.update(0.25)
+  assert.deepEqual(latest, [0.75, 0.25, 0.25, 0.125])
+  player.update(1)
+  assert.equal(p.elapsed, 0.625)
+  assert.equal(player.active, 0)
+})
+test('interrupt freezes a held pose or the active continuation for the full tail', async t => {
+  const samples = []
+  const player = await make(
+    t,
+    {
+      holdAt: 0.5,
+      create: component(({ seed, time, release, dt }) => {
+        samples[seed] = [time, release, dt]
+      }),
+    },
+    { maxPlays: 3 },
+  )
+  const late = player.play({ seed: 0 })
+  late.resume()
+  player.update(0.375)
+  const early = player.play({ seed: 1 })
+  player.update(0.0625)
+  early.stop(0.25)
+  late.stop(0.25)
+  early.resume()
+  late.stop(1)
+  player.update(0.125)
+  assert.deepEqual(samples, [
+    [0.9375, 0.5, 0],
+    [0.0625, 0.5, 0],
+  ])
+  assert.equal(player.active, 2)
+  player.update(0.125)
+  assert.equal(player.active, 0)
+  assert.deepEqual(samples, [
+    [0.9375, 1, 0],
+    [0.0625, 1, 0],
+  ])
+})
+test('manual plays run once with no deadline and stop independently', async t => {
+  const samples = []
+  const player = await make(t, {
+    duration: 'manual',
+    timeline: [{ at: 9000, signal: 'late' }],
+    create: component(({ time, release, since }) => samples.push([time, release, since('late')])),
+  })
+  const p = player.play()
+  player.update(10000)
+  assert.deepEqual(samples.at(-1), [10000, 0, 1000])
+  p.stop(0.5)
+  player.update(0.25)
+  assert.deepEqual(samples.at(-1), [10000.25, 0.5, 1000.25])
+  player.update(4)
+  assert.deepEqual(samples.at(-1), [10000.5, 1, 1000.5])
+  assert.equal(player.active, 0)
+})
+test('hold and manual timing reject invalid combinations', () => {
+  for (const options of [
+    { holdAt: 1 },
+    { holdAt: -1 },
+    { holdAt: NaN },
+    { holdAt: 0, loop: true },
+    { duration: 'manual', loop: true },
+    { duration: 'manual', holdAt: 0.5 },
+    { duration: Infinity },
+  ]) {
+    assert.throws(
+      () => defineEffect({ duration: 1, ...options, create: component(() => {}) }),
+      /holdAt|loop|duration/,
+    )
+  }
+})
+
+test('signal windows follow elapsed time while the pose waits and fades', async t => {
+  const samples = []
+  const player = await make(t, {
+    holdAt: 0.25,
+    timeline: [{ layer: 'flash', on: 'hit', start: 0.125, duration: 0.5 }],
+    layers: {
+      flash: native({
+        create: component(({ time, dt }) => samples.push([time, dt])),
+      }),
+    },
+  })
+  const play = player.play()
+  player.update(2)
+  play.signal('hit')
+  player.update(0.25)
+  play.stop(0.5)
+  player.update(0.125)
+  assert.deepEqual(samples, [
+    [0.125, 0.125],
+    [0.25, 0.125],
+  ])
+})

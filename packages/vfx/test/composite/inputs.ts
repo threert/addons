@@ -1,5 +1,5 @@
 import { PlaneGeometry, MeshBasicMaterial, Object3D, Scene, Texture, Vector3 } from 'three/webgpu'
-import { createEffectPlayer, defineEffect, native, mesh } from '@threert/vfx/webgpu'
+import { createEffectPlayer, defineEffect, native, mesh, requiredInput } from '@threert/vfx/webgpu'
 
 export async function checkInputTypes() {
   const effect = defineEffect({
@@ -54,4 +54,52 @@ export function checkLayerInputTypes() {
       }),
     },
   })
+}
+
+export async function checkPlayBindings() {
+  const scene = new Scene()
+  const target = new Object3D()
+  const follow = defineEffect({
+    duration: 2,
+    holdAt: 0.3,
+    inputs: { target: requiredInput<Object3D>(), offset: new Vector3() },
+    create({ inputs }) {
+      const object = new Object3D()
+      object.position.copy(inputs.target.position)
+      return {
+        object,
+        update(frame) {
+          object.position.copy(frame.inputs.target.position).add(frame.inputs.offset)
+        },
+        dispose() {},
+      }
+    },
+  })
+  const player = await createEffectPlayer(follow, { scene })
+  // @ts-expect-error The target is required even if every other input has a default.
+  player.play()
+  // @ts-expect-error The start options must include the target.
+  player.play({ seed: 1 })
+  // @ts-expect-error A defaulted input cannot replace the required one.
+  player.play({ inputs: { offset: new Vector3() } })
+  // @ts-expect-error Incorrect input type.
+  player.play({ inputs: { target: new Texture() } })
+  const h = player.play({ inputs: { target } })
+  h.setInput('target', target)
+  // @ts-expect-error Handle updates use resolved types.
+  h.setInput('target', new Vector3())
+  h.resume()
+  player.play({ inputs: { target, offset: new Vector3() } })
+  const typed = defineEffect<{ target: Object3D }>({
+    duration: 'manual',
+    create({ inputs }) {
+      return { object: inputs.target.clone(), dispose() {} }
+    },
+  })
+  const dynamic = await createEffectPlayer(typed, { scene })
+  // @ts-expect-error Missing per-play inputs.
+  dynamic.play()
+  // @ts-expect-error Missing target.
+  dynamic.play({ inputs: {} })
+  dynamic.play({ inputs: { target } }).setInput('target', target)
 }

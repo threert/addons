@@ -3,14 +3,16 @@ import * as subject from 'preview-source'
 import { previewEffect } from './effect.ts'
 
 export async function run({ layers, preset, still }) {
-  const effects = Object.values(subject).filter(x => Array.isArray(x?.order) && Number.isFinite(x.duration))
+  const effects = Object.values(subject).filter(
+    x => Array.isArray(x?.order) && typeof x.duration === 'number',
+  )
   const source = preset && Reflect.get(subject, 'presets')?.find(item => item.id === preset)
   if (preset && !source) throw Error('Unknown preset ' + preset)
   const effect = source
     ? defineEffect(source)
     : (Reflect.get(subject, 'default') ?? (effects.length === 1 ? effects[0] : null))
   if (!effect) throw Error('Export one effect or select it with a default export')
-  const frames = Math.ceil(effect.duration * 60)
+  const frames = Math.ceil((Number.isFinite(effect.duration) ? effect.duration : 3) * 60)
   const steps = Array.from({ length: 6 }, (_, i) => Math.floor(((frames - 1) * i) / 5))
   let png
   const data = await previewEffect(

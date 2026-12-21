@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Group, Scene, Texture, Vector3 } from 'three/webgpu'
-import { createEffectPlayer, defineEffect, native } from '@threert/vfx/webgpu'
+import { createEffectPlayer, defineEffect, native, requiredInput } from '@threert/vfx/webgpu'
 
 test('input bindings keep live Three.js references and isolate overrides per play', async t => {
   const target = new Group(),
@@ -84,4 +84,46 @@ test('layers can read per-play bindings without baked defaults', async t => {
   handle.setInput('target', next)
   player.update(0.2)
   for (const id of ['first', 'second']) assert.equal(handle.layer(id).position.y, 8)
+})
+
+test('required references are resolved before factory creation and are local to each play', async t => {
+  let created = 0
+  const scene = new Scene()
+  const marker = requiredInput()
+  const fallback = new Vector3(0, 2, 0)
+  const effect = defineEffect({
+    duration: 1,
+    inputs: { socket: marker, offset: fallback },
+    create({ inputs }) {
+      created++
+      const object = new Group()
+      return {
+        object,
+        update() {
+          object.position.copy(inputs.socket.position).add(inputs.offset)
+        },
+        dispose() {},
+      }
+    },
+  })
+  const player = await createEffectPlayer(effect, { scene, maxPlays: 2 })
+  t.after(() => player.dispose())
+  for (const inputs of [undefined, {}, { socket: undefined }, { socket: marker }]) {
+    assert.throws(() => player.play({ inputs }), { pointer: '/inputs/socket' })
+  }
+  assert.equal(created, 0)
+  assert.equal(player.active, 0)
+  assert.equal(player.root.children.length, 0)
+  const first = new Group(),
+    second = new Group()
+  second.position.x = 3
+  const a = player.play({ inputs: { socket: first } })
+  const b = player.play({ inputs: { socket: second, offset: new Vector3(0, 1, 0) } })
+  assert.throws(() => a.setInput('socket', undefined), { pointer: '/inputs/socket' })
+  assert.equal(a.layer('main').position.y, 2)
+  assert.equal(b.layer('main').position.y, 1)
+  a.setInput('socket', second)
+  player.update(0)
+  assert.equal(a.layer('main').position.x, 3)
+  assert.equal(first.parent, null)
 })

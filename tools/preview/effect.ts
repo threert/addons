@@ -39,9 +39,11 @@ export function previewEffect(
 ) {
   return preview(
     settings,
-    effect.duration,
+    Number.isFinite(effect.duration) ? effect.duration : 3,
     async ({ scene, renderer, camera, target, seed }, layers) => {
-      const player = await createEffectPlayer(layers ? observe(effect, layers) : effect, {
+      // Preview the full authored timeline without waiting for an external resume.
+      const continuous = effect.holdAt === undefined ? effect : { ...effect, holdAt: undefined }
+      const player = await createEffectPlayer(layers ? observe(continuous, layers) : continuous, {
         scene,
         renderer,
         camera,
@@ -54,7 +56,11 @@ export function previewEffect(
           layers.set('@simulation', { draws: 0, triangles: 0 })
           roots.set(player.root, '@simulation')
         }
-        return { roots, update: (_time, dt) => player.update(dt), dispose: () => player.dispose() }
+        return {
+          roots,
+          update: (_time, dt) => player.update(dt),
+          dispose: () => player.dispose(),
+        }
       } catch (error) {
         await player.dispose()
         throw error

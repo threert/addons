@@ -29,6 +29,36 @@ export default defineEffect({
 })
 ```
 
+## Plays with live inputs and a hold point
+
+Supply per-play objects directly at launch. A generic type on `defineEffect` makes the inputs required by TypeScript without constructing defaults. For validation at runtime as well, declare individual keys with `requiredInput<T>()`. Plain values in the same table are defaults.
+
+`holdAt` keeps the pose clock at the specified second until `handle.resume()`. Resuming early jumps to that point. Playback then ends at the authored duration. Repeated resumes are harmless. During `handle.stop(seconds)` a held timeline freezes its pose, keeps updating live inputs, and reports the full fade through `frame.release`, even near the end. A zero argument stops immediately.
+
+```ts
+import { Group, type Object3D } from 'three/webgpu'
+import { defineEffect, requiredInput } from '@threert/vfx/webgpu'
+
+const effect = defineEffect({
+  duration: 2,
+  holdAt: 0.4,
+  inputs: { target: requiredInput<Object3D>() },
+  create({ inputs }) {
+    const object = new Group()
+    return {
+      object,
+      update({ time, release }) {
+        inputs.target.getWorldPosition(object.position)
+        object.scale.setScalar((0.5 + time) * (1 - release))
+      },
+      dispose() {},
+    }
+  },
+})
+```
+
+Create a [player](#host) and call `player.play({ inputs: { target } })`. For a continuous clock with no end or hold point, use `duration: 'manual'` and stop the handle when done. See [clock details](lifecycle.md).
+
 ## Combine layers
 
 Use `layers` for several objects with separate timing or dependencies. Choose either `create` or `layers` in one definition.
@@ -76,7 +106,7 @@ export default defineEffect({
 
 ## Preview measurements
 
-Run the following command from the workspace root with a WebGPU browser. Supply a TypeScript file with a default effect or a single named effect export. Use `--high-performance` to request the dedicated adapter.
+Run the following command from the workspace root with a WebGPU browser. Supply a TypeScript file with a default effect or a single named effect export. The command launches the effect with a seed only. If it needs live scene inputs, supply a preview definition with concrete defaults. Use `--high-performance` to request the dedicated adapter.
 
 ```sh
 node tools/preview.mjs examples/orbit/orbit.ts

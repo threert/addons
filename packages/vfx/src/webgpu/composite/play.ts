@@ -8,15 +8,15 @@ import type { GeometryCache } from '../geometry/index.ts'
 import { detachGroup, releaseDrawResources } from '../release.ts'
 import { createComponent } from './component.ts'
 import type { AuthoredEffect, EffectContext, EffectInputs, LayerFrame } from './definition.ts'
+import { isRequiredInput } from './inputs.ts'
 import type { PreparedSimulation, SimulationPlay } from './simulation.ts'
 
-export interface EffectStart<I extends EffectInputs = EffectInputs> {
+export type EffectStart<I extends EffectInputs = EffectInputs, R extends keyof I = never> = {
   seed?: number
   origin?: Vec3
   params?: Readonly<Record<string, number>>
-  inputs?: Readonly<Partial<I>>
   teleportDistance?: number
-}
+} & ([R] extends [never] ? { inputs?: Readonly<Partial<I>> } : { inputs: Readonly<Partial<I> & Pick<I, R>> })
 export interface EffectHandle<I extends EffectInputs = EffectInputs> {
   readonly root: Group
   readonly elapsed: number
@@ -25,6 +25,8 @@ export interface EffectHandle<I extends EffectInputs = EffectInputs> {
   sample(ref: LayerAnchor): AnchorSample
   setParameter(name: string, value: number): void
   setInput<K extends keyof I & string>(name: K, value: I[K]): void
+  /** Continue once from holdAt, skipping any remaining lead-in. */
+  resume(): void
   signal(name: string, data?: EventInfo['data']): void
   /** Drain over a number of seconds. The default cancels immediately. */
   stop(seconds?: number): void
@@ -84,6 +86,14 @@ export function startPlay(
       inputs[key] = value
     }
   }
+  for (const [key, value] of Object.entries(effect.inputs ?? {})) {
+    if (isRequiredInput(value))
+      check(
+        inputs[key] !== undefined && !isRequiredInput(inputs[key]),
+        child('/inputs', key),
+        'required play input',
+      )
+  }
   function setParameter(name: string, value: number) {
     check(
       Object.hasOwn(params, name) && typeof value === 'number' && Number.isFinite(Math.fround(value)),
@@ -103,11 +113,13 @@ export function startPlay(
   for (const cue of effect.timeline ?? []) if ('layer' in cue) windows.set(cue.layer, cue)
   const nodes = new Map<string, Object3D>(),
     cleanup: (() => void)[] = [],
-    steps: ((frame: LayerFrame) => void)[] = []
+    steps: ((frame: LayerFrame, elapsedDelta: number) => void)[] = []
+  const hold = effect.holdAt
+  let resumedAt: number | undefined
   let elapsed = 0,
     cycle = 0,
     cycleNumber = 1,
-    end = effect.duration,
+    end = hold === undefined ? effect.duration : Infinity,
     releaseStart: number | undefined,
     simulationStart = 0,
     correction = 0,
@@ -149,23 +161,38 @@ export function startPlay(
       const delta = dt - correction
       const next = elapsed + delta
       correction = next - elapsed - delta
-      elapsed = next >= end - Number.EPSILON * end ? end : next
+      elapsed = Number.isFinite(end) && next >= end - Number.EPSILON * end ? end : next
     }
     anchors.begin(elapsed)
-    const time = elapsed === end && releaseStart === undefined ? effect.duration : elapsed - cycle
+    // A held timeline pauses its pose clock. The host clock, live inputs and signals keep advancing.
+    const waiting = hold !== undefined && resumedAt === undefined
+    const poseClock = hold === undefined ? elapsed : (releaseStart ?? elapsed)
+    const time = waiting
+      ? Math.min(poseClock, hold)
+      : elapsed === end && releaseStart === undefined
+        ? effect.duration
+        : poseClock - cycle
     const epsilon = Number.EPSILON * elapsed
     while (
       releaseStart === undefined &&
       cursor < scheduled.length &&
-      scheduled[cursor].at <= time + epsilon
+      scheduled[cursor].at <= (waiting ? time : time + epsilon)
     ) {
       const cue = scheduled[cursor++]
-      fire(cue.signal, cue.at === effect.duration ? end : Math.min(elapsed, cycle + cue.at))
+      const at = Math.max(resumedAt ?? 0, cycle + cue.at)
+      fire(cue.signal, cue.at === effect.duration ? end : Math.min(elapsed, at))
     }
     const release = releaseStart === undefined ? 0 : (elapsed - releaseStart) / (end - releaseStart)
     const frame = {
       time,
-      dt: elapsed - previous,
+      dt:
+        hold === undefined
+          ? elapsed - previous
+          : releaseStart !== undefined
+            ? 0
+            : waiting
+              ? Math.max(0, time - previous)
+              : elapsed - previous,
       elapsed,
       seed,
       params,
@@ -177,7 +204,7 @@ export function startPlay(
       emit,
     }
     for (const step of steps) {
-      step(frame)
+      step(frame, elapsed - previous)
       if (disposed) return
     }
     const values = effect.simulation?.parameters?.(frame)
@@ -209,13 +236,15 @@ export function startPlay(
         check(reads.has(ref.layer), child('/layers', name), 'declare dependency on ' + ref.layer)
         return sample(ref)
       }
-      steps.push(frame => {
+      steps.push((frame, elapsedDelta) => {
         const local = (win?.on ? since(win.on) : frame.time) - (win?.start ?? 0)
         const epsilon = Number.EPSILON * elapsed
         const time = Math.abs(local) <= epsilon ? 0 : local
         wrapper.visible = time >= 0 && time + epsilon < (win?.duration ?? Infinity)
         if (wrapper.visible) {
-          item.update?.({ ...frame, time, dt: Math.min(time, frame.dt), sample: read })
+          // A signal window follows the age of its event even while the pose is held.
+          const delta = win?.on ? elapsedDelta : frame.dt
+          item.update?.({ ...frame, time, dt: Math.min(time, delta), sample: read })
           // An empty dynamic range still needs the next update, but no draw.
           if (
             (layer.kind === 'mesh' || layer.kind === 'instances') &&
@@ -283,7 +312,18 @@ export function startPlay(
       setInput(key, value) {
         live()
         check(Object.hasOwn(inputs, key), child('/inputs', key), 'unknown input')
+        if (isRequiredInput(effect.inputs?.[key]))
+          check(value !== undefined && !isRequiredInput(value), child('/inputs', key), 'required play input')
         inputs[key] = value
+      },
+      resume() {
+        if (disposed || hold === undefined || resumedAt !== undefined || releaseStart !== undefined) return
+        const deadline = elapsed + (effect.duration - hold)
+        check(Number.isFinite(deadline) && deadline > elapsed, '/holdAt', 'timeline exhausted')
+        resumedAt = elapsed
+        cycle = elapsed - hold
+        correction = 0
+        end = deadline
       },
       signal: emit,
       stop(seconds = 0) {
@@ -291,7 +331,7 @@ export function startPlay(
         if (disposed) return
         if (!seconds) return release()
         if (releaseStart !== undefined || (!effect.loop && elapsed === end)) return
-        const deadline = Math.min(effect.loop ? Infinity : end, elapsed + seconds)
+        const deadline = Math.min(effect.loop || hold !== undefined ? Infinity : end, elapsed + seconds)
         check(Number.isFinite(deadline) && deadline > elapsed, '/stop', 'invalid release deadline')
         sim?.stop('drain', deadline - elapsed)
         releaseStart = elapsed

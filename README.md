@@ -2,6 +2,8 @@
 
 Use Three.js objects, materials and TSL directly. The effect player manages time, signals, per-play state and cleanup. Opt into particle simulation or shared material programs when the effect needs them.
 
+For effects that wait for input, see [required play inputs, hold points and manual playback](packages/vfx/src/webgpu/composite/README.md#plays-with-live-inputs-and-a-hold-point).
+
 ## Start with one effect
 
 Install the workspace with Node.js 24.12 or later and `npm ci`. The [pulse](examples/pulse/pulse.ts) creates one Three.js mesh per play.

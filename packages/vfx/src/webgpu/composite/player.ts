@@ -5,6 +5,7 @@ import { createGeometryCache } from '../geometry/index.ts'
 import { detachGroup, releaseDrawResources } from '../release.ts'
 import type { PreparedSimulation } from './simulation.ts'
 import type { AuthoredEffect, EffectInputs } from './definition.ts'
+import type { InputValues, RequiredKeys } from './inputs.ts'
 import { startPlay, type EffectStart, type EffectHandle } from './play.ts'
 import type { DrawStats } from '../renderer.ts'
 export type { EffectHandle, EffectStart } from './play.ts'
@@ -18,19 +19,21 @@ export interface EffectPlayerOptions {
   readonly targets?: readonly (RenderTarget | null)[]
   readonly signal?: AbortSignal
 }
-export interface EffectPlayer<I extends EffectInputs = EffectInputs> {
+export interface EffectPlayer<I extends EffectInputs = EffectInputs, R extends keyof I = never> {
   readonly root: Group
   readonly active: number
   readonly sharedGeometries: number
   readonly disposed: boolean
-  play(options?: EffectStart<I>): EffectHandle<I>
+  play(
+    ...args: [R] extends [never] ? [options?: EffectStart<I>] : [options: EffectStart<I, R>]
+  ): EffectHandle<I>
   update(dt: number): DrawStats | undefined
   dispose(): Promise<void>
 }
 export function createEffectPlayer<I extends EffectInputs>(
   effect: AuthoredEffect<I>,
   options: EffectPlayerOptions,
-): Promise<EffectPlayer<I>>
+): Promise<EffectPlayer<InputValues<I>, RequiredKeys<I>>>
 export async function createEffectPlayer(
   effect: AuthoredEffect,
   options: EffectPlayerOptions,

@@ -14,7 +14,10 @@ import {
   type AnchorRibbonOptions,
 } from '../links/index.ts'
 import type { CompositeSimulation, prepareSimulation } from './simulation.ts'
+import type { InputValues, PlayOnly } from './inputs.ts'
+
 export type EffectInputs = Readonly<Record<string, unknown>>
+export { requiredInput } from './inputs.ts'
 export interface LayerFrame<I extends EffectInputs = EffectInputs> {
   readonly time: number
   readonly dt: number
@@ -87,14 +90,19 @@ export interface AuthoredEffect<I extends EffectInputs = EffectInputs> extends E
   readonly order: readonly LayerPlan[]
   readonly simulation?: SimulationModule
 }
-export type EffectSource<I extends EffectInputs = EffectInputs> = Omit<EffectTiming, 'id'> & {
+export type EffectSource<I extends EffectInputs = EffectInputs> = Omit<EffectTiming, 'id' | 'duration'> & {
+  readonly duration: number | 'manual'
   readonly id?: string
-} & (EffectInputs extends I ? { readonly inputs?: I } : { readonly inputs: I }) &
-  (
-    | { readonly create: NativeLayer<I>['create']; readonly layers?: never; readonly simulation?: never }
+  readonly inputs?: I
+} & (
     | {
-        readonly layers: Readonly<Record<string, EffectLayer<I>>>
-        readonly simulation?: SimulationModule<I>
+        readonly create: NativeLayer<InputValues<I>>['create']
+        readonly layers?: never
+        readonly simulation?: never
+      }
+    | {
+        readonly layers: Readonly<Record<string, EffectLayer<InputValues<I>>>>
+        readonly simulation?: SimulationModule<InputValues<I>>
         readonly create?: never
       }
   )
@@ -116,6 +124,9 @@ export function ribbon(options: Omit<RibbonLayer, 'kind'>): RibbonLayer {
   return { ...options, kind: 'ribbon' }
 }
 
+export function defineEffect<I extends EffectInputs = EffectInputs>(
+  source: EffectSource<I> & { readonly inputs?: never },
+): AuthoredEffect<PlayOnly<I>>
 export function defineEffect<I extends EffectInputs = EffectInputs>(
   source: EffectSource<I>,
 ): AuthoredEffect<I>
@@ -139,7 +150,14 @@ export function defineEffect(source: EffectSource): AuthoredEffect {
       'use simulation() to attach a particle simulation',
     )
   const clock = timing(
-    { id, duration: source.duration, loop: source.loop, params: source.params, timeline: source.timeline },
+    {
+      id,
+      duration: source.duration,
+      holdAt: source.holdAt,
+      loop: source.loop,
+      params: source.params,
+      timeline: source.timeline,
+    },
     layers,
     !!simulation,
   )

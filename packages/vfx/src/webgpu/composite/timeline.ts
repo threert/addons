@@ -21,6 +21,8 @@ export type TimelineCue = LayerWindow | SignalCue
 export interface EffectTiming {
   readonly id: string
   readonly duration: number
+  /** Pause the timeline here until the play resumes. */
+  readonly holdAt?: number
   /** Repeat the timeline while preserving native objects and the elapsed clock. */
   readonly loop?: boolean
   readonly params?: Readonly<Record<string, number>>
@@ -83,12 +85,23 @@ function schedule(value: unknown, layers: Record<string, unknown>, end: number) 
 }
 
 export function timing(
-  data: EffectTiming,
+  data: Omit<EffectTiming, 'duration'> & { duration: number | 'manual' },
   layers: Record<string, unknown>,
   hasSimulation: boolean,
 ): EffectTiming {
   name(data.id, '/id')
-  positive(data.duration, '/duration')
+  const manual = data.duration === 'manual'
+  const duration = data.duration === 'manual' ? Infinity : data.duration
+  if (!manual) positive(duration, '/duration')
+  if (data.holdAt !== undefined) {
+    time(data.holdAt, '/holdAt', duration)
+    check(!manual && data.holdAt < duration, '/holdAt', 'hold requires time left on a finite timeline')
+  }
+  check(
+    !data.loop || (!manual && data.holdAt === undefined),
+    '/loop',
+    'loop requires a finite, uninterrupted timeline',
+  )
   check(data.loop === undefined || typeof data.loop === 'boolean', '/loop', 'expected a boolean')
   record(layers, '/layers')
   check(
@@ -105,10 +118,11 @@ export function timing(
       'expected a finite float',
     )
   }
-  if (data.timeline !== undefined) schedule(data.timeline, layers, data.duration)
+  if (data.timeline !== undefined) schedule(data.timeline, layers, duration)
   return Object.freeze({
     id: data.id,
-    duration: data.duration,
+    duration,
+    holdAt: data.holdAt,
     loop: data.loop,
     params: Object.freeze({ ...data.params }),
     timeline: Object.freeze((data.timeline ?? []).map(c => Object.freeze({ ...c }))),
