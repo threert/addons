@@ -244,3 +244,140 @@ test('player profiles only supplied stages and recovers when an optional pass fa
   assert.equal(all.draws.avg, 2)
   assert.equal(player.active, 0)
 })
+
+test('players sharing a renderer warm one temporary play at a time and advance every pose', async t => {
+  const setup = host()
+  const { renderer } = setup
+  renderer.frameAutoUpdate = true
+  let frame = 0
+  renderer.updateFrame = () => frame++
+  let active = 0
+  const seen = []
+  const make = () =>
+    createEffectPlayer(
+      defineEffect({
+        duration: 0.05,
+        create() {
+          active++
+          return {
+            object: new Group(),
+            dispose() {
+              active--
+            },
+          }
+        },
+      }),
+      setup,
+    )
+  const a = await make()
+  const b = await make()
+  t.after(async () => {
+    await a.dispose()
+    await b.dispose()
+  })
+  const options = name => ({
+    times: [0, 0.01, 0.02],
+    render: () => seen.push([name, frame, active]),
+  })
+  await Promise.all([a.warmup(options('a')), b.warmup(options('b'))])
+  assert.deepEqual(seen, [
+    ['a', 1, 1],
+    ['a', 2, 1],
+    ['a', 3, 1],
+    ['b', 4, 1],
+    ['b', 5, 1],
+    ['b', 6, 1],
+  ])
+  assert.equal(active, 0)
+  assert.equal(renderer.frameAutoUpdate, true)
+})
+
+test('custom and player probes share a queue and restore the renderer after failures', async t => {
+  const setup = host()
+  const { renderer } = setup
+  let frame = 0
+  renderer.frameAutoUpdate = true
+  renderer.updateFrame = () => frame++
+  const player = await createEffectPlayer(
+    defineEffect({ duration: 0.05, create: () => ({ object: new Group(), dispose() {} }) }),
+    setup,
+  )
+  t.after(() => player.dispose())
+  const poses = []
+  const probe = {
+    renderer,
+    duration: 0.05,
+    update() {},
+    render() {
+      poses.push(frame)
+      renderer.render()
+    },
+  }
+  const [first, failed, last] = await Promise.allSettled([
+    profileEffect({ ...probe, duration: 0.01 }),
+    player.profile({
+      render() {
+        throw Error('failed pass')
+      },
+    }),
+    profileEffect(probe, { stages: true }),
+  ])
+  assert.equal(first.status, 'fulfilled')
+  assert.equal(failed.status, 'rejected')
+  assert.match(failed.reason.message, /failed pass/)
+  assert.equal(last.status, 'fulfilled')
+  assert.equal(last.value.draws.avg, 1)
+  assert.deepEqual(poses, [1, 3, 4, 5])
+  assert.equal(renderer.info.autoReset, true)
+  assert.equal(renderer.frameAutoUpdate, true)
+  assert.equal(player.active, 0)
+})
+
+test('a pending renderer does not block another and preserves manual clocks and counters', async () => {
+  const { renderer } = host()
+  renderer.frameAutoUpdate = false
+  renderer.info.autoReset = false
+  renderer.updateFrame = () => assert.fail('manual clock advanced')
+  let release
+  const wait = new Promise(resolve => {
+    release = resolve
+  })
+  renderer.backend.device.queue.onSubmittedWorkDone = () => wait
+  const events = []
+  const probe = { renderer, duration: 0.01, update() {}, render: () => events.push('profile') }
+  const warm = warmupEffect({ ...probe, render: () => events.push('warm') }, [0])
+  const pending = profileEffect(probe)
+  try {
+    await warmupEffect({ ...probe, renderer: host().renderer, render: () => events.push('other') }, [0])
+    assert.deepEqual(events, ['warm', 'other'])
+  } finally {
+    release()
+    await Promise.all([warm, pending])
+  }
+  assert.deepEqual(events, ['warm', 'other', 'profile'])
+  assert.equal(renderer.frameAutoUpdate, false)
+  assert.equal(renderer.info.autoReset, false)
+})
+
+test('a queued adapter sees the host clock mode during each update', async () => {
+  for (const automatic of [true, false]) {
+    const { renderer } = host()
+    renderer.frameAutoUpdate = automatic
+    let frame = 0
+    renderer.updateFrame = () => frame++
+    const poses = []
+    const probe = {
+      renderer,
+      duration: 0.05,
+      update() {
+        if (!renderer.frameAutoUpdate) renderer.updateFrame()
+      },
+      render() {
+        poses.push(frame)
+      },
+    }
+    await Promise.all([profileEffect(probe), warmupEffect(probe, [0, 0.01, 0.02])])
+    assert.deepEqual(poses, [1, 2, 3, 4, 5, 6])
+    assert.equal(renderer.frameAutoUpdate, automatic)
+  }
+})

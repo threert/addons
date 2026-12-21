@@ -1,6 +1,7 @@
 import {
-  warmupEffect,
-  profileEffect,
+  withRendererProbe,
+  runWarmup,
+  runProfile,
   type EffectProfile,
   type EffectProbe,
   type ProfileOptions,
@@ -139,51 +140,53 @@ export async function createEffectPlayer(
     check(duration <= effect.duration, '/probe/duration', 'cannot exceed the effect duration')
     busy = true
     try {
-      const play = startPlay({ ...effect, holdAt: undefined }, root, cache, simulation, start, () => {}, {
-        ...view,
-        resources,
-      })
-      try {
-        return await run({
-          renderer,
-          duration,
-          update(dt) {
-            play.tick(dt)
-          },
-          compute:
-            simulation || compute
-              ? dt => {
-                  simulation?.update(dt)
-                  compute?.(dt)
-                }
-              : undefined,
-          postprocess,
-          render:
-            render ??
-            (() => {
-              if (!pipeline) return renderer.render(scene, camera)
-              check(
-                camera instanceof PerspectiveCamera || camera instanceof OrthographicCamera,
-                '/probe/camera',
-                'expected a perspective or orthographic camera',
-              )
-              pipeline.render({ scene, camera })
-            }),
+      return await withRendererProbe(renderer, async () => {
+        const play = startPlay({ ...effect, holdAt: undefined }, root, cache, simulation, start, () => {}, {
+          ...view,
+          resources,
         })
-      } finally {
-        play.handle.dispose()
-        simulation?.update(0)
-      }
+        try {
+          return await run({
+            renderer,
+            duration,
+            update(dt) {
+              play.tick(dt)
+            },
+            compute:
+              simulation || compute
+                ? dt => {
+                    simulation?.update(dt)
+                    compute?.(dt)
+                  }
+                : undefined,
+            postprocess,
+            render:
+              render ??
+              (() => {
+                if (!pipeline) return renderer.render(scene, camera)
+                check(
+                  camera instanceof PerspectiveCamera || camera instanceof OrthographicCamera,
+                  '/probe/camera',
+                  'expected a perspective or orthographic camera',
+                )
+                pipeline.render({ scene, camera })
+              }),
+          })
+        } finally {
+          play.handle.dispose()
+          simulation?.update(0)
+        }
+      })
     } finally {
       busy = false
     }
   }
   return {
     warmup({ times, ...options } = {}) {
-      return probe(options, p => warmupEffect(p, times))
+      return probe(options, p => runWarmup(p, times))
     },
     profile({ stages, ...options } = {}) {
-      return probe(options, p => profileEffect(p, { stages }))
+      return probe(options, p => runProfile(p, { stages }))
     },
     root,
     get active() {

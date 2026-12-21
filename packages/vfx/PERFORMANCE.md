@@ -24,6 +24,8 @@ console.log('Slowest CPU frame in seconds', report.cpuMs.peakFrame / 60)
 
 Use the same required inputs as `player.play`. The probe starts at time zero and advances at 60 Hz. Each metric includes `avg`, nearest-rank `p95`, `peak` and the first zero-based `peakFrame`. Profiling waits for readback between frames. Its wall time does not predict FPS.
 
+Warmup and profiling share a queue per renderer. Different players can request probes together. Each temporary play is released before the next starts, even on failure. Keep the host loop paused until all requests finish. A single player still requires an idle state.
+
 Three.js r188 caches some scene and postprocessing passes per frame. With the default automatic clock, the probe advances the renderer for each pose and restores automatic updates on exit. If the host sets `frameAutoUpdate = false`, call `renderer.updateFrame()` once per sample in the host update callback, before any passes.
 
 ## Read the measurements
