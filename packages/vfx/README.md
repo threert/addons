@@ -57,6 +57,8 @@ await player.dispose()
 
 To profile an idle player during development, call `await player.profile()` before playing. It returns average, P95 and peak CPU time, GPU timeline time, draw calls and triangle counts for the whole scene. GPU timing is null when the device has no timestamp queries. Both profiling and warmup render real frames. Keep the canvas hidden or bind a suitable offscreen target and pause other rendering until they finish.
 
+For concurrent effects, set `maxPlays` when creating the player. With `loop: true`, each independent play advances through its own end, restart and remaining time in that order. Avoid relying on callback order across different plays. Effects with a shared particle simulation advance together at each boundary so their anchors and emissions stay synchronized.
+
 ## CPU simulation
 
 For a CPU-only project, install just `@threert/vfx`. A one-shot window at time zero produces one arc.

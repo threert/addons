@@ -195,17 +195,22 @@ export async function createEffectPlayer(
       check(Number.isFinite(dt) && dt >= 0, '/dt', 'expected nonnegative seconds')
       busy = true
       try {
-        // All simulations share one clock. Reach the nearest boundary before
-        // releasing its slot or starting another cycle at time zero.
-        if (effect.loop && plays.size)
+        if (effect.loop && plays.size) {
           check(dt / effect.duration <= 4096, '/dt', 'too many loops in one update')
+          if (!simulation) {
+            for (const p of plays) p.advanceLoop(dt)
+            return undefined
+          }
+        }
+        // Simulation slots share a clock. Advance to the nearest boundary
+        // before releasing a slot or starting another cycle at time zero.
         let left = dt,
           advanced = 0
         do {
           let step = left,
             scale = dt
-          if (simulation || effect.loop) for (const p of plays) step = Math.min(step, p.remaining)
-          const finished: ReturnType<typeof startPlay>[] = []
+          if (simulation) for (const p of plays) step = Math.min(step, p.remaining)
+          let finished: ReturnType<typeof startPlay>[] | undefined
           let stats: DrawStats | undefined
           try {
             for (const p of plays) {
@@ -213,20 +218,22 @@ export async function createEffectPlayer(
                 p.tick(step)
               } finally {
                 if (p.remaining === 0) {
+                  finished ??= []
                   finished.push(p)
                   scale = Math.max(scale, p.handle.elapsed)
                 }
               }
             }
             stats = simulation?.update(step)
+            if (!finished) return stats
             for (const p of finished) p.finish()
           } catch (error) {
+            if (!finished) throw error
             releaseDrawResources(
               finished.map(p => p.handle),
               error,
             )
           }
-          if (!finished.length) return stats
           advanced += step
           left = dt - advanced
           // Rounding at a cycle boundary must not produce another time-zero update.

@@ -143,7 +143,7 @@ export function startPlay(
   for (const cue of effect.timeline ?? []) if ('layer' in cue) windows.set(cue.layer, cue)
   const nodes = new Map<string, Object3D>(),
     cleanup: (() => void)[] = [],
-    steps: ((frame: LayerFrame, elapsedDelta: number) => void)[] = []
+    steps: ((time: number, dt: number, elapsedDelta: number, release: number) => void)[] = []
   const hold = effect.holdAt
   let resumedAt: number | undefined
   let elapsed = 0,
@@ -184,6 +184,10 @@ export function startPlay(
   const sample = (a: LayerAnchor) => anchors.sample(a)
   const since = (key: string) => elapsed - (signals.get(key)?.time ?? -Infinity)
   const signalData = (key: string) => signals.get(key)?.data
+  // Only materialize frames delivered to callbacks. Each recipient may retain its frame.
+  function frame(time: number, dt: number, release: number, sample: LayerFrame['sample']): LayerFrame {
+    return { time, dt, elapsed, seed, params, inputs, release, since, signalData, sample, emit }
+  }
   function tick(dt: number) {
     live()
     const previous = elapsed
@@ -213,31 +217,20 @@ export function startPlay(
       fire(cue.signal, cue.at === effect.duration ? end : Math.min(elapsed, at))
     }
     const release = releaseStart === undefined ? 0 : (elapsed - releaseStart) / (end - releaseStart)
-    const frame = {
-      time,
-      dt:
-        hold === undefined
-          ? elapsed - previous
-          : releaseStart !== undefined
-            ? 0
-            : waiting
-              ? Math.max(0, time - previous)
-              : elapsed - previous,
-      elapsed,
-      seed,
-      params,
-      inputs,
-      release,
-      since,
-      signalData,
-      sample,
-      emit,
-    }
+    const elapsedDelta = elapsed - previous
+    const poseDelta =
+      hold === undefined
+        ? elapsedDelta
+        : releaseStart !== undefined
+          ? 0
+          : waiting
+            ? Math.max(0, time - previous)
+            : elapsedDelta
     for (const step of steps) {
-      step(frame, elapsed - previous)
+      step(time, poseDelta, elapsedDelta, release)
       if (disposed) return
     }
-    const values = effect.simulation?.parameters?.(frame)
+    const values = effect.simulation?.parameters?.(frame(time, poseDelta, release, sample))
     if (values && sim?.state === 'playing') {
       for (const [k, v] of Object.entries(values)) sim.setParameter(k, v)
     }
@@ -267,15 +260,15 @@ export function startPlay(
         check(reads.has(ref.layer), child('/layers', name), 'declare dependency on ' + ref.layer)
         return sample(ref)
       }
-      steps.push((frame, elapsedDelta) => {
-        const local = (win?.on ? since(win.on) : frame.time) - (win?.start ?? 0)
+      steps.push((poseTime, poseDelta, elapsedDelta, release) => {
+        const local = (win?.on ? since(win.on) : poseTime) - (win?.start ?? 0)
         const epsilon = Number.EPSILON * elapsed
         const time = Math.abs(local) <= epsilon ? 0 : local
         wrapper.visible = time >= 0 && time + epsilon < (win?.duration ?? Infinity)
         if (wrapper.visible) {
           // A signal window follows the age of its event even while the pose is held.
-          const delta = win?.on ? elapsedDelta : frame.dt
-          item.update?.({ ...frame, time, dt: Math.min(time, delta), sample: read })
+          const delta = win?.on ? elapsedDelta : poseDelta
+          item.update?.(frame(time, Math.min(time, delta), release, read))
           // An empty dynamic range still needs the next update, but no draw.
           if (
             (layer.kind === 'mesh' || layer.kind === 'instances') &&
@@ -319,6 +312,24 @@ export function startPlay(
         prior?.dispose()
       }
       begin()
+    }
+    // Without a shared simulation, only this play needs its end and restart ticks.
+    function advanceLoop(dt: number) {
+      let advanced = 0
+      do {
+        const step = Math.min(dt - advanced, end - elapsed)
+        let restarting = false
+        try {
+          tick(step)
+          if (disposed || elapsed !== end) return
+          restarting = true
+          finish()
+        } catch (error) {
+          if (restarting || elapsed === end) releaseDrawResources([release], error)
+          throw error
+        }
+        advanced += step
+      } while (!disposed && dt - advanced > Number.EPSILON * Math.max(dt, elapsed))
     }
     begin()
     const handle: EffectHandle = {
@@ -374,6 +385,7 @@ export function startPlay(
       handle,
       tick,
       finish,
+      advanceLoop,
       get remaining() {
         return end - elapsed
       },
