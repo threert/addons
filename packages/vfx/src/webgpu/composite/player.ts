@@ -1,4 +1,13 @@
-import { Group, type Camera, type WebGPURenderer, type Scene, type RenderTarget } from 'three/webgpu'
+import { warmupEffect, profileEffect, type EffectProfile, type EffectProbe } from '../performance/probe.ts'
+import {
+  Group,
+  PerspectiveCamera,
+  OrthographicCamera,
+  type Camera,
+  type WebGPURenderer,
+  type Scene,
+  type RenderTarget,
+} from 'three/webgpu'
 import type { ScenePipeline } from '../passes/scene-pipeline.ts'
 import { check } from '../../error.ts'
 import { createGeometryCache } from '../geometry/index.ts'
@@ -19,6 +28,13 @@ export interface EffectPlayerOptions {
   readonly targets?: readonly (RenderTarget | null)[]
   readonly signal?: AbortSignal
 }
+type ProbeOptions<I extends EffectInputs, R extends keyof I> = EffectStart<I, R> & {
+  duration?: number
+  render?: () => void
+}
+type ProbeArgs<I extends EffectInputs, R extends keyof I, T> = [R] extends [never]
+  ? [options?: ProbeOptions<I, R> & T]
+  : [options: ProbeOptions<I, R> & T]
 export interface EffectPlayer<I extends EffectInputs = EffectInputs, R extends keyof I = never> {
   readonly root: Group
   readonly active: number
@@ -27,6 +43,8 @@ export interface EffectPlayer<I extends EffectInputs = EffectInputs, R extends k
   play(
     ...args: [R] extends [never] ? [options?: EffectStart<I>] : [options: EffectStart<I, R>]
   ): EffectHandle<I>
+  warmup(...args: ProbeArgs<I, R, { times?: readonly number[] }>): Promise<void>
+  profile(...args: ProbeArgs<I, R, unknown>): Promise<EffectProfile>
   update(dt: number): DrawStats | undefined
   dispose(): Promise<void>
 }
@@ -98,7 +116,54 @@ export async function createEffectPlayer(
     await close(error)
     throw error
   }
+  // Borrow prepared resources and run one temporary play without changing the live clock.
+  async function probe<T>(options: ProbeOptions<EffectInputs, never>, run: (p: EffectProbe) => Promise<T>) {
+    available()
+    check(!plays.size, '/probe', 'expected an idle player')
+    check(renderer && camera, '/probe', 'expected a renderer and camera')
+    const { duration = Number.isFinite(effect.duration) ? effect.duration : 3, render, ...start } = options
+    check(duration <= effect.duration, '/probe/duration', 'cannot exceed the effect duration')
+    busy = true
+    try {
+      const play = startPlay({ ...effect, holdAt: undefined }, root, cache, simulation, start, () => {}, {
+        ...view,
+        resources,
+      })
+      try {
+        return await run({
+          renderer,
+          duration,
+          update(dt) {
+            play.tick(dt)
+            simulation?.update(dt)
+          },
+          render:
+            render ??
+            (() => {
+              if (!pipeline) return renderer.render(scene, camera)
+              check(
+                camera instanceof PerspectiveCamera || camera instanceof OrthographicCamera,
+                '/probe/camera',
+                'expected a perspective or orthographic camera',
+              )
+              pipeline.render({ scene, camera })
+            }),
+        })
+      } finally {
+        play.handle.dispose()
+        simulation?.update(0)
+      }
+    } finally {
+      busy = false
+    }
+  }
   return {
+    warmup({ times, ...options } = {}) {
+      return probe(options, p => warmupEffect(p, times))
+    },
+    profile(options = {}) {
+      return probe(options, profileEffect)
+    },
     root,
     get active() {
       return plays.size

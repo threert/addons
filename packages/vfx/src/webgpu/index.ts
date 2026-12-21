@@ -1,3 +1,4 @@
+export { warmupEffect, profileEffect, type EffectProbe, type EffectProfile } from './performance/probe.ts'
 export * from './composite/definition.ts'
 export * from './composite/player.ts'
 export { simulation } from './composite/simulation.ts'
