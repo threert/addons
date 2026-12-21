@@ -1,14 +1,11 @@
-import { parseArgs } from 'node:util'
-import { readFileSync } from 'node:fs'
-import { pathToFileURL } from 'node:url'
 import { z } from 'zod'
 import {
   librarySchema,
   variantProfileSchema,
+  particleWorkloadSchema,
   materialProgramSchema,
   bindingsFor,
   effectSchema,
-  id as identifier,
 } from '../src/index.ts'
 import {
   COMPOSITION_FORMAT,
@@ -22,6 +19,7 @@ import {
   compileLibrary,
   withMaterialSpecs,
   planLibraryExecution,
+  planParticleWorkload,
   planMaterialVariants,
   EffectError,
   planStateless,
@@ -184,7 +182,44 @@ function randomAccess(program) {
   return { ok, globals, ...(ok ? { cost } : { reasons, ...(partition && { partition }) }) }
 }
 export function report(linked, options = {}) {
-  record(options, '/options', ['device', 'variantProfile'])
+  record(options, '/options', ['device', 'variantProfile', 'workload'])
+  if (options.workload === undefined) return inspectTier(linked, options)
+  const { workload } = z.object({ workload: particleWorkloadSchema }).parse(options)
+  const first = inspectTier(linked, { ...options, workload })
+  const attempts = []
+  function visit(result) {
+    const { build, workload: projection } = result
+    attempts.push({ tier: build?.tier ?? null, violations: projection.violations })
+    if (projection.fits) return { ...result, workload: { ...projection, attempts } }
+  }
+  let selected = visit(first)
+  if (!selected && first.build && !options.variantProfile.tier) {
+    for (const { id, missing } of first.build.checks) {
+      if (missing.length || id === first.build.tier) continue
+      selected = visit(
+        inspectTier(linked, {
+          ...options,
+          workload,
+          variantProfile: { ...options.variantProfile, tier: id },
+        }),
+      )
+      if (selected) break
+    }
+  }
+  if (selected) return selected
+  const issues = attempts.map(
+    ({ tier, violations }) =>
+      (tier ?? 'default') +
+      ' ' +
+      violations.map(v => v.counter + ' ' + (v.value ?? 'unknown') + ' (limit ' + v.limit + ')').join(', '),
+  )
+  throw new EffectError(
+    '/workload/budget/' + attempts[0].violations[0].counter,
+    'No tier fits the particle workload. ' + issues.join('. '),
+  )
+}
+
+function inspectTier(linked, options) {
   if (options.device !== undefined) record(options.device, '/execution')
   const device = options.device === undefined ? undefined : snapshot(options.device)
   let build
@@ -205,10 +240,13 @@ export function report(linked, options = {}) {
   // Choose an explicit offline model only when the document mandates a device
   // simulator. The measured device limits are supplied at load time.
   const inferDevice = requiresPool && !device && !build
-  const model = inferDevice
+  const requested = inferDevice
     ? { capabilities: { webgpu: true, compute: true }, pool: { mode: 'auto' } }
     : execution
-  const { roots, pools, ribbons } = planLibraryExecution(programs, { ...model, variantBudget })
+  const settings = { ...requested, variantBudget }
+  const plan = options.workload && planParticleWorkload(programs, options.workload, settings)
+  const model = plan?.model ?? requested
+  const { roots, pools, ribbons } = plan?.execution ?? planLibraryExecution(programs, settings)
   const diagnostics = {}
   if (device || build) {
     const individual = { ...model, variantBudget: undefined }
@@ -226,7 +264,9 @@ export function report(linked, options = {}) {
   }
   const retained = build && new Set(build.materials)
   return {
-    ...((device || inferDevice) && { executionProfile: device ?? model }),
+    ...(plan
+      ? { workload: plan.projection, executionProfile: { ...device, ...model } }
+      : (device || inferDevice) && { executionProfile: device ?? model }),
     ...(ribbons && { ribbons }),
     ...(build && { build: variantBuildReport(build, linked.plans.keys()) }),
     ...(Object.keys(diagnostics).length > 0 && { diagnostics }),
@@ -274,125 +314,5 @@ export function report(linked, options = {}) {
         },
       ]),
     ),
-  }
-}
-// Only the command line may name files. Imported documents cannot issue I/O.
-function readDocument(file) {
-  const bytes = readFileSync(file === '-' ? 0 : file)
-  return JSON.parse(
-    bytes.toString(bytes[0] === 255 && bytes[1] === 254 ? 'utf16le' : 'utf8').replace(/^\uFEFF/, ''),
-  )
-}
-function attachAssets(source, items = []) {
-  if (!items.length) return source
-  const dict = z.record(identifier, z.unknown())
-  const parsed = z.object({ materialAssets: dict.exactOptional() }).parse(source)
-  const assets = new Map(Object.entries(parsed.materialAssets ?? {}))
-  for (const [i, pair] of items.entries()) {
-    const at = pair.indexOf('='),
-      id = pair.slice(0, at),
-      file = pair.slice(at + 1)
-    if (at <= 0 || !file || file === '-' || !identifier.safeParse(id).success || assets.has(id)) {
-      throw Object.assign(Error('Expected a unique id=file.json argument'), {
-        pointer: '/material-asset/' + i,
-      })
-    }
-    try {
-      assets.set(id, readDocument(file))
-    } catch (error) {
-      error.pointer = '/materialAssets/' + escapePointer(id)
-      throw error
-    }
-  }
-  return { ...source, materialAssets: Object.fromEntries(assets) }
-}
-function failures(error) {
-  if (error instanceof z.ZodError)
-    return error.issues.flatMap(i =>
-      i.code === 'unrecognized_keys'
-        ? i.keys.map(key => ({ pointer: pointer([...i.path, key]), expected: 'Unknown field' }))
-        : [{ pointer: pointer(i.path), expected: i.message }],
-    )
-  return [{ pointer: error.pointer ?? error.path ?? '', expected: error.expected ?? error.message }]
-}
-if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
-  try {
-    const { positionals, values } = parseArgs({
-      allowPositionals: true,
-      options: {
-        mesh: { type: 'string', multiple: true },
-        bindings: { type: 'string' },
-        effect: { type: 'string' },
-        output: { type: 'string', multiple: true },
-        'pool-geometry': { type: 'string', multiple: true },
-        'material-asset': { type: 'string', multiple: true },
-        domain: { type: 'string', multiple: true },
-        bundle: { type: 'boolean' },
-        device: { type: 'string' },
-        'variant-profile': { type: 'string' },
-      },
-    })
-    if (values.domain) {
-      if (values.domain.length !== 1) throw Error('Choose one material domain')
-      values.domain = values.domain[0]
-    }
-    if (values['pool-geometry']) {
-      if (values['pool-geometry'].length !== 1) throw Error('Choose one pool geometry')
-      values.poolGeometry = values['pool-geometry'][0]
-      delete values['pool-geometry']
-    }
-    const files = [positionals[0], values.device, values['variant-profile']]
-    const query = values.bindings !== undefined
-    const selection = values.device !== undefined || values['variant-profile'] !== undefined
-    if (
-      positionals.length !== 1 ||
-      files.includes('') ||
-      files.filter(file => file === '-').length > 1 ||
-      ((values.mesh || values.bundle) && query) ||
-      (selection && (values.bundle || query)) ||
-      (!query &&
-        (values.domain !== undefined ||
-          values.output !== undefined ||
-          values.effect !== undefined ||
-          values.poolGeometry !== undefined))
-    )
-      throw Error(
-        'node tools/link.mjs file.library.json [--material-asset id=file.json ...] [--mesh id ...] [--device device.json] [--variant-profile tiers.json] [--bundle] [--bindings name [--domain screen|decal|surface|distortion] [--effect id] [--output sprite|stretched|mesh|trail|ribbon|pool] [--pool-geometry sprite|stretched|mesh|trail]]',
-      )
-    if (values.output) {
-      if (values.output.length !== 1) throw Error('Choose one output kind')
-      values.output = values.output[0]
-    }
-    const source = attachAssets(readDocument(positionals[0]), values['material-asset'])
-    delete values['material-asset']
-    const meshes = new Set()
-    for (const [i, name] of (values.mesh ?? []).entries()) {
-      if (!identifier.safeParse(name).success || meshes.has(name)) {
-        const error = new Error('Expected a unique mesh identifier')
-        error.pointer = '/mesh/' + i
-        throw error
-      }
-      meshes.add(name)
-    }
-    let output
-    if (values.bindings !== undefined) {
-      output = z.toJSONSchema(bindingSchemaFor(source, values), {
-        io: 'input',
-        reused: 'ref',
-        target: 'draft-2020-12',
-      })
-    } else {
-      const linked = link(source, { materials: new Map(), meshes })
-      output = values.bundle
-        ? linked.document
-        : report(linked, {
-            ...(values.device && { device: readDocument(values.device) }),
-            ...(values['variant-profile'] && { variantProfile: readDocument(values['variant-profile']) }),
-          })
-    }
-    console.log(JSON.stringify(output, null, 2))
-  } catch (error) {
-    console.error(JSON.stringify({ ok: false, errors: failures(error) }, null, 2))
-    process.exitCode = 1
   }
 }

@@ -158,8 +158,9 @@ function inspect(
   const d = program.definition
   for (const key of Object.keys(program.parts))
     reason('part', child('/parts', key), 'child clocks require the effect scheduler')
-  for (const key of Object.keys(d.bindings ?? {}))
-    reason('attachment', child('/bindings', key), 'playback requires a live world binding')
+  if (!candidates)
+    for (const key of Object.keys(d.bindings ?? {}))
+      reason('attachment', child('/bindings', key), 'playback requires a live world binding')
   const globals = [...new Set(Object.values(d.params ?? {}).flatMap(p => (p.global ? [p.global] : [])))]
   // Compiling a vec4 of plain parameters also creates an empty DataPlan.
   // The binding checks below admit those lanes without creating a data store.
@@ -177,8 +178,11 @@ function inspect(
     counts.set(rule.count, rows)
     groups.set(rule.layer, counts)
   }
-  // Ordinary windows remain in the runtime without introducing any read
-  // from an emitter. A signal graph, live binding or data store is shared.
+  // A manual seek cannot supply host bindings. Runtime scheduling still
+  // samples them and owns each binding's freeze, drain or kill policy. Only
+  // consumers of a pose or trajectory need its history. The layer checks
+  // below cover direct anchors, path samples and all simulation operations.
+  // Signal routing and retained data continue to require a shared owner.
   const signal = Object.keys(d.signals ?? {})[0]
   const shared =
     reasons.find(r => r.code !== 'part') ??

@@ -1,3 +1,4 @@
+import { project } from './projection.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -14,8 +15,8 @@ const read = file => JSON.parse(readFileSync(new URL(file, import.meta.url), 'ut
 const fixture = file => read('../../vfx/test/' + file)
 const wet = () => fixture('bsdf/WetMetal.library.json')
 const compile = schema => new Ajv2020({ strict: true }).compile(schema)
-function check(name, zod, value) {
-  const test = compile(read('../schemas/' + name + '.schema.json'))
+function check(zod, value) {
+  const test = compile(project(zod))
   const data = JSON.parse(JSON.stringify(value))
   assert(test(data), JSON.stringify(test.errors?.slice(0, 2)))
   assert.deepEqual(zod.parse(data), value)
@@ -23,17 +24,17 @@ function check(name, zod, value) {
   assert(!zod.safeParse({ ...data, typo: true }).success)
 }
 
-test('public Zod and saved JSON Schema agree on physical materials, behavior, fluid and optical documents', () => {
-  check('material-bsdf', materialBsdfSchema, wet().materials.WetMetal.source)
-  check('behavior-library', behaviorLibrarySchema, fixture('behavior-library/Flight.behaviors.json'))
-  check('fluid', fluidSchema, {
+test('public Zod and in-memory projections agree on physical materials, behavior, fluid and optical documents', () => {
+  check(materialBsdfSchema, wet().materials.WetMetal.source)
+  check(behaviorLibrarySchema, fixture('behavior-library/Flight.behaviors.json'))
+  check(fluidSchema, {
     format: 'threert.fluid/1',
     min: [-1, 0, -1],
     max: [1, 2, 1],
     resolution: [20, 24, 20],
     sources: [{ position: [0, 0.12, 0], radius: 0.2, temperature: 2, density: 3 }],
   })
-  check('volume', volumeSchema, {
+  check(volumeSchema, {
     format: 'threert.volume/1',
     steps: 48,
     extinction: 1.4,
@@ -56,7 +57,7 @@ test('RGB absorption per millimetre links from live effect data with the same un
   }
   const { bindings } = root.layers.plate.settings.output
   bindings.pigment = { param: 'pigment' }
-  check('library', librarySchema, doc)
+  check(librarySchema, doc)
   assert.deepEqual(link(doc).document, doc)
   const schema = bindingSchemaFor(doc, { bindings: 'WetMetal', effect: 'Puddle', output: 'sprite' })
   assert(schema.safeParse(bindings).success)

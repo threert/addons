@@ -34,6 +34,11 @@ export function createVolumeUniforms() {
     max: uniform(new Vector3()),
     steps: uniform(0, 'int'),
     shadowSteps: uniform(0, 'int'),
+    pointShadowSteps: uniform(0, 'int'),
+    emissionSteps: uniform(0, 'int'),
+    pointPosition: uniform(new Vector3()),
+    pointIntensity: uniform(new Vector3()),
+    pointRadius: uniform(0),
     densityScale: uniform(0),
     extinction: uniform(0),
     temperatureScale: uniform(0),
@@ -50,6 +55,9 @@ export function createVolumeUniforms() {
     for (const k of [
       'steps',
       'shadowSteps',
+      'pointShadowSteps',
+      'emissionSteps',
+      'pointRadius',
       'densityScale',
       'extinction',
       'temperatureScale',
@@ -65,6 +73,8 @@ export function createVolumeUniforms() {
       'ambient',
       'lightColor',
       'lightDirection',
+      'pointPosition',
+      'pointIntensity',
     ] as const) {
       u[k].value.set(...values[k])
     }
@@ -160,12 +170,77 @@ export function volumeFragment(
   const density = (s: Node<'vec4'>) => s.r.max(0).mul(u.densityScale).mul(s.a.saturate().oneMinus())
   const g = u.anisotropy,
     square = g.mul(g)
-  // Light propagates toward -lightDirection, outgoing radiance toward -direction.
-  const cosine = u.lightDirection.dot(direction).clamp(-1, 1)
-  const base = square.add(1).sub(g.mul(cosine).mul(2)).max(1e-5)
-  const phase = square.oneMinus().div(base.mul(base.sqrt()).mul(4 * Math.PI))
-  const sunlight = u.lightColor.mul(phase)
+  const emission = (s: Node<'vec4'>, rho: F) => {
+    const tracer = s.b.max(0).mul(s.a.saturate().oneMinus())
+    const fire = mix(u.flame, u.hot, s.g.mul(u.temperatureScale).saturate()).mul(tracer)
+    return u.emission.mul(rho).add(fire)
+  }
+  // Both the incoming and outgoing directions are reversed in this dot product.
+  function phase(toward: V) {
+    const cosine = toward.dot(direction).clamp(-1, 1)
+    const base = square.add(1).sub(g.mul(cosine).mul(2)).max(1e-5)
+    return square.oneMinus().div(base.mul(base.sqrt()).mul(4 * Math.PI))
+  }
+  const sunlight = u.lightColor.mul(phase(u.lightDirection))
   const cast = u.shadowSteps.greaterThan(0).and(u.lightColor.dot(u.albedo).greaterThan(0))
+  const point = u.pointIntensity.dot(u.albedo).greaterThan(0)
+  const scatter = u.emissionSteps.greaterThan(0).and(u.albedo.dot(u.albedo).greaterThan(0))
+
+  function opticalDepth(p: V, toward: V, steps: Node<'int'>, limit?: F) {
+    const tau = float(0).toVar()
+    const exit = clip(p, toward, u.min, u.max).far.max(0)
+    const step = (limit ? exit.min(limit) : exit).div(float(steps).max(1)).toVar()
+    Loop(steps, ({ i }) => {
+      const q = p.add(toward.mul(float(i).add(0.5).mul(step)))
+      tau.addAssign(density(sample(q)).mul(step).mul(u.extinction))
+      If(tau.greaterThan(80), () => {
+        Break()
+      })
+    })
+    return tau
+  }
+
+  // Six deterministic directions approximate the integral over the sphere.
+  // Normalize their HG weights so constant incoming radiance stays constant
+  // even with a strongly forward phase. Each probe transports emission only.
+  function incidentEmission(p: V) {
+    const sum = vec3(0).toVar()
+    const weight = float(0).toVar()
+    Loop(6, ({ i }) => {
+      const positive = i.lessThan(3)
+      const axis = i
+        .equal(0)
+        .or(i.equal(3))
+        .select(
+          vec3(1, 0, 0),
+          i
+            .equal(1)
+            .or(i.equal(4))
+            .select(vec3(0, 1, 0), vec3(0, 0, 1)),
+        )
+      const toward = axis.mul(positive.select(float(1), float(-1))).toVar()
+      const span = positive.select(u.max.sub(p), p.sub(u.min))
+      const step = axis.dot(span).max(0).div(float(u.emissionSteps).max(1)).toVar()
+      const incoming = vec3(0).toVar()
+      const depth = float(0).toVar()
+      Loop(u.emissionSteps, ({ i: j }) => {
+        const q = p.add(toward.mul(float(j).add(0.5).mul(step)))
+        const s = sample(q)
+        const rho = density(s).toVar()
+        const tau = rho.mul(u.extinction).mul(step)
+        incoming.addAssign(emission(s, rho).mul(depth.negate().exp()).mul(step).mul(integral(tau)))
+        depth.addAssign(tau)
+        If(depth.greaterThan(80), () => {
+          Break()
+        })
+      })
+      const w = phase(toward)
+      sum.addAssign(incoming.mul(w))
+      weight.addAssign(w)
+    })
+    return sum.div(weight.max(1e-8))
+  }
+
   return Fn(() => {
     const radiance = vec3(0).toVar()
     const total = float(0).toVar()
@@ -177,20 +252,27 @@ export function volumeFragment(
         const rho = density(s).toVar()
         const sigma = u.extinction.mul(rho)
         const tau = stride.mul(sigma)
-        const shadow = float(0).toVar()
+        const light = sunlight.toVar()
         If(cast.and(sigma.greaterThan(0)), () => {
-          const length = clip(p, u.lightDirection, u.min, u.max).far.max(0)
-          const step = length.div(float(u.shadowSteps).max(1))
-          Loop(u.shadowSteps, ({ i: j }) => {
-            const q = p.add(u.lightDirection.mul(float(j).add(0.5).mul(step)))
-            shadow.addAssign(density(sample(q)).mul(step).mul(u.extinction))
-          })
+          light.mulAssign(opticalDepth(p, u.lightDirection, u.shadowSteps).negate().exp())
         })
-        const light = u.ambient.add(sunlight.mul(shadow.negate().exp()))
-        const scattering = light.mul(u.albedo).mul(sigma)
-        const tracer = s.b.max(0).mul(s.a.saturate().oneMinus())
-        const fire = mix(u.flame, u.hot, s.g.mul(u.temperatureScale).saturate()).mul(tracer)
-        const source = u.emission.mul(rho).add(fire).add(scattering)
+        If(point.and(sigma.greaterThan(0)), () => {
+          const delta = u.pointPosition.sub(p)
+          const d = delta.length().toVar()
+          const toward = delta.div(d.max(1e-12)).toVar()
+          const shadow = float(0).toVar()
+          If(u.pointShadowSteps.greaterThan(0).and(d.greaterThan(0)), () => {
+            shadow.assign(opticalDepth(p, toward, u.pointShadowSteps, d))
+          })
+          const angular = mix(float(1 / (4 * Math.PI)), phase(toward), d.div(u.pointRadius).saturate())
+          const radius = d.max(u.pointRadius)
+          light.addAssign(u.pointIntensity.mul(angular).mul(shadow.negate().exp()).div(radius.mul(radius)))
+        })
+        If(scatter.and(sigma.greaterThan(0)), () => {
+          light.addAssign(incidentEmission(p))
+        })
+        const scattering = light.add(u.ambient).mul(u.albedo).mul(sigma)
+        const source = emission(s, rho).add(scattering)
         radiance.addAssign(source.mul(total.negate().exp()).mul(stride).mul(integral(tau)))
         total.addAssign(tau)
         // Less than 2e-35 transmittance remains, even before multiplying the next cell.

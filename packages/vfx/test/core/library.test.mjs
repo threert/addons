@@ -1,8 +1,14 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { spawnSync } from 'node:child_process'
 import test from 'node:test'
-import { compileEffect, compileLibrary, EffectError, VfxPlayer } from '../../src/index.ts'
+import {
+  compileEffect,
+  compileLibrary,
+  EffectError,
+  VfxPlayer,
+  planExecution,
+  planMaterialVariants,
+} from '../../src/index.ts'
 import { resources } from '../fixtures/samples/resources.mjs'
 
 const root = new URL('../../', import.meta.url)
@@ -126,48 +132,28 @@ test('one large tick rebases child time, routes only inside its open interval an
   player.update(0.08)
   assert.equal(player.activeCount, 0)
 })
-test('CLI resolves a complete graph, explains estimates and diagnoses duplicate and absent effects', () => {
-  const run = (...args) =>
-    spawnSync(
-      process.execPath,
-      [
-        '--disable-warning=MODULE_TYPELESS_PACKAGE_JSON',
-        'check.mjs',
-        '--library',
-        'test/fixtures/samples/resources.json',
-        ...args,
-      ],
-      { cwd: root, encoding: 'utf8' },
-    )
-  const files = ['test/fixtures/samples/sword/duet.vfx.json', 'test/fixtures/samples/sword/impact.vfx.json']
-  const good = run('--plan', '--copies', '2', ...files)
-  assert.equal(good.status, 0, good.stderr + good.stdout)
-  const [duet, sword] = JSON.parse(good.stdout)
-  assert.deepEqual(duet.parts, { left: 'swordImpact', right: 'swordImpact' })
-  assert.equal(duet.tracks, 0)
-  assert.equal(duet.estimate.maxPlays, 2)
-  const variants = duet.estimate.variants
-  assert.deepEqual(sword.estimate.variants.parts, [])
+test('nested parts share variant plans and scale capacity across plays', () => {
+  const docs = input()
+  const library = compileLibrary(docs, resources)
+  const pair = library.get('pairedSwords'),
+    child = library.get('swordImpact')
+  const variants = planMaterialVariants([pair])
+  const duet = planExecution(pair, { maxPlays: 2 }),
+    sword = planExecution(child, { maxPlays: 2 })
   assert.deepEqual(variants, {
-    ...sword.estimate.variants,
+    ...planMaterialVariants([child]),
     parts: [
       { parent: 'pairedSwords', part: 'left', child: 'swordImpact' },
       { parent: 'pairedSwords', part: 'right', child: 'swordImpact' },
     ],
   })
   assert.deepEqual([variants.uses, variants.materials, variants.shaders, variants.pipelines], [4, 4, 4, 4])
-  assert.deepEqual(variants.groups.flatMap(g => g.materials).sort(), sword.resources.materials)
-  assert.equal(Object.keys(duet.estimate.emitters).length, 8)
-  assert.deepEqual(duet.estimate.emitters['left/spark'], sword.estimate.emitters.spark)
-  assert.equal(duet.estimate.emitters['right/spark'].cost.capacity, 32)
-  assert(duet.estimate.emitters['right/spark'].reason)
-  const ambiguous = run(...files, files[1])
-  assert.equal(ambiguous.status, 1)
-  assert.deepEqual(
-    JSON.parse(ambiguous.stdout).map(r => r.pointer),
-    ['/parts/left/effect', '/id', '/id'],
-  )
-  assert.equal(run('--copies', '0', ...files).status, 2)
+  assert.deepEqual(variants.groups.flatMap(g => g.materials).sort(), child.resources.materials)
+  assert.equal(Object.keys(duet).length, 8)
+  assert.deepEqual(duet['left/spark'], sword.spark)
+  assert.equal(duet['right/spark'].cost.capacity, 32)
+  assert(duet['right/spark'].reason)
+  assert.throws(() => compileLibrary([...docs, docs[1]], resources), { pointer: '/effects/2/id' })
 })
 test('the live Slash definition uses the same inputs and particles throughout the same timing window', t => {
   const doc = path => JSON.parse(readFileSync(new URL(path, root), 'utf8'))

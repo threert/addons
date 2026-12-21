@@ -107,6 +107,12 @@ export interface MaterialProgramSpec {
     readonly semantics: ReadonlyArray<MaterialSemantic>
     readonly attributes: ReadonlyArray<string>
     readonly streams?: ReadonlyArray<MaterialStream>
+    readonly sampling?: {
+      readonly vertex: number
+      readonly fragment: number
+      readonly sceneColor: number
+      readonly sceneDepth: number
+    }
     readonly customVaryings?: number
     readonly sceneColor?: boolean
     readonly sceneDepth?: boolean

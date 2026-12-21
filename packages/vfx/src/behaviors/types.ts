@@ -19,7 +19,7 @@ export interface SwarmModule {
   /** Omit for exact interactions. A lower cap yields deterministic, reported truncation. */
   readonly maxCandidates?: number
 }
-export type BehaviorModule =
+export type BehaviorLeaf =
   | SwarmModule
   | {
       readonly kind: 'arrive'
@@ -57,6 +57,19 @@ export type BehaviorModule =
     }
 
 export type BehaviorUse = string | { readonly module: string; readonly weight: number }
+/** Every input reads the same particle snapshot. Sum adds weighted accelerations.
+ * Average divides by the weight sum. The optional cap applies before consumers
+ * apply their own weights, so a branch can keep an independent force budget.
+ * A program can reach 32 distinct modules, 128 links and six stack levels.
+ * Multiple branches may share a single neighborhood query. */
+export interface BehaviorStack {
+  readonly kind: 'stack'
+  readonly combine: 'sum' | 'average'
+  readonly use: readonly BehaviorUse[]
+  readonly maxAcceleration?: number
+}
+export type BehaviorModule = BehaviorLeaf | BehaviorStack
+
 export interface BehaviorProgram {
   /** Maximum live particle count of one consuming emitter, before multiplying plays. */
   readonly capacity: number
@@ -91,7 +104,22 @@ export interface BehaviorCost {
   /** Size of one optional full update of the scene input table. */
   readonly anchorBytes: number
 }
+/** A topologically ordered graph. An input points only to an earlier result.
+ * Average weights are normalized once during compilation. */
+export interface BehaviorInput {
+  readonly slot: number
+  readonly weight: number
+}
+export interface BehaviorGraph {
+  readonly steps: readonly {
+    readonly id: string
+    readonly module: BehaviorModule
+    readonly inputs: readonly BehaviorInput[]
+  }[]
+  readonly output: readonly BehaviorInput[]
+}
 export interface BehaviorProgramPlan {
+  readonly graph: BehaviorGraph
   readonly source: BehaviorProgram
   readonly anchors: readonly string[]
   readonly swarm?: SwarmModule

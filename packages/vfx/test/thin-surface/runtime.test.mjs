@@ -9,15 +9,13 @@ import {
   PlaneGeometry,
 } from 'three/webgpu'
 import { uniform, float, vec2, vec3, vec4 } from 'three/tsl'
+import { COMPOSITION_FORMAT } from '@threert/materials/authoring'
 import {
-  COMPOSITION_FORMAT,
-  blend,
-  maskTexture,
-  LayeredMaterial,
   createCompositionProgram,
   createCompositionMeshMaterial,
   createCompositionStack,
-} from '@threert/materials'
+} from '@threert/materials/programs'
+import { blend, maskTexture, LayeredMaterial } from '@threert/materials'
 
 const source = (fields, layer = {}) => ({
   format: COMPOSITION_FORMAT,

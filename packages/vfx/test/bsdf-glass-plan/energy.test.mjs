@@ -10,7 +10,7 @@ import {
   inspectBsdfProgram as inspect,
   prepareBsdfReference as reflect,
   prepareBsdfTransmission as transmit,
-} from '@threert/materials'
+} from '@threert/materials/programs'
 
 const doc = JSON.parse(readFileSync(new URL('Crystal.library.json', import.meta.url), 'utf8'))
 const source = doc.materials.Crystal.source

@@ -304,6 +304,17 @@ export const materialProgramSchema = z
       semantics: distinct(z.enum(materialSemantics).meta({ title: 'MaterialSemantic' })),
       attributes: uniqueStrings,
       streams: z.array(streamShape).min(1).meta({ uniqueItems: true }).exactOptional(),
+      sampling: z
+        .strictObject({
+          vertex: z.int().nonnegative(),
+          fragment: z.int().nonnegative(),
+          sceneColor: z.int().nonnegative(),
+          sceneDepth: z.int().nonnegative(),
+        })
+        .describe(
+          'Explicit reads per invocation. Vertex and fragment count material textures only. Scene reads are additional fragment operations.',
+        )
+        .exactOptional(),
       customVaryings: z
         .int()
         .positive()

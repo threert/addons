@@ -5,10 +5,10 @@ import { float, vec2, vec3, vec4 } from 'three/tsl'
 import {
   createCompositionProgram,
   createCompositionPreview as preview,
-  createMaterialProgramCache,
-  MaterialTextures,
-  MaterialError,
-} from '@threert/materials'
+  MaterialProgramCache,
+} from '@threert/materials/programs'
+import { MaterialTextures } from '@threert/materials'
+import { MaterialError } from '@threert/materials/catalog'
 import { materialProgramSchema } from '@threert/authoring'
 import { assets, physical, source, stages } from './cases.ts'
 
@@ -168,7 +168,7 @@ test('Cache keys distinguish projected lanes and ranges, while disposal returns 
     table = new MaterialTextures({ Swatch: image })
   let disposed = 0
   image.addEventListener('dispose', () => disposed++)
-  const cache = createMaterialProgramCache(),
+  const cache = new MaterialProgramCache(),
     ctx = context()
   const program = createCompositionProgram(source, { assets }, table)
   const select = target => preview(source, target, { assets }, table)

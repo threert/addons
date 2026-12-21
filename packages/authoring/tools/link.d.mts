@@ -5,6 +5,8 @@ import type {
   EffectProgram,
   ExplainOptions,
   LibraryExecution,
+  ParticleWorkload,
+  WorkloadProjection,
   MaterialPlan,
   MaterialShaderBudget,
   Resources,
@@ -32,6 +34,7 @@ export function link(source: unknown, resources?: Resources): LinkedLibrary
 export interface ReportOptions {
   device?: ExplainOptions & { materialBudget?: MaterialShaderBudget }
   variantProfile?: VariantProfile
+  workload?: ParticleWorkload
 }
 
 type ProgramReport = Pick<
@@ -57,6 +60,9 @@ interface EffectReport {
 
 export interface LibraryReport {
   ok: true
+  workload?: WorkloadProjection & {
+    attempts: readonly { tier: string | null; violations: WorkloadProjection['violations'] }[]
+  }
   executionProfile?: ReportOptions['device']
   ribbons?: LibraryExecution['ribbons']
   build?: ReturnType<typeof variantBuildReport>

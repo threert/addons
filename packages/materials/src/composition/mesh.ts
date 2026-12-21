@@ -23,6 +23,7 @@ import {
 } from 'three/tsl'
 import { MaterialError, plain, pointer } from '../parameters.ts'
 import type { MaterialContext } from '../program-types.ts'
+import { isSceneBinding } from '../scene/inputs.ts'
 import type { CompositionProgram } from './index.ts'
 
 export type CompositionMeshOptions = Partial<
@@ -231,7 +232,12 @@ export function createCompositionMeshMaterial(
     )
   for (const key of Reflect.ownKeys(settings)) {
     const field = Object.getOwnPropertyDescriptor(settings, key)
-    if (typeof key !== 'string' || !options.includes(key) || !field?.enumerable || !('value' in field)) {
+    if (
+      typeof key !== 'string' ||
+      !options.includes(key) ||
+      !field?.enumerable ||
+      (!('value' in field) && !(key === 'sceneDepth' && isSceneBinding(settings)))
+    ) {
       throw new MaterialError(
         'UNKNOWN_FIELD',
         '/options/' + pointer(String(key)),

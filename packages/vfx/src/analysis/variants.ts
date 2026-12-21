@@ -53,6 +53,7 @@ export function statelessShader(
   o: Output,
   seekable: boolean,
   batchSlots?: number,
+  mixedWidths = false,
 ) {
   const { count, stride, hz } = layer
   const { motion: m, lifetime, startColor, startColorSpace, startSize } = emitter.settings
@@ -67,7 +68,7 @@ export function statelessShader(
   // Runtime draws remap instanceIndex through the layer's quality grant.
   // Seekable draws read it directly and evaluate the gain envelope here.
   return ordered([
-    seekable ? 'seek' : batchSlots ? ['batch', batchSlots] : 'runtime',
+    seekable ? 'seek' : batchSlots ? [mixedWidths ? 'batchWidths' : 'batch', batchSlots] : 'runtime',
     count,
     stride,
     hz,

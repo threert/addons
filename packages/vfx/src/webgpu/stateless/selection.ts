@@ -33,9 +33,10 @@ export function createSelection() {
 /** A monotone array of slot starts compacts all grants into a single draw.
  * Equal starts are legal: the last one owns the next visible particle. The
  * original local clock stays u32; the selection math only sees one slot. */
-export function sharedSelection(slots: number, capacity: number) {
+export function sharedSelection(slots: number, capacity: number, mixed: boolean) {
   const ranges = Array.from({ length: slots }, () => new T.Vector4(0, 0, 0, 0))
-  const table = uniformArray(ranges, 'uvec4' as const)
+  const cuts = mixed ? Array.from({ length: slots }, () => new T.Vector4(0, 0, 0, 0)) : undefined
+  const table = uniformArray(cuts ? [...ranges, ...cuts] : ranges, 'uvec4' as const)
   let slot: T.Node<'uint'> = uint(0)
   for (let stride = 2 ** (Math.ceil(Math.log2(slots)) - 1); stride >= 1; stride /= 2) {
     const trial = slot.add(uint(stride)).toVar(),
@@ -46,13 +47,16 @@ export function sharedSelection(slots: number, capacity: number) {
   }
   const range = table.element(slot).toVar()
   const local = instanceIndex.sub(range.x)
-  const selection = vec4(range.z, range.y, 0, 0)
+  // Prefixes of one width are compact, but the budget samples the entire
+  // emitter. Keep both intervals when a play has more than one width.
+  const selection = cuts ? vec4(table.element(slot.add(uint(slots)))) : vec4(range.z, range.y, 0, 0)
   const particle = ordinal(local, selection) as T.Node<'uint'>
   const node = slot.mul(uint(capacity)).add(particle).toVar()
   return {
     node,
     clock: range.w,
     ranges,
+    cuts,
     compact() {
       let count = 0
       for (const slot of ranges) {

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { compileEffect, explainEffect, planExecution } from '../../src/index.ts'
-import { deviceCapabilities } from '../../src/webgpu/index.ts'
+import { deviceCapabilities } from '@threert/vfx/webgpu'
 import { indirectBackend, nativeBackend, storageBackend, textureBackend } from '../../src/webgpu/backend.ts'
 import { executionLimitKeys } from '../../src/execution/index.ts'
 import { caps } from '../audit-render/probe.mjs'

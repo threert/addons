@@ -15,6 +15,7 @@ export {
 } from './analysis/variants.ts'
 export * from './analysis/shaders.ts'
 export * from './analysis/profile.ts'
+export * from './analysis/workload.ts'
 export {
   inspectVariantProjects,
   affectedMaterialVariants,

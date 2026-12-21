@@ -10,7 +10,6 @@ export {
 } from './bsdf/plan.ts'
 export { catalog, INSTANCE_FORMAT } from './catalog-data.ts'
 export { readParameters } from './composition/checks.ts'
-export { checkTextureInput, lowerFragmentGraph, splitGraphOptions } from './composition/graph.ts'
 export { physicalControl } from './composition/physical.ts'
 export {
   COMPOSITION_ASSET_FORMAT,
@@ -32,7 +31,7 @@ export {
   type CompositionAssets,
   type MaterialComposition,
 } from './composition/plan.ts'
-export { fragmentInputs } from './composition/types.ts'
+export { fragmentInputs, vertexInputs } from './composition/types.ts'
 export { resolveDiffusion } from './diffusion/profile.ts'
 export { functionCatalog, type FunctionDescriptor } from './functions/catalog.ts'
 export { copyJSON } from './instance-source.ts'

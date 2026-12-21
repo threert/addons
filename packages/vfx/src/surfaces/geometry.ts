@@ -21,6 +21,15 @@ export function plain(value: unknown, path: string, keys?: readonly string[]): a
 
 export const random = (seed: number, stream: number) => (mix(seed, stream) + 0.5) / 4294967296
 export const clamp = (value: number, limit = 1) => Math.max(0, Math.min(limit, value))
+/** Allow the subtraction error of two world positions at the exact speed limit. */
+export function jumps(a: Vec3, b: Vec3, maxDistance: number) {
+  if (!Number.isFinite(maxDistance)) return false
+  const distance = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2])
+  if (distance <= maxDistance) return false
+  let scale = 0
+  for (let k = 0; k < 3; k++) if (a[k] !== b[k]) scale = Math.max(scale, Math.abs(a[k]), Math.abs(b[k]))
+  return distance > maxDistance + 8 * Number.EPSILON * scale
+}
 export const unit = (x: number, y: number, z: number, magnitude = Math.hypot(x, y, z)): Vec3 =>
   vec(x / magnitude + 0, y / magnitude + 0, z / magnitude + 0)
 

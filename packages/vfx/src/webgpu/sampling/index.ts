@@ -4,7 +4,7 @@ import { record, id } from '../../source.ts'
 import type { EffectProgram } from '../../types.ts'
 import type { PoolPlans } from '../../execution/pool.ts'
 import type { SimulationLayer } from '../../simulation/types.ts'
-import type { GpuSurfaceLayout } from '../../surfaces/device.ts'
+import { isPrimitive, type GpuSurfaceLayout } from '../../surfaces/device.ts'
 import { nativeBackend } from '../backend.ts'
 import { releaseDrawResources } from '../release.ts'
 import { live, type Sampler } from './resource.ts'
@@ -21,11 +21,11 @@ export function captureGpuSurfaces(
 ): GpuSurfaceBindings {
   record(bindings as unknown, '/gpuSurfaces')
   const device = nativeBackend(renderer)?.device
-  const result: Record<string, Sampler | 'plane'> = Object.create(null)
+  const result: Record<string, GpuSurfaceBindings[string]> = Object.create(null)
   for (const [key, surface] of Object.entries(bindings)) {
     const path = child('/gpuSurfaces', key)
     id(key, path)
-    if (surface !== 'plane') live(surface, path, device)
+    if (!isPrimitive(surface)) live(surface, path, device)
     result[key] = surface
   }
   return Object.freeze(result)
@@ -37,7 +37,7 @@ export function surfaceLayout(
   if (bindings === undefined) return
   const snapshot = captureGpuSurfaces(bindings, renderer)
   return Object.freeze(
-    Object.fromEntries(Object.entries(snapshot).map(([key, s]) => [key, s === 'plane' ? s : s.kind])),
+    Object.fromEntries(Object.entries(snapshot).map(([key, s]) => [key, isPrimitive(s) ? s : s.kind])),
   )
 }
 
@@ -50,17 +50,17 @@ export function surfaceOptions(
   if (plan.sdf) {
     const surface = bindings[plan.sdf]
     check(
-      surface !== 'plane' && surface?.kind === 'sdf',
+      !isPrimitive(surface) && surface?.kind === 'sdf',
       child('/gpuSurfaces', plan.sdf),
       'missing distance surface',
     )
-    const { signal, surface: name, ...rest } = sim!.contact!
+    const { signal, surface: name, continuous, maxSurfaceSpeed, ...rest } = sim!.contact!
     sdf = { surface, ...rest }
   }
   if (plan.skin) {
     const surface = bindings[plan.skin]
     check(
-      surface !== 'plane' && surface?.kind === 'skin',
+      !isPrimitive(surface) && surface?.kind === 'skin',
       child('/gpuSurfaces', plan.skin),
       'missing skin surface',
     )
@@ -78,7 +78,7 @@ export async function prepareSurfaceBindings(
   bindings: GpuSurfaceBindings = {},
 ) {
   const shared = captureGpuSurfaces(bindings, renderer)
-  const local: Record<string, Sampler | 'plane'> = Object.create(null)
+  const local: Record<string, GpuSurfaceBindings[string]> = Object.create(null)
   const owned: Sampler[] = []
   function dispose() {
     releaseDrawResources(owned.splice(0))
@@ -98,7 +98,7 @@ export async function prepareSurfaceBindings(
     const entries = Object.entries(local)
     function validate() {
       for (const [key, surface] of entries)
-        if (!surface || surface === 'plane' || surface.disposed)
+        if (!surface || isPrimitive(surface) || surface.disposed)
           check(false, child('/gpuSurfaces', key), 'expected a live surface for this play')
     }
     validate()

@@ -156,34 +156,6 @@ export const functionCatalog = freeze({
     },
     output: { type: 'vec2', unit: 'uv', description: 'Rotated sample coordinates.' },
   },
-  flowUV: {
-    label: 'UV scrolling and warping',
-    stages,
-    description:
-      'Subtracts velocity times the host-supplied time from the original UV coordinates, then adds the scaled warp.',
-    inputs: [uv],
-    parameters: {
-      time: {
-        type: 'float',
-        unit: 's',
-        default: 0,
-        description: 'Time in seconds. Supports negative values and replay.',
-      },
-      velocity: { type: 'vec2', unit: 'uv/s', default: [0, 0], description: 'Pattern velocity.' },
-      warp: {
-        type: 'vec2',
-        unit: 'uv',
-        default: [0, 0],
-        description: 'Signed offset from a two-channel flow field or noise.',
-      },
-      strength: { type: 'float', unit: 'factor', default: 1, description: 'Warp multiplier.' },
-    },
-    output: {
-      type: 'vec2',
-      unit: 'uv',
-      description: 'Unwrapped coordinates preserve continuous derivatives.',
-    },
-  },
   dissolveEdge: {
     label: 'Dissolve with a glowing edge',
     stages,

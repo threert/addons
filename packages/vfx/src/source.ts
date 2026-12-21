@@ -1,4 +1,4 @@
-import { check, child, fail } from './error.ts'
+import { check, child } from './error.ts'
 
 export type Dict = Record<string, unknown>
 export function record(x: unknown, path: string, fields?: readonly string[]): asserts x is Dict {
@@ -16,16 +16,8 @@ export function freeze<T>(v: T): T {
   return v
 }
 
-/** Take a JSON snapshot without accepting implicit object-to-JSON conversions. */
-export function snapshot(source: unknown): Dict {
-  let data = source
-  if (typeof source === 'string') {
-    try {
-      data = JSON.parse(source)
-    } catch {
-      fail('', 'invalid JSON')
-    }
-  }
+/** Copy plain input data without invoking conversion hooks. */
+export function snapshot(data: unknown): Dict {
   const stack = new Set<object>()
   function visit(v: unknown, path: string, depth: number): unknown {
     if (v === null || typeof v === 'string' || typeof v === 'boolean') return v
@@ -33,7 +25,7 @@ export function snapshot(source: unknown): Dict {
       check(Number.isFinite(v), path, 'expected a finite number')
       return Object.is(v, -0) ? 0 : v
     }
-    check(typeof v === 'object', path, 'expected JSON data')
+    check(typeof v === 'object', path, 'expected plain data')
     check(!stack.has(v), path, 'circular data')
     check(depth < 128, path, 'effect nesting is too deep')
     stack.add(v)

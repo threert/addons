@@ -22,11 +22,13 @@ import type { TextureSlots } from '../texture-slots.ts'
 import { operation, type Stage } from './operators.ts'
 import { checkPhysicalInput, physicalControl } from './physical.ts'
 import { needsDerivatives, pruneExpressions, type ExpressionOrigins } from './prune.ts'
+import { stagePlan } from './usage.ts'
 import type { vertexDeclarations } from './vertex.ts'
 import {
   compositionChannels,
   compositionInputs,
   fragmentInputs,
+  vertexInputs,
   compositionLimits as limits,
   surfaceAttributes,
   unlitAttributes,
@@ -123,7 +125,13 @@ export function swizzle(value: Operand, field: unknown, path: string): Operand {
     return literal(indices.length === 1 ? base[indices[0]] : indices.map(i => base[i]), path)
   }
   const source = value.channels ?? 'xyzw'
-  return { type: valueTypes[indices.length - 1], value: base, channels: indices.map(i => source[i]).join('') }
+  const host = typeof base === 'object' && ('stream' in base || 'varying' in base || 'param' in base)
+  return {
+    type: valueTypes[indices.length - 1],
+    value: base,
+    channels: indices.map(i => source[i]).join(''),
+    ...(host && { sourceType: value.sourceType ?? value.type }),
+  }
 }
 
 /** Two instruction streams share the declaration table, never intermediate
@@ -142,11 +150,14 @@ export function lowerGraph(
   const active = new Set<string>(),
     dependencies = new Set<string>(),
     rootUsed = new Set<string>()
-  const inputs = new Set<keyof typeof compositionInputs>(),
-    ports = new Map<string, MaterialPort['stage']>()
+  const ports = new Map<string, MaterialPort['stage']>()
   const samples = new Set<string>(),
-    streams = new Set<string>(),
     varyings = new Set<string>()
+  const inputs = {
+    vertex: new Set<keyof typeof compositionInputs>(),
+    fragment: new Set<keyof typeof compositionInputs>(),
+  }
+  const streams = { vertex: new Set<string>(), fragment: new Set<string>() }
   const streamTypes = Object.fromEntries(declarations.streams.map(s => [s.attribute, s]))
   const scene = new Set<'color' | 'depth'>()
   const lists: Record<Stage, Instruction[]> = { vertex: [], fragment: [] }
@@ -217,15 +228,15 @@ export function lowerGraph(
           const input = fragmentOnly
             ? lookup(fragmentInputs, ref.input, where)
             : lookup(compositionInputs, ref.input, where)
-          if (input === 'screenUV' || input === 'sceneDepth') fragment(where, input)
-          inputs.add(input)
+          if (!Object.hasOwn(vertexInputs, input)) fragment(where, input)
+          inputs[stage].add(input)
           op = { type: compositionInputs[input], value: { input } }
         } else if (key === 'stream') {
           const stream = lookup(streamTypes, ref.stream, where)
           const { type, stage: allowed } = streamTypes[stream]
           if (allowed !== stage && allowed !== 'both')
             invalid(where, stream, stage, 'The vertex attribute is unavailable in this shader stage.')
-          streams.add(stream)
+          streams[stage].add(stream)
           op = { type, value: { stream } }
         } else if (key === 'varying') {
           fragment(where, ref.varying)
@@ -320,13 +331,18 @@ export function lowerGraph(
           invalid(at + '/scene', node.scene, 'sample', 'This material does not support scene sampling.')
         object(node, at, key === 'sample' ? [key, 'uv', 'level'] : [key, 'uv'])
         if (args) invalid(at + '/' + key, node[key], 'arg', 'Pass the sampled value as an argument.')
-        const uv = expect(read(node.uv, at + '/uv'), at + '/uv', 'vec2')
         if (key === 'scene') {
           fragment(at + '/' + key, node[key])
           const target = choice(node.scene, ['color', 'depth'] as const, at + '/scene')
+          if (node.uv === undefined && target === 'depth') {
+            return read({ input: 'sceneDepth' }, at)
+          }
+          const coords = node.uv === undefined ? { input: 'screenUV' } : node.uv
+          const uv = expect(read(coords, at + '/uv'), at + '/uv', 'vec2')
           scene.add(target)
           return emit(stage, { scene: target, uv }, target === 'color' ? 'vec4' : 'float', at)
         }
+        const uv = expect(read(node.uv, at + '/uv'), at + '/uv', 'vec2')
         const sample = lookup(textures, node.sample, at + '/sample')
         const slot = textures[sample]
         if (stage === 'vertex' && node.level === undefined) {
@@ -390,6 +406,7 @@ export function lowerGraph(
       read,
       surface,
       resolved: (name: string) => values.get(name),
+      usage: () => stagePlan(stage, lists[stage], values, inputs[stage], streams[stage], ports),
       finish() {
         used(nodes, values, path)
         if (args) used(args, readArgs, prefix + '/inputs')
@@ -429,6 +446,7 @@ export function lowerGraph(
   const stages = { vertex: scope('vertex', outer), fragment: scope('fragment', outer) }
   return {
     instructions: lists.fragment as readonly Instruction[],
+    usage: () => ({ vertex: stages.vertex.usage(), fragment: stages.fragment.usage() }),
     // Do not compile a new stage or mark an unreachable node used when inspecting a preview.
     resolved(name: string, stage: Stage) {
       return stages[stage].resolved(name)
@@ -456,7 +474,7 @@ export function lowerGraph(
       used(textures, allSamples, '/textures')
       used(declarations.varyings, varyings, '/vertex/varyings')
       declarations.streams.forEach(({ attribute, stage }, i) => {
-        if (!streams.has(attribute))
+        if (!streams.vertex.has(attribute) && !streams.fragment.has(attribute))
           invalid(
             '/streams/' + i + '/attribute',
             attribute,
@@ -474,7 +492,7 @@ export function lowerGraph(
       })
       for (const [name, stage] of ports) parameters[name] = { ...parameters[name], stage }
       return {
-        inputs,
+        inputs: new Set([...inputs.vertex, ...inputs.fragment]),
         samples: allSamples,
         derivatives: lists.fragment.some(needsDerivatives),
         scene,

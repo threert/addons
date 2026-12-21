@@ -106,6 +106,38 @@ const substrate = surface.extend({
   attenuationDistance: glassScalar('attenuationDistance'),
   dispersion: glassScalar('dispersion'),
 })
+const scatter = z.float32().min(0).max(limits.scatteringPerMm)
+const medium = z.strictObject({
+  id,
+  ior: z
+    .union([z.float32().min(limits.minMediumIor).max(limits.ior), ref])
+    .describe('Refractive index relative to the incident medium outside the stack.'),
+  thicknessMm: z
+    .union([z.float32().min(0).max(limits.thicknessMm), ref])
+    .describe('Physical thickness along the normal in millimeters. Zero skips the region and its interface.'),
+  absorptionPerMm: z
+    .union([z.tuple([coefficient, coefficient, coefficient]), vector])
+    .describe('RGB absorption coefficients in inverse millimeters.'),
+})
+const media = z
+  .array(
+    z.union([
+      medium,
+      medium.extend({
+        scatteringPerMm: z
+          .union([z.tuple([scatter, scatter, scatter]), vector])
+          .describe('RGB scattering coefficients in inverse millimeters.'),
+        forwardFraction: fraction
+          .describe('Fraction of scattered light reaching the forward hemisphere. Defaults to 0.5.')
+          .exactOptional(),
+      }),
+    ]),
+  )
+  .min(1)
+  .max(limits.media)
+  .describe(
+    'Plane-parallel media in viewing-ray order, from the substrate to the backdrop. One world unit is one meter.',
+  )
 // Encode the two IOR ranges in exported JSON Schema as well as in the planner.
 const base = z
   .union([
@@ -115,10 +147,11 @@ const base = z
         .union([z.float32().gt(0).max(1), ref])
         .describe(bsdfGlassControl('transmission').description),
       ior: glassScalar('ior'),
+      media: media.exactOptional(),
     }),
   ])
   .describe(
-    'Only the base can transmit light. Transmission applies to the nonmetallic fraction and defaults to zero. Measure thickness in local model units and attenuation distance in world units.',
+    'Transmission applies to the nonmetallic fraction and defaults to zero. Measure substrate thickness in local model units, attenuation distance in world units and additional media in millimeters.',
   )
 const texture = materialTextureSlotSchema
   .extend({ stage: z.enum(['fragment', 'both']) })

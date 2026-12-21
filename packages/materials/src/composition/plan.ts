@@ -33,6 +33,7 @@ import {
   type Operand,
 } from './types.ts'
 import { vertexDeclarations } from './vertex.ts'
+import { interpolationUsage, samplingUsage } from './usage.ts'
 
 export { validateCompositionAssets } from './graph.ts'
 export {
@@ -41,11 +42,14 @@ export {
   compositionAssetKinds,
   compositionLimits,
   compositionInputs,
+  vertexInputs,
   compositionChannels,
   surfaceAttributes,
   unlitAttributes,
   iridescenceThicknessBounds,
   type CompositionPlan,
+  type CompositionExpressions,
+  type ExpressionStagePlan,
   type CompositionValueType,
   type CompositionParameter,
   type CompositionValue,
@@ -74,18 +78,32 @@ export { displacementSpaces, interpolationModes, type CompositionVertex, type Ve
 
 export type CompositionOptions = Pick<MaterialProgramOptions, 'id' | 'render' | 'attributes'> & {
   readonly assets?: CompositionAssets
+  /** Locations available to mesh streams and authored varyings after reserving renderer inputs. */
+  readonly maxInterpolators?: number
 }
 
 function prepare(options: CompositionOptions) {
   const { settings, assets } = splitGraphOptions(options)
-  const { id = 'Composition', render, attributes } = readProgramOptions(settings, ['attributes'])
+  const {
+    id = 'Composition',
+    render,
+    attributes,
+    maxInterpolators,
+  } = readProgramOptions(settings, ['attributes', 'maxInterpolators'])
+  if (maxInterpolators !== undefined && (!Number.isSafeInteger(maxInterpolators) || maxInterpolators < 0))
+    invalid(
+      '/options/maxInterpolators',
+      maxInterpolators,
+      'nonnegative integer',
+      'Specify the number of available interpolation locations.',
+    )
   if (
     attributes !== undefined &&
     (!Array.isArray(attributes) || !attributes.every(a => typeof a === 'string'))
   ) {
     invalid('/options/attributes', attributes, 'string[]', 'Provide an array of geometry attribute names.')
   }
-  return { id, render, attributes, assets: checkedTemplates(assets) }
+  return { id, render, attributes, assets: checkedTemplates(assets), maxInterpolators }
 }
 
 function layersFor(raw: Record<string, unknown>, graph: ReturnType<typeof lowerGraph>) {
@@ -132,7 +150,7 @@ export function inspectCompositionProgram(
 /** Internal, short-lived access to the original root names after full validation.
  * Neither the lookup nor the compilation scopes are retained by ordinary plans. */
 export function inspectCompositionGraph(source: unknown, options: CompositionOptions) {
-  const { id, render, attributes, assets } = prepare(options)
+  const { id, render, attributes, assets, maxInterpolators } = prepare(options)
   const raw = object(copyJSON(source), '', [
     'format',
     'model',
@@ -163,11 +181,12 @@ export function inspectCompositionGraph(source: unknown, options: CompositionOpt
     }
   const declarations = vertexDeclarations(raw)
   const graph = lowerGraph(raw, parameters, textures ?? {}, assets, declarations)
-  const domain = lowerDomain(raw, graph.read)
   const vertex = declarations.read(graph.read)
+  const domain = lowerDomain(raw, graph.read)
   const layers = layersFor(raw, graph)
   const { inputs, derivatives, instructions, vertexInstructions, dependencies, scene } = graph.finish()
   const { streams } = declarations
+  const stages = graph.usage()
   // An isolated physical layer can re-enable features that a later layer
   // cleared. Recompute requirements, resources and the key for that draw.
   function assemble(
@@ -180,7 +199,9 @@ export function inspectCompositionGraph(source: unknown, options: CompositionOpt
     const display = preview !== undefined && preview.mode !== 'layer'
     const state = display ? { ...render, blend: 'opaque' as const } : render
     const physical = model === 'physical' && !display
-    const customVaryings = Object.keys(vertex?.varyings ?? {}).length
+    const interpolation = interpolationUsage(vertex, streams, maxInterpolators)
+    const customVaryings = interpolation.varyings
+    const sampling = samplingUsage(stages, instructions, display ? 'surface' : domain.domain)
     const mesh = Boolean(vertex || streams.length)
     const semantics: MaterialSemantic[] = ['tint']
     const required = new Set(['position'])
@@ -226,6 +247,7 @@ export function inspectCompositionGraph(source: unknown, options: CompositionOpt
         ...(textures && { textures }),
         ...(dependencies.length > 0 && { dependencies }),
         requirements: {
+          sampling,
           outputs: mesh ? ['mesh'] : physical ? ['sprite', 'stretched', 'mesh'] : materialOutputs,
           ...(streams.length > 0 && { streams }),
           ...(customVaryings > 0 && { customVaryings }),
@@ -264,6 +286,7 @@ export function inspectCompositionGraph(source: unknown, options: CompositionOpt
       spec,
       dependencies,
       domain,
+      expressions: { ...stages, interpolation },
       ...(vertex && { vertex, vertexInstructions }),
       instructions,
       layers,

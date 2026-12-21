@@ -3,7 +3,7 @@ import test from 'node:test'
 import * as T from 'three/webgpu'
 import { estimateShaderWorkload, explainError, shaderBudgetKeys } from '../../src/index.ts'
 import { claimMaterial, linkedMaterialId } from '../../src/webgpu/material-view.ts'
-import { captureShaderBudget, inspectWgsl } from '../../src/webgpu/index.ts'
+import { captureShaderBudget, inspectWgsl } from '../../src/webgpu/analysis/index.ts'
 import { shaderMeasurements } from '../../src/webgpu/analysis/measure.ts'
 import { program } from '../bindings/fixture.ts'
 

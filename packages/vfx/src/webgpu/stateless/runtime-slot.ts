@@ -17,6 +17,7 @@ import { grantedPrefix } from '../resident/lifetime.ts'
 import type { SharedDraw, SharedLease } from './batch-draw.ts'
 import { batchRadius } from './bounds.ts'
 import { buildDraw } from './draw.ts'
+import type { PlayOrder } from './play-order.ts'
 import type { StatelessEntry, StatelessPassControls } from './runtime.ts'
 import { createSelection } from './selection.ts'
 import { createRows, writeLaunch, writeTiming } from './table.ts'
@@ -33,6 +34,7 @@ interface Batch {
   rows: Rows
   scratch: Float32Array
   samples: BurstSample[]
+  sortDepth?: (samples: readonly BurstSample[]) => void
 }
 interface Layer {
   key: string
@@ -177,13 +179,14 @@ function submit(job: Job, play: RenderPlay, quality: QualityFrame, now: number) 
     const next = grantedPrefix(end, total, grant),
       instances = next - first
     if (instances) {
+      group.sortDepth?.(samples)
       group.select?.update(total, grant, first, base)
       entry.uploadedBytes += upload(group, play)
       // Equally spaced ranks visit every row when at least one slot
       // per launch is available and distinct rows otherwise.
       entry.bursts += Math.min(instances, samples.length)
     }
-    group.shared?.update(total, instances, now, enabled)
+    group.shared?.update(total, grant, first, base, instances, now, enabled)
     for (const name of group.layer.outputs) {
       const visible = instances > 0 && enabled.has(name)
       if (!group.shared) {
@@ -217,6 +220,7 @@ export function createRuntimeSlot(
   options: Options,
   controls?: StatelessPassControls,
   sharedDraws?: ReadonlyMap<StatelessLayer, SharedDraw>,
+  order?: PlayOrder,
 ) {
   const time = uniform(0, 'uint')
   const layers = new Map<string, Layer>()
@@ -285,6 +289,8 @@ export function createRuntimeSlot(
             reserved,
           )
           draw.mesh.visible = false
+          if (groups.length === 1 && layer.outputs.length === 1)
+            groups[0].sortDepth = order?.register(draw.mesh)
           draws.push(draw)
           views.set(name, draw)
           root.add(draw.mesh)

@@ -226,7 +226,3 @@ export class MaterialProgramCache {
     this.#disposed = true
   }
 }
-
-export function createMaterialProgramCache() {
-  return new MaterialProgramCache()
-}

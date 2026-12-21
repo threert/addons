@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { validateBehaviorLibrary, EffectError } from '@threert/vfx/authoring'
 import { id } from './core.ts'
 
 const key = id.max(16).meta({ type: 'string' })
@@ -9,7 +10,19 @@ const signed = z.number().min(-10000).max(10000)
 const positive = z.number().min(0.001).max(10000)
 const magnitude = z.number().min(0).max(10000)
 const dim = z.int().min(3).max(24)
+const use = z.union([id, z.strictObject({ module: id, weight: z.number().min(0).max(16) })])
+const useList = z.array(use).min(1).max(16)
 const moduleSchema = z.discriminatedUnion('kind', [
+  z.strictObject({
+    kind: z.literal('stack'),
+    combine: z
+      .enum(['sum', 'average'])
+      .describe('Sum weighted accelerations or divide by the total weight before applying the local cap.'),
+    use: useList.describe('Module inputs read the same particle snapshot. Dependencies may be shared.'),
+    maxAcceleration: positive
+      .exactOptional()
+      .describe('Cap this branch in metres per second squared before its parent applies its weight.'),
+  }),
   z.strictObject({
     kind: z.literal('swarm'),
     radius: positive,
@@ -58,12 +71,11 @@ const moduleSchema = z.discriminatedUnion('kind', [
     damping: magnitude,
   }),
 ])
-const use = z.union([id, z.strictObject({ module: id, weight: z.number().min(0).max(16) })])
 const program = z.strictObject({
   capacity: z.int().min(1).max(32768),
   maxSpeed: positive,
   maxAcceleration: positive,
-  use: z.array(use).min(1).max(16),
+  use: useList,
 })
 const anchors = z
   .record(id, vector)
@@ -88,42 +100,15 @@ export const behaviorLibrarySchema = z
     programs,
   })
   .superRefine((document, ctx) => {
-    for (const [id, m] of Object.entries(document.modules)) {
-      const issue = (name: string, message: string) =>
-        ctx.addIssue({ code: 'custom', path: ['modules', id, name], message })
-      if (m.kind === 'swarm' && m.spacing > m.radius) issue('spacing', 'Spacing must fit in the neighborhood')
-      if (m.kind === 'arrive' && Math.fround(m.stopRadius ?? 0) >= Math.fround(m.slowRadius))
-        issue('stopRadius', 'Stop radius must be below slow radius in f32')
-      for (const [name, value] of Object.entries(m)) {
-        if (name !== 'kind' && typeof value === 'string' && !Object.hasOwn(document.anchors ?? {}, value))
-          issue(name, 'Unknown behavior anchor ' + value)
-      }
-    }
-    for (const [name, p] of Object.entries(document.programs)) {
-      let hasSwarm = false
-      for (const [i, ref] of p.use.entries()) {
-        const key = typeof ref === 'string' ? ref : ref.module
-        const path = ['programs', name, 'use', i]
-        if (!Object.hasOwn(document.modules, key)) {
-          ctx.addIssue({ code: 'custom', path, message: 'Unknown behavior module ' + key })
-          continue
-        }
-        const m = document.modules[key]
-        if (m.kind !== 'swarm') continue
-        if (hasSwarm)
-          ctx.addIssue({
-            code: 'custom',
-            path,
-            message: 'Only one neighborhood query is allowed per program',
-          })
-        hasSwarm = true
-        if (p.capacity * Math.min(p.capacity - 1, m.maxCandidates ?? 32767) > 2 ** 26)
-          ctx.addIssue({
-            code: 'custom',
-            path: ['programs', name, 'capacity'],
-            message: 'Reduce capacity or set maxCandidates',
-          })
-      }
+    try {
+      validateBehaviorLibrary(document)
+    } catch (error) {
+      if (!(error instanceof EffectError)) throw error
+      const path = error.pointer
+        .split('/')
+        .slice(1)
+        .map(part => (/^\d+$/.test(part) ? Number(part) : part.replaceAll('~1', '/').replaceAll('~0', '~')))
+      ctx.addIssue({ code: 'custom', path, message: error.expected })
     }
   })
 

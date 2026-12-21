@@ -20,6 +20,72 @@ fn weight(bit:vec3i,delta:vec3f)->f32 {
 `
 }
 
+function reaction(plan: FluidPlan) {
+  const settings = plan.combustion
+  if (!settings) return ''
+  const ignition = Math.fround(settings.ignitionTemperature)
+  const activity = ignition ? `clamp((values.y-${scalar(ignition)})/${scalar(ignition)},0.,1.)` : '1.'
+  const yields = vector([settings.smokeYield, settings.heatYield, settings.emissionYield])
+  return `
+  let consumed = values.w*ctl[0].w*${activity};
+  values = vec4f(min(vec3f(65504.),values.xyz+consumed*${yields}),max(0.,values.w-consumed));
+`
+}
+
+// Compute the curl of the original velocity during advection. Cell impulses
+// are averaged at each open face before the pressure solve.
+function confinement(plan: FluidPlan) {
+  if (!plan.vorticityConfinement) return ''
+  return `
+@group(0) @binding(8) var<storage,read_write> curls:array<vec4f>;
+const minSpacing=${scalar(Math.min(...plan.spacing))};
+fn neighbourVelocity(c:vec3i, local:vec3f)->vec3f {
+  if(openCell(c)){return centre(c);}
+  return local;
+}
+fn derivative(c:vec3i,k:u32,local:vec3f)->vec3f {
+  return (neighbourVelocity(c+axes[k],local)-neighbourVelocity(c-axes[k],local))*(.5/spacing[k]);
+}
+fn captureCurl(c:vec3i,i:u32,local:vec3f){
+  let dx=derivative(c,0u,local);
+  let dy=derivative(c,1u,local);
+  let dz=derivative(c,2u,local);
+  let omega=vec3f(dy.z-dz.y,dz.x-dx.z,dx.y-dy.x);
+  curls[i]=vec4f(omega,length(omega));
+}
+fn magnitude(c:vec3i, local:f32)->f32 {
+  if(openCell(c)){return curls[linearIndex(c)].w;}
+  return local;
+}
+fn impulse(c:vec3i)->vec3f {
+  let omega=curls[linearIndex(c)];
+  var gradient=vec3f(0.);
+  for(var k=0u;k<3u;k++){
+    gradient[k]=(magnitude(c+axes[k],omega.w)-magnitude(c-axes[k],omega.w))*(.5*minSpacing/spacing[k]);
+  }
+  let scale=minSpacing*min(.5,${scalar(plan.vorticityConfinement)}*ctl[0].x);
+  let factor=scale/max(length(gradient),.0001*max(1.,omega.w));
+  return cross(gradient,omega.xyz)*factor;
+}
+@compute @workgroup_size(4,4,4)
+fn confine(@builtin(global_invocation_id) id:vec3u){
+  let c=vec3i(id);
+  if(!inside(c)){return;}
+  let i=linearIndex(c);
+  let cell=src[i];
+  if(solid[i]!=0u){dst[i]=cell;return;}
+  let local=impulse(c);
+  var flow=cell.velocity.xyz;
+  for(var k=0u;k<3u;k++){
+    let q=c+axes[k];
+    if(openCell(q)){flow[k]+=.5*(local[k]+impulse(q)[k]);}
+  }
+  let limit=vec3f(${scalar(plan.maxVelocity)});
+  dst[i]=Cell(vec4f(clamp(flow,-limit,limit),cell.velocity.w),cell.dye);
+}
+`
+}
+
 /** Each cell owns its three positive MAC faces. The same one-sided flux
  * operator and its transpose are used for divergence and projection. */
 export function fluidShader(plan: FluidPlan) {
@@ -47,6 +113,7 @@ fn centre(c:vec3i)->vec3f {
   }
   return .5*v;
 }
+${confinement(plan)}
 fn backtrace(v:vec3f)->vec3f {
   return clamp(-ctl[0].x*v/spacing,vec3f(-.95),vec3f(.95));
 }
@@ -62,15 +129,19 @@ fn tap(c:vec3i,offset:vec3i)->vec3i {
   }
   return q;
 }
-fn transport(c:vec3i,v:vec3f)->vec3f {
+fn scalars(c:vec3i)->vec4f {
+  let cell=src[linearIndex(c)];
+  return vec4f(cell.dye.xyz,${plan.combustion ? 'cell.velocity.w' : '0.'});
+}
+fn transport(c:vec3i,v:vec3f)->vec4f {
   let d=backtrace(v);
-  let local=src[linearIndex(c)].dye.xyz;
-  var dye=vec3f(0.);
+  let local=scalars(c);
+  var dye=vec4f(0.);
   for(var n=0u;n<8u;n++){
     let bit=corner(n);
     let q=tap(c,bit*vec3i(sign(d)));
     var value=local;
-    if(q.x>=0){value=src[linearIndex(q)].dye.xyz;}
+    if(q.x>=0){value=scalars(q);}
     dye+=value*weight(bit,abs(d));
   }
   return dye;
@@ -110,22 +181,25 @@ fn advect(@builtin(global_invocation_id) id:vec3u){
   if(!inside(c)){return;}
   let i=linearIndex(c);
   if(solid[i]!=0u){
+    ${plan.vorticityConfinement ? 'curls[i]=vec4f(0.);' : ''}
     dst[i]=Cell(vec4f(0.),vec4f(0.,0.,0.,1.));
     return;
   }
   let p=world(c);
   let v=centre(c);
-  var dye=vec3f(0.);
+  ${plan.vorticityConfinement ? 'captureCurl(c,i,v);' : ''}
+  var dye=vec4f(0.);
   var force=ctl[1].xyz;
   for(var n=0u;n<u32(ctl[0].y);n++){
     let j=3u+n*3u;
     let sphere=ctl[j];
-    dye+=strength(sphere,p)*ctl[j+2u].xyz;
+    dye+=strength(sphere,p)*ctl[j+2u];
     for(var k=0u;k<3u;k++){
       force[k]+=strength(sphere,p+.5*vec3f(axes[k])*spacing)*ctl[j+1u][k];
     }
   }
-  let values=clamp(transport(c,v)*ctl[2].yzw+dye*ctl[0].x,vec3f(0.),vec3f(65504.));
+  var values=clamp(transport(c,v)*vec4f(ctl[2].yzw,ctl[1].w)+dye*ctl[0].x,vec4f(0.),vec4f(65504.));
+  ${reaction(plan)}
   var flow=vec3f(0.);
   for(var k=0u;k<3u;k++){
     let q=c+axes[k];
@@ -138,7 +212,7 @@ fn advect(@builtin(global_invocation_id) id:vec3u){
     }
     flow[k]=clamp(speed(c,k,face)*ctl[2].x+force[k]*ctl[0].x,-${scalar(plan.maxVelocity)},${scalar(plan.maxVelocity)});
   }
-  dst[i]=Cell(vec4f(flow,0.),vec4f(values,0.));
+  dst[i]=Cell(vec4f(flow,values.w),vec4f(values.xyz,0.));
 }
 @compute @workgroup_size(4,4,4)
 fn diverge(@builtin(global_invocation_id) id:vec3u){

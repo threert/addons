@@ -17,7 +17,7 @@ import {
   bindingsFor,
 } from '@threert/authoring'
 import { link } from '@threert/authoring/link'
-import { createGlobalInputs, ParameterCollection as MaterialCollection } from '@threert/materials'
+import { createGlobalInputs, ParameterCollection as MaterialCollection } from '@threert/materials/programs'
 import { prepareLibrary } from '../../../../examples/foundry/host.ts'
 
 const doc = (...effects) => ({

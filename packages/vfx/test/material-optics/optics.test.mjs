@@ -10,11 +10,9 @@ import {
   COMPOSITION_ASSET_FORMAT,
   inspectCompositionProgram as inspect,
   validateCompositionAssets,
-  createCompositionProgram,
-  createCompositionStack,
-  blend,
-  LayeredMaterial,
-} from '@threert/materials'
+} from '@threert/materials/authoring'
+import { createCompositionProgram, createCompositionStack } from '@threert/materials/programs'
+import { blend, LayeredMaterial } from '@threert/materials'
 
 const doc = JSON.parse(readFileSync(new URL('Finish.library.json', import.meta.url), 'utf8'))
 const source = (surface, layer = {}) => ({

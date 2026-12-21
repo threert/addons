@@ -1,4 +1,5 @@
 /// <reference types="@webgpu/types" />
+import { instantiate } from '../src/factory.ts'
 import * as T from 'three/webgpu'
 import {
   Fn,
@@ -14,15 +15,9 @@ import {
   varying,
   vec3,
 } from 'three/tsl'
-import {
-  blendStates,
-  catalog,
-  createMaterial,
-  createMaterialProgram,
-  MaterialProgramCache,
-  type MaterialContext,
-  type MaterialId,
-} from '../src/index.ts'
+import { blendStates, catalog, type MaterialId } from '@threert/materials/catalog'
+import { createMaterialProgram, MaterialProgramCache } from '@threert/materials/programs'
+import { type MaterialContext } from '@threert/materials'
 
 function check(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message)
@@ -107,9 +102,10 @@ export async function run() {
   }
   async function probe(type: MaterialId) {
     // At 128 pixels, the default physical scale correctly filters subpixel pores.
-    const inputs = type === 'SkinMaterial@1' ? { millimetersPerUnit: 30, poreSize: 1.8 } : {}
+    const inputs: Record<string, number> =
+      type === 'SkinMaterial@1' ? { millimetersPerUnit: 30, poreSize: 1.8 } : {}
     const source = { type, inputs }
-    const native = createMaterial(source)
+    const native = instantiate[source.type](source.inputs)
     // Compare shading with the same pass policy. The standalone energy shell
     // otherwise draws back and front separately, while programs draw once.
     native.forceSinglePass = true

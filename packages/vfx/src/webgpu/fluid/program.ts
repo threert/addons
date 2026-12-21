@@ -10,6 +10,7 @@ const root = '/fluid/device',
 type Banks = Record<string, GPUBuffer[]>
 export function validateDevice(plan: FluidPlan, limits: GPUSupportedLimits) {
   const n = Math.max(...plan.resolution)
+  const storageBindings = plan.vorticityConfinement ? 8 : 7
   check(n <= limits.maxTextureDimension3D, root, '3D texture too large')
   check(Math.max(plan.controlBytes, plan.readbackBytes) <= limits.maxBufferSize, root, 'buffer too large')
   check(
@@ -18,9 +19,9 @@ export function validateDevice(plan: FluidPlan, limits: GPUSupportedLimits) {
     'storage binding too large',
   )
   check(
-    limits.maxStorageBuffersPerShaderStage >= 7 &&
+    limits.maxStorageBuffersPerShaderStage >= storageBindings &&
       limits.maxStorageTexturesPerShaderStage >= 1 &&
-      limits.maxBindingsPerBindGroup >= 8 &&
+      limits.maxBindingsPerBindGroup >= storageBindings + 1 &&
       limits.maxComputeInvocationsPerWorkgroup >= 64 &&
       limits.maxComputeWorkgroupSizeX >= 64 &&
       limits.maxComputeWorkgroupSizeY >= 4 &&
@@ -55,6 +56,7 @@ export async function pipelines(device: GPUDevice, plan: FluidPlan) {
       visibility,
       storageTexture: { access: 'write-only', format: 'rgba16float', viewDimension: '3d' },
     })
+    if (plan.vorticityConfinement) entries.push({ binding: 8, visibility, buffer: { type: 'storage' } })
     return device.createBindGroupLayout({ label: label + 'layout', entries })
   })
   const layout = await checked(device, () => device.createPipelineLayout({ bindGroupLayouts: [binding] }))
@@ -117,41 +119,45 @@ export function schedule(
   const groups = new Map<number, GPUBindGroup>()
   let field = 0,
     pressure = 0
-  function group() {
-    const index = field * 2 + pressure
+  function group(bank: number) {
+    const index = bank * 2 + pressure
     if (!groups.has(index)) {
       const buffers = [
         controls,
         banks.mask[0],
-        state[field],
-        state[1 - field],
+        state[bank],
+        state[1 - bank],
         banks.divergence[0],
         banks.pressure[pressure],
         banks.pressure[1 - pressure],
       ]
+      const resources: GPUBindGroupEntry[] = [...entries(buffers), { binding: 7, resource: view }]
+      if (banks.curl) resources.push({ binding: 8, resource: { buffer: banks.curl[0] } })
       groups.set(
         index,
         device.createBindGroup({
           label: label + 'grid ' + index,
           layout: programs.binding,
-          entries: [...entries(buffers), { binding: 7, resource: view }],
+          entries: resources,
         }),
       )
     }
     return groups.get(index)!
   }
-  const commands: { pipeline: GPUComputePipeline; bindings: GPUBindGroup }[] = []
+  // Confinement adds an odd state swap. Prebind both starting banks so
+  // snapshots and particle coupling always observe the last submitted bank.
+  const commands: { pipeline: GPUComputePipeline; bindings: GPUBindGroup[] }[] = []
   for (const [stage, op] of plan.stages.sequence.entries()) {
     for (let n = 0; n < op.iterations; n++) {
-      commands.push({ pipeline: programs.stages[stage], bindings: group() })
+      const bindings = plan.vorticityConfinement ? [group(field), group(1 - field)] : [group(field)]
+      commands.push({ pipeline: programs.stages[stage], bindings })
       if (op.pingPong.includes('state')) field = 1 - field
       if (op.pingPong.includes('pressure')) pressure = 1 - pressure
     }
   }
-  check(!field, root, 'schedule must end at the original state bank')
-  const output = [state[field], banks.divergence[0], banks.pressure[pressure]]
+  const output = (bank: number) => [state[bank], banks.divergence[0], banks.pressure[pressure]]
   const [nx, ny, nz] = plan.resolution.map(n => Math.ceil(n / 4))
-  function encode(encoder: GPUCommandEncoder, substeps: number) {
+  function encode(encoder: GPUCommandEncoder, substeps: number, bank: number) {
     const pass = encoder.beginComputePass({ label: label + (substeps ? 'solve' : 'clear') })
     for (let i = 0; i < Math.max(1, substeps); i++) {
       // On reset all buffers are already cleared. The final projection
@@ -159,17 +165,20 @@ export function schedule(
       for (let j = substeps ? 0 : commands.length - 1; j < commands.length; j++) {
         const cmd = commands[j]
         pass.setPipeline(cmd.pipeline)
-        pass.setBindGroup(0, cmd.bindings)
+        pass.setBindGroup(0, cmd.bindings[bank])
         pass.dispatchWorkgroups(nx, ny, nz)
       }
+      bank ^= field
     }
     pass.end()
+    return bank
   }
 
-  const targets = new WeakMap<GpuParticlePool, GPUBindGroup>()
+  const poolsByBank = state.map(() => new WeakMap<GpuParticlePool, GPUBindGroup>())
   const uniforms = new Uint32Array(4)
   const fraction = new Float32Array(uniforms.buffer)
-  function couple(pool: GpuParticlePool, dt: number, rate: number, authored: boolean) {
+  function couple(pool: GpuParticlePool, dt: number, rate: number, authored: boolean, bank: number) {
+    const targets = poolsByBank[bank]
     const owner = poolStates.get(pool)
     check(
       owner && owner.device === device && !pool.disposed,
@@ -209,7 +218,7 @@ export function schedule(
         device.createBindGroup({
           label: label + 'pool',
           layout: programs.couple.getBindGroupLayout(0),
-          entries: entries([drag, state[0], pool.buffers.indirect, pool.buffers.particles]),
+          entries: entries([drag, state[bank], pool.buffers.indirect, pool.buffers.particles]),
         }),
       )
     const encoder = device.createCommandEncoder({ label: label + 'couple' })

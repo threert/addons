@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import * as T from 'three/webgpu'
 import { varying, vec3 } from 'three/tsl'
 import { compileEffect, planEmitter } from '../../src/index.ts'
-import { createProgramResources, createRenderer } from '../../src/webgpu/index.ts'
+import { createProgramResources, createRenderer } from '@threert/vfx/webgpu'
 import { effect, geometry, meshOutput, program } from './fixture.ts'
 
 function setup(t) {

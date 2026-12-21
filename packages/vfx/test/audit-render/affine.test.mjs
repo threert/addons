@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three/webgpu'
-import { VfxRuntime, threeBinding } from '../../src/webgpu/index.ts'
+import { VfxRuntime, threeBinding } from '@threert/vfx/webgpu'
 import { encodeMesh, matrixTag } from '../../src/webgpu/multi/affine.ts'
 import { definition, resources } from '../multi/fixture.ts'
 import { basic, measure, mock } from './probe.mjs'

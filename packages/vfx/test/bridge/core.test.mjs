@@ -1,16 +1,10 @@
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import { build } from 'esbuild'
 import { SphereGeometry } from 'three/webgpu'
-import {
-  catalog,
-  createMaterialProgram,
-  inspectMaterialProgram,
-  shockwaveProgram,
-  scalarUnits as units,
-} from '@threert/materials'
+import { catalog, inspectMaterialProgram, scalarUnits as units } from '@threert/materials/catalog'
+import { createMaterialProgram, shockwaveProgram } from '@threert/materials/programs'
 import {
   blendStates,
   compileEffect,
@@ -20,19 +14,12 @@ import {
   snapshotSpec,
   VfxPlayer,
 } from '../../src/index.ts'
-import {
-  createProgramResources,
-  withMaterialPrograms,
-  createRenderer,
-  createMaterialPool,
-  VfxRuntime,
-} from '../../src/webgpu/index.ts'
+import { createProgramResources, withMaterialPrograms, createRenderer, VfxRuntime } from '@threert/vfx/webgpu'
+import { createMaterialPool } from '@threert/vfx/webgpu/runtime'
 import { definition } from '../bindings/fixture.ts'
 import { prepareLibrary } from '../../../../examples/foundry/host.ts'
 
-const doc = JSON.parse(
-  readFileSync(new URL('../../../../examples/foundry/foundry.library.json', import.meta.url)),
-)
+import doc from '../../../../examples/foundry/library.ts'
 const empty = { materials: new Map(), meshes: new Set() }
 const { programs: base } = prepareLibrary(doc)
 const main = withMaterialSpecs(

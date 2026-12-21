@@ -37,6 +37,12 @@ export function partSurfaces(
         previous = { own, shared, view }
         return view
       },
+      interval(name, from, to, limit) {
+        check(!disposed, '/surfaces', 'surface runtime disposed')
+        return names.has(name)
+          ? parent!.interval(name, start + from, start + to, limit)
+          : local.interval(name, from, to, limit)
+      },
       dispose() {
         disposed = true
         previous = undefined

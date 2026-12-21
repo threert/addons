@@ -53,7 +53,8 @@ export function installDomain(
     .and(q.x.lessThan(1))
     .and(q.y.greaterThanEqual(0))
     .and(q.y.lessThan(1))
-  const here = context.sceneDepth ?? checkedSample(context.sampleSceneDepth!(center), 'float')
+  // Share the current pixel with depth expressions in the surface and offset.
+  const here = read({ type: 'float', value: { input: 'sceneDepth' } }) as Node<'float'>
   const there = checkedSample(context.sampleSceneDepth!(q.saturate()), 'float')
   const valid = inside.and(here.greaterThanEqual(context.depth)).and(there.greaterThanEqual(context.depth))
   const sample = checkedSample(context.sceneColor!(valid.select(q, center)), 'vec4')

@@ -34,6 +34,7 @@ export function freeMotion(profile: EmitterProfile, plan: PoolExecutionPlan) {
     plan.depth ||
     plan.sdf ||
     plan.hostPlane ||
+    plan.movingSurface ||
     plan.stageWorkgroups ||
     plan.routes ||
     plan.eventCapacity ||

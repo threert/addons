@@ -172,6 +172,14 @@ export function universalSpec(look: Look, path = '/look'): MaterialProgramSpec {
       outputs: materialOutputs,
       semantics,
       attributes: ['position', 'uv'],
+      // The warp samples the same image at two coordinates. Its result and
+      // the main sample are each shared by all downstream consumers.
+      sampling: {
+        vertex: look.vertex ? 1 : 0,
+        fragment: 1 + (look.distort ? 2 : 0) + (look.mask ? 1 : 0) + (look.dissolve ? 1 : 0),
+        sceneColor: 0,
+        sceneDepth: sceneDepth ? 1 : 0,
+      },
       // The main texture sample always uses implicit screen-space derivatives.
       sceneDepth,
       lighting: 'unlit',

@@ -1,0 +1,143 @@
+# Compose an effect in TypeScript
+
+Return a Three.js object, an optional update callback and a cleanup function from `create`. The player calls the factory once per play, evaluates time zero immediately and detaches the object on disposal. This shorthand exposes a single layer named `main`. An omitted effect ID defaults to `effect`.
+
+```ts
+import { Mesh, MeshBasicMaterial, RingGeometry } from 'three/webgpu'
+import { defineEffect } from '@threert/vfx/webgpu'
+
+const duration = 0.8
+export default defineEffect({
+  duration,
+  create() {
+    const geometry = new RingGeometry(0.92, 1, 96)
+    const material = new MeshBasicMaterial({ color: 0xffac62, transparent: true, depthWrite: false })
+    const object = new Mesh(geometry, material)
+    return {
+      object,
+      update({ time }) {
+        const u = time / duration
+        object.scale.setScalar(0.3 + 2.7 * (1 - (1 - u) ** 3))
+        material.opacity = (1 - u) ** 2
+      },
+      dispose() {
+        geometry.dispose()
+        material.dispose()
+      },
+    }
+  },
+})
+```
+
+## Combine layers
+
+Use `layers` for several objects with separate timing or dependencies. Choose either `create` or `layers` in one definition.
+
+```ts
+import * as T from 'three/webgpu'
+import { vec4 } from 'three/tsl'
+import { defineMaterial } from '@threert/materials'
+import {
+  anchor, defineEffect, defineGeometry, defineMotion, instances, ribbon,
+} from '@threert/vfx/webgpu'
+
+const tip = anchor('satellites', [0, 0.1, 0], 0)
+const shape = defineGeometry({
+  kind: 'factory', shared: true,
+  create: () => new T.OctahedronGeometry(0.1),
+})
+const light = defineMaterial({
+  id: 'Amber',
+  parameters: { gain: { default: 1, min: 0, max: 8 } },
+  fragment: ({ inputs }) => vec4(inputs.gain, 0.45, 0.08, 1),
+})
+
+export default defineEffect({
+  id: 'Orbit',
+  duration: 3.6,
+  params: { speed: 2 },
+  layers: {
+    satellites: instances({
+      count: 8, geometry: shape, material: light,
+      inputs: f => ({ gain: 1 + 4 * Math.exp(-6 * f.since('flare')) }),
+      motion: defineMotion({
+        sample({ time, index, count, params }, target) {
+          const a = time * params.speed + index / count * Math.PI * 2
+          target.position.set(Math.cos(a), Math.sin(a), 0)
+          target.rotation.y = a
+        },
+      }),
+    }),
+    wake: ribbon({ source: tip, color: [4, 0.6, 0.1], width: 0.1, duration: 0.25 }),
+  },
+  timeline: [{ signal: 'flare', at: 1.3 }, { layer: 'wake', start: 0.2 }],
+})
+```
+
+## Preview measurements
+
+Run the following command from the workspace root with a WebGPU browser. Supply a TypeScript file with a default effect or a single named effect export. Use `--high-performance` to request the dedicated adapter.
+
+```sh
+node tools/preview.mjs examples/orbit/orbit.ts
+node tools/preview.mjs examples/orbit/orbit.ts --layers
+```
+
+The preview warms up, then measures a fresh playback at 60 steps per second, 1920 × 1080, 4× MSAA. The table shows the average, nearest-rank P95 and maximum over all frames.
+
+- CPU update measures the playback step. CPU render covers scene and postprocessing submission. Image encoding, file writes and timestamp readback are outside the timings.
+- GPU time sums timestamped renderer passes including postprocessing. It shows `n/a` without timestamp support. CPU and GPU workloads can overlap.
+- Draw calls and triangles use scene renderer counters with the empty background subtracted. They exclude postprocessing.
+- `--layers` also counts submissions by layer, groups the shared simulation under `@simulation` and times native update callbacks. Layer instrumentation adds CPU work.
+
+## Host
+
+```ts
+import { createEffectPlayer } from '@threert/vfx/webgpu'
+import effect from './orbit.effect.ts'
+
+const player = await createEffectPlayer(effect, { scene, camera, renderer, maxPlays: 8 })
+const handle = player.play({ seed: 73, origin: [0, 0, 0], params: { speed: 3 } })
+handle.signal('flare')
+handle.setParameter('speed', 2)
+player.update(1 / 60)
+renderer.render(scene, camera)
+await player.dispose()
+```
+
+The player attaches its root to the scene, advances all copies once per update and retires each at its duration. Call handle.dispose() for immediate cancellation. Parameters are per-play floats. The seed is unsigned. Scene-space origins assume the player root is left at identity.
+
+## Layers
+
+- `mesh({geometry,material,motion?,inputs?,renderOrder?,frustumCulled?})` creates a single mesh. `instances` adds a required count. Pass a native BufferGeometry and Material to borrow them, or use definitions for managed ownership. A factory with shared enabled shares a static geometry among live copies. The last lease releases it. Native materials share their uniforms. For independent inputs, use [defineMaterial](../../../../materials/README.md) or a native component per play.
+- A geometry factory can supply `update(geometry,frame)`, editing the geometry or returning a fresh replacement for a topology change. Geometry frames supply time, delta and seed. Shared definitions cannot update. On a dynamic factory, set updateMode to manual only if the callback manages attribute uploads, index validity and bounds for every in-place edit. This skips full index scans and static attribute uploads. Replacement meshes still receive normal checks. Use vertex deformation for dense fixed meshes.
+- [Motion](../motion/README.md) supports absolute poses, fixed-step simulations and TSL vertex motion. The sample context includes time, dt, index, count, params, seed and random(stream). Set position, rotation and scale on the reusable Three.js object. GPU-only motion cannot drive CPU anchors.
+- `anchor(layerId, offset?, instanceIndex?)` follows a local offset or a function of elapsed seconds. Use the same reference across frames. `ribbon({source, width, duration, color, tailColor, opacity, additive, renderOrder, maxSamples})` follows it in world space. Duration here is trail history. All options except source are optional.
+- `native` lets a component own a fresh Object3D subtree. Supply create({seed,params,renderer,camera}), returning {object,update(frame),dispose()}. The player attaches and detaches the object. Release owned resources yourself. Renderer and camera are optional. There is no inferred cost or automatic cross-play batching for arbitrary component code.
+
+```ts
+const satelliteLight = native({
+  dependsOn: [tip],
+  create() {
+    const object = new T.PointLight(0xffb248, 2, 3)
+    return {
+      object,
+      update(frame) {
+        const pose = frame.sample(tip)
+        object.position.set(...pose.position)
+        object.parent!.worldToLocal(object.position)
+        object.intensity = 1 + pose.speed
+      },
+      dispose() { object.dispose() },
+    }
+  },
+})
+```
+
+## Time, links and particles
+
+Each unscheduled layer runs for the full duration. Use a single window per scheduled layer, for example `{layer:'wake',on:'ignite',start:0.1,duration:1}`. With on, start is the delay after the first matching signal. Otherwise it is an absolute time. Repeat signal cues as needed. A frame exposes local time, dt, effect elapsed time, seed, params, since(name) and sample(anchor). Call frame.emit(name, data) on a transition such as an impact. Downstream layers with a declared dependency on the source see it in the same tick. Elapsed time since a signal is Infinity until its first occurrence. Initial poses are evaluated at launch. Updates are synchronous and may receive a zero delta.
+
+List source layer names or anchor references in dependsOn on consumer layers. Dependencies determine evaluation order. Read world position, velocity, speed, direction and cut from frame.sample(ref). Ribbons declare this edge automatically. A paused or hidden source keeps its last pose.
+
+Add `simulation: simulation({definition, programs, anchors, parameters})` for the built-in emitter runtime. Import `simulation` from `@threert/vfx/webgpu` only in effects that need particles. The definition is an EffectDefinition. Map binding names to anchors. A parameters(frame) callback can supply dynamic values. Matching signals are forwarded to the simulation. One renderer serves all active copies. See the [complete example](../../../../../examples/orbit/README.md) for material inputs, moving emitters, instance motion and replay.

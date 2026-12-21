@@ -8,15 +8,13 @@ import {
   SRGBColorSpace,
 } from 'three/webgpu'
 import { float, uniform, vec2, vec3, vec4 } from 'three/tsl'
+import { COMPOSITION_FORMAT } from '@threert/materials/authoring'
 import {
-  COMPOSITION_FORMAT,
-  blend,
-  LayeredMaterial,
-  MaterialTextures,
   createCompositionProgram,
   createCompositionMeshMaterial,
   createCompositionStack,
-} from '@threert/materials'
+} from '@threert/materials/programs'
+import { blend, LayeredMaterial, MaterialTextures } from '@threert/materials'
 
 const source = (fields, layer = {}) => ({
   format: COMPOSITION_FORMAT,

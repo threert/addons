@@ -1,40 +1,23 @@
 import test from 'node:test'
-import Ajv2020 from 'ajv/dist/2020.js'
 import assert from 'node:assert/strict'
-import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { readFileSync } from 'node:fs'
-import { bindingSchemaFor, link } from '@threert/authoring/link'
+import { bindingSchemaFor, link, report } from '@threert/authoring/link'
 import { librarySchema, parameterCollectionSchema, catalogTextureBindingsSchema } from '@threert/authoring'
 import { catalogTextureInputs } from '@threert/materials/catalog'
 
 const path = fileURLToPath(new URL('../../vfx/test/scopes/Forge.library.json', import.meta.url))
-const cli = fileURLToPath(new URL('../tools/link.mjs', import.meta.url))
-const run = (...args) => {
-  const result = spawnSync(process.execPath, [cli, path, ...args], { encoding: 'utf8', windowsHide: true })
-  assert.ifError(result.error)
-  return { status: result.status, data: JSON.parse(result.status ? result.stderr : result.stdout) }
-}
 const name = 'SM_FX_TubeFlare'
 const doc = JSON.parse(readFileSync(path, 'utf8'))
-test('CLI resolves the external mesh by name and lists program slots and referenced parameter levels', () => {
-  const { status, data } = run('--mesh', name)
-  assert.equal(status, 0)
+test('The linker resolves external mesh and parameter slots', () => {
+  const data = report(link(doc, { meshes: new Set([name]), materials: new Map() }))
   assert.deepEqual(data.globals, doc.globals)
   assert.equal(data.effects.Forge.params.wind.global, 'wind')
   assert.deepEqual(data.effects.Forge.resources.meshes, [name])
   assert.equal(data.materials.Alloy.textures.stencil.resource, 'Motif')
   assert.equal(data.materials.Ember.textures.maskMap.resource, 'Motif')
   assert.equal(data.materials.Alloy.render.side, 'double')
-  for (const [args, pointer] of [
-    [[], '/effects/0/layers/unit/settings/outputs/alloy/shape/mesh'],
-    [['--mesh', 'bad key'], '/mesh/0'],
-    [['--mesh', name, '--mesh', name], '/mesh/1'],
-  ]) {
-    const result = run(...args)
-    assert.equal(result.status, 1)
-    assert.equal(result.data.errors[0].pointer, pointer)
-  }
+  assert.throws(() => link(doc), { pointer: '/effects/0/layers/unit/settings/outputs/alloy/shape/mesh' })
 })
 test('layer inputs stay discoverable before an external mesh has been loaded', () => {
   const schema = bindingSchemaFor(doc, { bindings: 'Alloy', effect: 'Forge', output: 'mesh' })
@@ -50,16 +33,15 @@ test('layer inputs stay discoverable before an external mesh has been loaded', (
 })
 
 test('pool views use the selected geometry and restrict reads to GPU data before loading a model', () => {
-  const query = ['--bindings', 'Alloy', '--effect', 'Forge', '--output', 'pool', '--pool-geometry', 'mesh']
-  const { status, data } = run(...query)
-  assert.equal(status, 0)
-  const accepts = new Ajv2020({ strict: true }).compile(data)
+  const schema = poolGeometry =>
+    bindingSchemaFor(doc, { bindings: 'Alloy', effect: 'Forge', output: 'pool', poolGeometry })
+  const mesh = schema('mesh')
+  const accepts = value => mesh.safeParse(value).success
   assert(accepts(doc.effects[0].layers.unit.settings.outputs.alloy.bindings))
   assert(!accepts({ coverage: { table: 'temperature', column: 'red' } }))
   assert(!accepts({ paint: { param: 'wind' } }))
-  const strip = run('--bindings', 'Alloy', '--output', 'pool', '--pool-geometry', 'trail')
-  assert.equal(strip.status, 0)
-  const stripBindings = new Ajv2020({ strict: true }).compile(strip.data)
+  const strip = schema('trail')
+  const stripBindings = value => strip.safeParse(value).success
   assert(
     stripBindings({
       age: { particle: 'phase' },
@@ -77,9 +59,7 @@ test('pool views use the selected geometry and restrict reads to GPU data before
     ['beam', 'pool'],
     ['mesh', 'mesh'],
   ]) {
-    const result = run('--bindings', 'Alloy', '--output', kind, '--pool-geometry', shape)
-    assert.equal(result.status, 1)
-    assert.equal(result.data.errors[0].pointer, '/poolGeometry')
+    assert.throws(() => bindingSchemaFor(doc, { bindings: 'Alloy', output: kind, poolGeometry: shape }))
   }
 })
 

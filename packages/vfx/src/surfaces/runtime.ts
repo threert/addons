@@ -8,11 +8,13 @@ import { mesh } from './mesh.ts'
 import { sdf } from './sdf.ts'
 import { depth } from './depth.ts'
 import { surfaceSnapshots } from './sharing.ts'
+import { surfaceInterval } from './motion.ts'
 import { withStaticSurfaces } from './static.ts'
 import type {
   SurfaceBindings,
   SurfaceDefinition,
   SurfaceGeometry,
+  SurfaceInterval,
   SurfacePlan,
   SurfaceProvider,
   SurfaceRuntime,
@@ -128,8 +130,51 @@ export function createSurfaces(
     }
   }
   let shared = dynamic.size ? undefined : queries(ready)
+  const intervals = new Map<
+    string,
+    {
+      start: number
+      end: number
+      tick: number
+      last: Geometry
+      value: SurfaceInterval
+      limit?: number
+      epoch?: symbol
+    }
+  >()
   let cached: { tick: number; view: SurfaceView; epoch?: symbol } | undefined,
     disposed = false
+  function interval(name: string, start: number, end: number, limit?: number): SurfaceInterval {
+    check(!disposed, path, 'surface runtime disposed')
+    const key = child(path, name),
+      fn = dynamic.get(name)
+    check(fn, key, 'expected a dynamic host surface')
+    const from = micros(start, '/start'),
+      to = micros(end, '/end')
+    check(end > start, '/end', 'expected a later end time')
+    if (limit !== undefined) {
+      scalar(limit, '/maxSurfaceSpeed')
+      check(limit > 0, '/maxSurfaceSpeed', 'expected a positive speed')
+    }
+    const batch = surfaceSnapshots()
+    const cached = intervals.get(name)
+    const current = cached && (!batch || batch.epoch === cached.epoch) ? cached : undefined
+    if (current?.start === start && current.end === end && current.limit === limit) return current.value
+    const read = (tick: number) => {
+      if (current?.tick === tick) return current.last
+      const capture = () => snapshot(fn, tick / 1e6, name)
+      return batch ? batch.capture(fn, tick, capture) : capture()
+    }
+    const a = read(from),
+      b = to === from ? a : read(to)
+    // Snapshots share the same microsecond clock as SurfaceView. Measure the
+    // discontinuity against that clock, then transport over the exact step.
+    const maxDistance =
+      limit === undefined ? Infinity : limit * ((to - from) / 1e6) * (1 + 64 * Number.EPSILON)
+    const value = surfaceInterval(a, b, end - start, maxDistance, key)
+    intervals.set(name, { start, end, limit, tick: to, last: b, value, epoch: batch?.epoch })
+    return value
+  }
   function at(time: number): SurfaceView {
     check(!disposed, path, 'surface runtime disposed')
     const tick = micros(time, '/time')
@@ -153,9 +198,10 @@ export function createSurfaces(
   function dispose() {
     disposed = true
     dynamic.clear()
+    intervals.clear()
     ready = dict<Geometry>()
     cached = undefined
     shared = undefined
   }
-  return withStaticSurfaces(Object.freeze({ at, dispose }), name => ready[name]?.definition)
+  return withStaticSurfaces(Object.freeze({ at, interval, dispose }), name => ready[name]?.definition)
 }

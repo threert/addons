@@ -27,6 +27,13 @@ export interface SceneInputOptions {
 }
 export type SceneInputs = Pick<MaterialContext, 'screenUV' | 'sceneColor' | 'sceneDepth' | 'sampleSceneDepth'>
 
+// Only the frozen result of sceneInputs can own a lazy depth accessor in
+// otherwise data-only mesh settings. Arbitrary host getters stay unevaluated.
+const sceneBindings = new WeakSet<object>()
+export function isSceneBinding(value: object) {
+  return sceneBindings.has(value)
+}
+
 /** Validate a requested read without issuing a second probe to the host. */
 export function checkedSample<T extends 'float' | 'vec4'>(value: Node<T>, expected: T): Node<T> {
   const type = declaredType(value)
@@ -160,5 +167,6 @@ export function sceneInputs(options: SceneInputOptions = {}): SceneInputs {
   }
   if (sample)
     Object.defineProperty(result, 'sceneDepth', { enumerable: true, get: () => (center ??= sample(at)) })
+  sceneBindings.add(result)
   return Object.freeze(result)
 }

@@ -1,6 +1,7 @@
+import { project } from './projection.mjs'
+import * as schemas from '@threert/authoring'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import Ajv2020 from 'ajv/dist/2020.js'
 import * as authoring from '../src/ports.ts'
 import * as materials from '@threert/materials/catalog'
@@ -8,7 +9,7 @@ import * as vfx from '@threert/vfx'
 import { snapshotSpec } from '@threert/vfx'
 
 const { materialProgramSchema, materialRenderState, blendStates, blendFactors, blendOperations } = authoring
-const json = JSON.parse(readFileSync(new URL('../schemas/material-program.schema.json', import.meta.url)))
+const json = project(schemas.materialProgramSchema)
 const accepts = new Ajv2020({ strict: true }).compile(json)
 function program(render = {}, requirements = {}) {
   return {

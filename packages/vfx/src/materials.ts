@@ -105,7 +105,20 @@ export function snapshotSpec(input: unknown, path = '/material'): MaterialProgra
     'usesFragmentDerivatives',
     'lighting',
     'customVaryings',
+    'sampling',
   ])
+  const sampling = spec.requirements.sampling
+  if (sampling !== undefined) {
+    const at = path + '/requirements/sampling'
+    const keys = ['vertex', 'fragment', 'sceneColor', 'sceneDepth'] as const
+    record(sampling, at, keys)
+    for (const key of keys)
+      check(
+        Number.isSafeInteger(sampling[key]) && sampling[key] >= 0,
+        child(at, key),
+        'expected a nonnegative texture read count',
+      )
+  }
   const { customVaryings } = spec.requirements
   if (customVaryings !== undefined)
     check(

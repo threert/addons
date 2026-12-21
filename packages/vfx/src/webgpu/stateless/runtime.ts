@@ -9,6 +9,7 @@ import { storageBackend } from '../backend.ts'
 import type { DrawFrame, RendererOptions, RenderPlay } from '../contracts.ts'
 import { detachGroup, releaseDrawResources } from '../release.ts'
 import { createSharedDraw, type SharedDraw } from './batch-draw.ts'
+import { createPlayOrder } from './play-order.ts'
 import { createRuntimeSlot } from './runtime-slot.ts'
 
 export interface StatelessEntry {
@@ -88,6 +89,7 @@ export function createStatelessPass(
   const banks = new Map<EffectProgram, Bank>(),
     active = new Map<string, Lease>()
   const shared: SharedDraw[] = []
+  const order = createPlayOrder(plans.keys())
   let disposed = false,
     generation = 0
 
@@ -108,6 +110,7 @@ export function createStatelessPass(
     for (const slot of slots) slot.hide()
     active.clear()
     banks.clear()
+    order.dispose()
     releaseDrawResources([() => detachGroup(root), ...slots, ...shared])
     shared.length = 0
   }
@@ -138,6 +141,7 @@ export function createStatelessPass(
 
   function prepare(plays: readonly RenderPlay[], frame: DrawFrame, quality: QualityFrame) {
     live()
+    order.begin(frame.sortCamera ?? frame.views?.[0])
     const current = ++generation,
       ids = new Set(plays.map(p => p.id))
     check(ids.size === plays.length, '/plays/id', 'expected unique play ids')
@@ -157,10 +161,13 @@ export function createStatelessPass(
       const entries: StatelessEntry[] = []
       try {
         for (const job of jobs) if (active.get(job.id) === job.lease) entries.push(...job.draw())
+        // Publish selection intervals only after every table was uploaded.
         for (const group of shared) group.flush()
+        for (const group of shared) group.finish(true)
+        order.commit()
       } catch (error) {
         for (const group of shared) {
-          group.abort()
+          group.finish(false)
           group.present()
         }
         throw error
@@ -188,7 +195,7 @@ export function createStatelessPass(
       for (const draw of shared) {
         const count = draw.present()
         groups += count
-        uniformBytes += count * draw.slots * 16
+        uniformBytes += count * draw.uniformBytes
       }
       calls += groups
       const batching =
@@ -228,23 +235,25 @@ export function createStatelessPass(
       for (const decision of selected)
         if (decision.batchSlots !== undefined) {
           check(
-            decision.batchSlots === copies && decision.stateless!.length === 1,
+            decision.batchSlots === copies && decision.stateless?.length,
             '/stateless',
             'invalid batch slot layout',
           )
-          const layer = decision.stateless![0]
-          const group = createSharedDraw(
-            root,
-            program,
-            layer,
-            copies,
-            assets,
-            backend,
-            { ...options, renderer },
-            controls,
-          )
-          shared.push(group)
-          fused.set(layer, group)
+          for (const layer of decision.stateless) {
+            const group = createSharedDraw(
+              root,
+              program,
+              layer,
+              copies,
+              decision.stateless.length,
+              assets,
+              backend,
+              { ...options, renderer },
+              controls,
+            )
+            shared.push(group)
+            fused.set(layer, group)
+          }
         }
       const bank: Bank = { slots: [], free: [] }
       banks.set(program, bank)
@@ -260,6 +269,7 @@ export function createStatelessPass(
             { ...options, renderer },
             controls,
             fused,
+            order,
           ),
         )
         bank.free.push(copies - index - 1)

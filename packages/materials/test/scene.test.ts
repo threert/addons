@@ -24,7 +24,7 @@ import { float, screenUV, uniform, vec2, vec3, vec4 } from 'three/tsl'
 import type { MaterialContext } from '../src/program-types.ts'
 import { blendStates, materialOutputs } from '../src/catalog.ts'
 import { createBsdfProgram } from '../src/bsdf/index.ts'
-import { createMaterialProgramCache } from '../src/program-cache.ts'
+import { MaterialProgramCache } from '../src/program-cache.ts'
 import {
   displaceVertex,
   distortSceneUV,
@@ -288,7 +288,7 @@ test('shockwave requests only selected scene resources and rejects missing sampl
   soft.create({ ...context(), sceneDepth: float(3) }).dispose()
   shockwaveProgram({ softParticles: false }).create(color).dispose()
   const disabled = shockwaveProgram({ refraction: false, softParticles: false })
-  const cache = createMaterialProgramCache()
+  const cache = new MaterialProgramCache()
   const withoutDepth = {
     ...context(),
     get sceneDepth(): never {
@@ -324,7 +324,7 @@ test('shockwave requests only selected scene resources and rejects missing sampl
 })
 
 test('cache binds scene methods to their host and reuses only matching sampler receivers', () => {
-  const cache = createMaterialProgramCache()
+  const cache = new MaterialProgramCache()
   const shared = context()
   class Host {
     color = vec4(0.5)
@@ -363,7 +363,7 @@ test('cache binds scene methods to their host and reuses only matching sampler r
 })
 
 test('transmission cache binds the scene receiver and observes sampler replacement', () => {
-  const cache = createMaterialProgramCache()
+  const cache = new MaterialProgramCache()
   const program = createBsdfProgram({
     format: 'threert.material-bsdf/1',
     base: {

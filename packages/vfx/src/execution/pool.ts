@@ -15,7 +15,7 @@ import {
   type ConcurrencyPolicy,
   type ConcurrencyDecision,
 } from './concurrency.ts'
-import { statelessBatchEligible } from '../stateless/batch.ts'
+import { queuePolicies, statelessBatchEligible } from '../stateless/batch.ts'
 import { selectVariants, type VariantChoice } from './variant-selection.ts'
 import {
   captureChannelBursts,
@@ -42,7 +42,14 @@ import { planInputs, type PoolInputPlan } from './inputs.ts'
 import { attachmentOf, type PoolAttachment } from './space.ts'
 import { motionColumns, poolMotionIssue } from './pool-motion.ts'
 import { planTrajectory, type PoolTrajectory } from './paths.ts'
-import { planSurfaces, validateSurfaceLayout, type GpuSurfaceLayout } from '../surfaces/device.ts'
+import {
+  defaultPoolSteps,
+  motionRows,
+  planSurfaces,
+  validateSurfaceLayout,
+  type GpuSurfaceLayout,
+  type MovingLayout,
+} from '../surfaces/device.ts'
 
 export interface PoolPolicy {
   /** Required mode rejects a layer that cannot run on the device. */
@@ -116,6 +123,7 @@ export interface PoolExecutionPlan {
   readonly channelWorkgroups: number
   readonly depth?: string
   readonly hostPlane?: string
+  readonly movingSurface?: MovingLayout
   readonly skin?: string
   readonly sdf?: string
   /** Shared static volume reservation charged once per independent program. */
@@ -250,7 +258,7 @@ function reservation(
     ),
   )
   const surfaces = planSurfaces(p, key, options.gpuSurfaces, options.depthSurfaces, c)
-  const { sdf, skin, depth, hostPlane, ownedBytes } = surfaces
+  const { sdf, skin, depth, hostPlane, movingSurface, ownedBytes } = surfaces
   const attachment = attachmentOf(layer, movingOrigin)
   const attributes = data?.init.length ?? 0
   const frame = !!data?.update.length && data.updateMode === 'frame'
@@ -289,7 +297,7 @@ function reservation(
     commandCapacity,
     eventCapacity,
     maxFields,
-    bindings: targets.size + Number(!!hostPlane),
+    bindings: targets.size + (movingSurface ? motionRows * defaultPoolSteps : Number(!!hostPlane)),
     attributes,
     reads,
     attachment,
@@ -363,6 +371,7 @@ function reservation(
     ...(subscription && { channelBurst: subscription.binding }),
     ...(trajectory && { trajectory }),
     ...(hostPlane && { hostPlane }),
+    ...(movingSurface && { movingSurface }),
     ...(attachment && { attachment }),
     ...(skin && { skin }),
     ...(sdf && { sdf }),
@@ -396,6 +405,11 @@ function reservation(
   if (draws.issue) return unsupported(draws.issue.pointer, draws.issue.reason)
   const issue = poolMotionIssue(layer, base) ?? surfaces.issue
   if (issue) return unsupported(issue.pointer, issue.reason)
+  if (movingSurface && ids?.cohort)
+    return unsupported(
+      base + '/simulation/contact/continuous',
+      'particle event listeners require birth-relative surface intervals on the standard path',
+    )
   const gain = layer.inputs?.gain
   if (typeof gain === 'object' && 'linear' in gain)
     return unsupported(base + '/inputs/gain', 'per-burst ramps require the standard timeline output')
@@ -702,6 +716,7 @@ function allocate(
   }
   const result = new Map<EffectProgram, PoolPlans>()
   const costs = policy.concurrency ? concurrencyContext(counts, policy.maxActivations) : undefined
+  const queues = policy.batching ? (costs?.queues ?? queuePolicies(counts.keys())) : undefined
   const gpuChannels = options.gpuChannels !== undefined ? checkedDefinitions(options.gpuChannels) : undefined
   if (gpuChannels) checkedLayout(gpuChannels, options.capabilities)
   const channelBursts =
@@ -721,7 +736,7 @@ function allocate(
       }
     if (policy.batching)
       for (const [key, plan] of Object.entries(plans)) {
-        if (statelessBatchEligible(p, key, plans, options.capabilities))
+        if (statelessBatchEligible(p, key, plans, options.capabilities, queues))
           plans[key] = { ...plan, batchSlots: plan.slots }
       }
     for (const [key, original] of originals) {

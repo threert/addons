@@ -1,7 +1,5 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { spawnSync } from 'node:child_process'
-import { fileURLToPath } from 'node:url'
 import {
   librarySchema,
   materialCompositionSchema,
@@ -11,10 +9,10 @@ import {
 } from '@threert/authoring'
 import { bindingSchemaFor, link, report } from '@threert/authoring/link'
 import {
-  createCompositionLibrary,
+  createMaterialLibrary,
   createCompositionStack,
-  createMaterialProgramCache,
-} from '@threert/materials'
+  MaterialProgramCache,
+} from '@threert/materials/programs'
 import {
   COMPOSITION_ASSET_FORMAT,
   COMPOSITION_FORMAT,
@@ -26,7 +24,6 @@ import { MeshStandardMaterial } from 'three/webgpu'
 import { float, vec2, vec3, vec4 } from 'three/tsl'
 import { files } from './files.mjs'
 
-const address = relative => fileURLToPath(new URL(relative, import.meta.url))
 const source = () => files().document.materials.Blade.source
 const all = ['Beacon', 'Blade', 'Flame', 'Independent']
 const chain = ['Inlay', 'Orbit', 'Phase', 'Seal']
@@ -84,37 +81,17 @@ test('Separate assets resolve by stable IDs and reach the library, stage plans a
   assert.deepEqual(changed('Dot'), [])
 })
 
-test('The authoring CLI bundles files explicitly and reports duplicate or missing asset IDs', () => {
-  const tool = fileURLToPath(import.meta.resolve('@threert/authoring/link'))
-  const entry = address('Shared.library.json')
-  const args = Object.keys(files().document.materialAssets).flatMap(id => [
-    '--material-asset',
-    id + '=' + address('assets/' + id + '.material-asset.json'),
-  ])
-  const run = (...flags) =>
-    spawnSync(process.execPath, [tool, entry, ...flags], { encoding: 'utf8', windowsHide: true })
-  const bundle = run(...args, '--bundle')
-  assert.equal(bundle.status, 0, bundle.stderr)
-  assert.deepEqual(JSON.parse(bundle.stdout), files().document)
-  const dup = run(...args, ...args.slice(0, 2))
-  assert.notEqual(dup.status, 0)
-  assert.equal(JSON.parse(dup.stderr).errors[0].pointer, '/material-asset/5')
-  const missing = run()
-  assert.notEqual(missing.status, 0)
-  assert.equal(JSON.parse(missing.stderr).errors[0].pointer, '/materials/Blade/source/imports/shared/asset')
-})
-
 test('Immutable snapshots invalidate only transitive dependents and preserve unaffected cache leases', () => {
   const { document, beacon } = files(),
     assets = document.materialAssets
-  const initial = createCompositionLibrary({ ...document.materials, Beacon: { source: beacon } }, assets)
+  const initial = createMaterialLibrary({ ...document.materials, Beacon: { source: beacon } }, assets)
   assert.deepEqual(initial.changed, all)
   const reordered = structuredClone(assets)
   reordered.Phase.nodes = Object.fromEntries(Object.entries(reordered.Phase.nodes).reverse())
   const same = initial.replaceAssets(reordered)
   assert.deepEqual(same.changed, [])
   for (const id of all) assert.equal(same.programs[id], initial.programs[id])
-  const cache = createMaterialProgramCache()
+  const cache = new MaterialProgramCache()
   const host = context()
   const old = cache.acquire(initial.programs.Blade, host)
   const stable = cache.acquire(initial.programs.Independent, host)
@@ -290,10 +267,10 @@ test('Imported function cycles, oversize expansion and library ambiguity fail be
     surfaces: { light: { color: [1, 1, 1] } },
     layers: [{ id: 'base', surface: 'light' }],
   }
-  assert.throws(() => createCompositionLibrary({ Entry: { source: data, assets: {} } }, {}), {
+  assert.throws(() => createMaterialLibrary({ Entry: { source: data, assets: {} } }, {}), {
     path: '/materials/Entry/assets',
   })
-  assert.throws(() => createCompositionLibrary({ Entry: { source: data, render: { queue: 9000 } } }, {}), {
+  assert.throws(() => createMaterialLibrary({ Entry: { source: data, render: { queue: 9000 } } }, {}), {
     path: '/materials/Entry/render/queue',
   })
 })

@@ -1,5 +1,13 @@
+import { traceMedia, type BsdfMediumSegment } from './media.ts'
+export type { BsdfMediumSegment } from './media.ts'
 import { MaterialError } from '../parameters.ts'
-import { bsdfLimits, type BsdfLocalFrame, type BsdfPlan, type BsdfRGB as RGB } from './plan.ts'
+import {
+  bsdfLimits,
+  hasForwardScatter,
+  type BsdfLocalFrame,
+  type BsdfPlan,
+  type BsdfRGB as RGB,
+} from './plan.ts'
 import { bsdfBasis, bsdfDirection, clamp, cross, dot, rgb, type Tangent } from './frame.ts'
 import type { BsdfStackValues } from './simplify-values.ts'
 import { preparePoint, vector, type BsdfSample, type BsdfTextureReader } from './reference-point.ts'
@@ -188,13 +196,19 @@ export interface BsdfRefractedRay {
   readonly ior: number
   /** World displacement from entry to exit, before camera projection. */
   readonly offset: RGB
+  /** Total geometric path length across the substrate and all media. */
   readonly length: number
+  readonly segments?: readonly BsdfMediumSegment[]
   /** Multiply by log2(viewport width in pixels) to get the requested mip. */
   readonly lodFactor: number
+  readonly scatteredLodFactor?: number
 }
 export interface BsdfTransmissionResponse {
   /** Response to a unit white background after all interfaces and absorption. */
   readonly transmittance: RGB
+  /** For a layered medium, sum the direct and scattered samples weighted by these factors. */
+  readonly direct?: RGB
+  readonly scattered?: RGB
   /** One or three shader sampling locations, empty for an opaque variant. */
   readonly rays: readonly BsdfRefractedRay[]
 }
@@ -246,31 +260,47 @@ export function prepareBsdfTransmission(plan: BsdfPlan, sample: BsdfSample = {},
       value = rgb(i => Math.min(value[i], 1 - visible + visible * (1 - base.color[i]) * capacity))
     }
     exit(layers)
-    function trace(ior: number, channel: BsdfRefractedRay['channel']): BsdfRefractedRay {
+    const { media } = volume
+    const scatter = hasForwardScatter(plan.base.media)
+    function trace(ior: number, channel: BsdfRefractedRay['channel']) {
       const cosT = refracted(mu, ior)
       const ray = rgb(i => (mu > 0 ? axis[i] * (mu / ior - cosT) - wo[i] / ior : -wo[i]))
       const unit = direction(ray, '/ray')
       const offset = rgb(i => unit[i] * thickness * scale[i])
+      const length = Math.hypot(...offset)
+      const lodFactor = roughness * clamp(2 * (ior - 1))
+      const optical = media && traceMedia(media, axis, wo, mu, ior, offset, length)
       return {
-        channel,
-        ior,
-        offset,
-        length: Math.hypot(...offset),
-        lodFactor: roughness * clamp(2 * (ior - 1)),
+        substrateLength: length,
+        optical,
+        ray: {
+          channel,
+          ior,
+          lodFactor,
+          offset: optical?.offset ?? offset,
+          length: optical?.length ?? length,
+          ...(optical && { segments: optical.segments }),
+          ...(scatter && { scatteredLodFactor: Math.max(0.5, lodFactor) }),
+        },
       }
     }
     const delta = (eta - 1) * (dispersion ?? 0) * 0.025
-    const rays =
+    const paths =
       dispersion === undefined
         ? [trace(eta, 'rgb')]
         : [trace(eta - delta, 'r'), trace(eta, 'g'), trace(eta + delta, 'b')]
+    const rays = paths.map(path => path.ray)
+    const path = (i: number) => paths[i] ?? paths[0]
     const transmittance = rgb(i => {
-      const length = (rays[i] ?? rays[0]).length
+      const length = path(i).substrateLength
       if (distance === 0 || length === 0) return value[i]
       const ratio = Math.min(1e20, length / Math.max(1e-20, distance))
       const a = attenuationColor[i]
       return a > 0 ? value[i] * Math.exp(Math.log(Math.max(1e-30, a)) * ratio) : 0
     })
-    return { rays, transmittance }
+    if (!media) return { rays, transmittance }
+    const total = rgb(i => transmittance[i] * path(i).optical!.total[i])
+    const direct = rgb(i => transmittance[i] * path(i).optical!.direct[i])
+    return { rays, transmittance: total, direct, scattered: rgb(i => Math.max(0, total[i] - direct[i])) }
   }
 }

@@ -46,6 +46,10 @@ export interface SurfaceSpawn {
 export interface ParticleContact {
   readonly surface: string
   readonly response: 'bounce' | 'slide' | 'kill' | 'rest'
+  /** Sweep against both fixed-step snapshots of a dynamic host surface. */
+  readonly continuous?: boolean
+  /** Metres per second. Faster motion breaks contact and skips the swept interval. */
+  readonly maxSurfaceSpeed?: number
   readonly restitution?: number
   readonly friction?: number
   /** Report only the first impact (default). Later impacts still resolve physically. */
@@ -130,6 +134,8 @@ export interface ParticleEvent {
   readonly position: Vec3
   /** For contacts, the incoming world velocity. */
   readonly velocity: Vec3
+  /** World velocity at the impacted material point for continuous contact. */
+  readonly surfaceVelocity?: Vec3
   readonly normal: Vec3
   readonly surface?: string
 }

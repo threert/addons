@@ -7,11 +7,11 @@ import { librarySchema } from '@threert/authoring'
 import { link } from '@threert/authoring/link'
 import {
   createCompositionProgram,
-  createMaterialProgramCache,
+  MaterialProgramCache,
   createScreenLayer,
   createScreenMaterial,
-  MaterialTextures,
-} from '@threert/materials'
+} from '@threert/materials/programs'
+import { MaterialTextures } from '@threert/materials'
 
 const input = JSON.parse(readFileSync(new URL('Receiver.library.json', import.meta.url), 'utf8'))
 const source = id => structuredClone(input.materials[id].source)
@@ -203,7 +203,7 @@ test('a failed scene sample releases its texture subscription before a valid dra
 
 test('center-only depth is valid for direct sceneDepth, and cache keys isolate receiver methods', () => {
   const p = program('DepthGlass')
-  const cache = createMaterialProgramCache()
+  const cache = new MaterialProgramCache()
   const ctx = { ...context(), sampleSceneDepth: undefined }
   const x = vec4(0.75),
     y = vec4(0.45)

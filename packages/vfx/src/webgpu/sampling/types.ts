@@ -45,8 +45,10 @@ export interface GpuSkinSurface extends DeviceSurface {
   update(): { uploadedBytes: number; dispatches: number; workgroups: number }
 }
 
-/** 'plane' selects the immutable geometry captured by the ordinary play surface provider. */
-export type GpuSurfaceBindings = Readonly<Record<string, GpuSkinSurface | GpuSdfSurface | 'plane'>>
+/** Primitive names select ordinary host play providers. Continuous receivers sample each fixed tick. */
+export type GpuSurfaceBindings = Readonly<
+  Record<string, GpuSkinSurface | GpuSdfSurface | import('../../surfaces/device.ts').MovingPrimitive>
+>
 export interface GpuParticleSdf
   extends Pick<ParticleContact, 'response' | 'friction' | 'restitution' | 'once'> {
   readonly surface: GpuSdfSurface

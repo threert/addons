@@ -1,3 +1,4 @@
+import { compileBehaviorGraph } from './graph.ts'
 import { check, child } from '../error.ts'
 import { id, record, snapshot } from '../source.ts'
 import type { Vec3 } from '../types.ts'
@@ -6,7 +7,8 @@ import type {
   BehaviorLibrarySource,
   BehaviorModule,
   BehaviorProgramPlan,
-  SwarmModule,
+  BehaviorGraph,
+  BehaviorUse,
 } from './types.ts'
 
 export function scalar(
@@ -49,6 +51,19 @@ function table(
   check(count >= min && count <= max, path, 'expected ' + min + ' to ' + max + ' entries')
 }
 
+function useList(value: unknown, path: string): asserts value is readonly BehaviorUse[] {
+  check(Array.isArray(value) && value.length >= 1 && value.length <= 16, path, 'expected 1 to 16 modules')
+  for (const [i, ref] of value.entries()) {
+    const at = child(path, i)
+    if (typeof ref === 'string') name(ref, at)
+    else {
+      record(ref, at, ['module', 'weight'])
+      scalar(ref.weight, at + '/weight', 0, 16)
+      name(ref.module, at + '/module')
+    }
+  }
+}
+
 function moduleSource(
   value: unknown,
   path: string,
@@ -61,6 +76,17 @@ function moduleSource(
     check(Object.hasOwn(anchors, p), at, 'unknown behavior anchor ' + p)
   }
   switch (value.kind) {
+    case 'stack': {
+      record(value, path, ['kind', 'combine', 'use', 'maxAcceleration'])
+      check(
+        value.combine === 'sum' || value.combine === 'average',
+        path + '/combine',
+        'expected sum or average',
+      )
+      if (value.maxAcceleration !== undefined) scalar(value.maxAcceleration, path + '/maxAcceleration', 0.001)
+      useList(value.use, path + '/use')
+      break
+    }
     case 'swarm': {
       record(value, path, [
         'kind',
@@ -131,11 +157,11 @@ function moduleSource(
       break
     }
     default:
-      check(false, path + '/kind', 'expected swarm, arrive, vortex, avoid or surface')
+      check(false, path + '/kind', 'expected swarm, arrive, vortex, avoid, surface or stack')
   }
 }
 
-export function validatedLibrary(source: BehaviorLibrarySource | string): BehaviorLibrarySource {
+export function validatedLibrary(source: BehaviorLibrarySource) {
   const data = snapshot(source)
   record(data, '', ['format', 'id', 'anchors', 'modules', 'programs'])
   check(data.format === 'threert.behaviors/1', '/format', 'expected threert.behaviors/1')
@@ -152,6 +178,9 @@ export function validatedLibrary(source: BehaviorLibrarySource | string): Behavi
     name(key, path)
     moduleSource(item, path, anchors as BehaviorAnchors)
   }
+  const modules = data.modules as BehaviorLibrarySource['modules']
+  const graphs: Record<string, BehaviorGraph> = Object.create(null)
+  const covered = new Set<string>()
   table(data.programs, '/programs', 1, 32)
   for (const [key, item] of Object.entries(data.programs)) {
     const path = child('/programs', key)
@@ -160,35 +189,32 @@ export function validatedLibrary(source: BehaviorLibrarySource | string): Behavi
     scalar(item.capacity, path + '/capacity', 1, 32768, true)
     scalar(item.maxSpeed, path + '/maxSpeed', 0.001)
     scalar(item.maxAcceleration, path + '/maxAcceleration', 0.001)
-    check(
-      Array.isArray(item.use) && item.use.length >= 1 && item.use.length <= 16,
-      path + '/use',
-      'expected 1 to 16 modules',
-    )
-    let swarm: SwarmModule | undefined
-    for (const [i, ref] of item.use.entries()) {
-      const p = child(path + '/use', i)
-      if (typeof ref !== 'string') {
-        record(ref, p, ['module', 'weight'])
-        scalar(ref.weight, p + '/weight', 0, 16)
-      }
-      const k = typeof ref === 'string' ? ref : ref.module
-      name(k, p)
-      check(Object.hasOwn(data.modules, k), p, 'unknown behavior module ' + k)
-      const m = data.modules[k] as BehaviorModule
-      if (m.kind === 'swarm') {
-        check(!swarm, p, 'only one neighborhood query is allowed per program')
-        swarm = m
+    useList(item.use, path + '/use')
+    const graph = compileBehaviorGraph(modules, item.use, path + '/use')
+    graphs[key] = graph
+    for (const { id, module } of graph.steps) {
+      covered.add(id)
+      if (module.kind === 'swarm') {
+        check(
+          item.capacity * Math.min(module.maxCandidates ?? 32767, item.capacity - 1) <= 2 ** 26,
+          path + '/capacity',
+          'exceeds 67,108,864 candidate tests per submission, reduce capacity or set maxCandidates',
+        )
       }
     }
-    if (swarm)
-      check(
-        item.capacity * Math.min(swarm.maxCandidates ?? 32767, item.capacity - 1) <= 2 ** 26,
-        path + '/capacity',
-        'exceeds 67,108,864 candidate tests per submission, reduce capacity or set maxCandidates',
-      )
   }
-  return data as unknown as BehaviorLibrarySource
+  for (const [key, entry] of Object.entries(modules)) {
+    if (entry.kind === 'stack' && !covered.has(key)) {
+      const graph = compileBehaviorGraph(modules, key, child('/modules', key))
+      for (const node of graph.steps) covered.add(node.id)
+    }
+  }
+  return { source: data as unknown as BehaviorLibrarySource, graphs }
+}
+
+/** Check a document and all its dependencies without allocating stage resources. */
+export function validateBehaviorLibrary(source: BehaviorLibrarySource): void {
+  validatedLibrary(source)
 }
 
 /** A supplied table replaces all overrides. Resolve only the anchors used by this program. */

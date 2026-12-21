@@ -1,3 +1,5 @@
+import { project } from './projection.mjs'
+import * as schemas from '@threert/authoring'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
@@ -10,9 +12,7 @@ const document = JSON.parse(
 )
 const source = document.materials.Crystal.source
 const resources = () => ({ materials: new Map(), meshes: new Set(['Pendant']) })
-const validate = new Ajv2020({ strict: true }).compile(
-  JSON.parse(readFileSync(new URL('../schemas/material-bsdf.schema.json', import.meta.url), 'utf8')),
-)
+const validate = new Ajv2020({ strict: true }).compile(project(schemas.materialBsdfSchema))
 
 test('Layered glass JSON Schema and Zod constrain the transmitting IOR, distance, color and layer types', () => {
   const basic = {
@@ -72,6 +72,43 @@ test('Layered glass JSON Schema and Zod constrain the transmitting IOR, distance
       )
     }
   }
+})
+
+test('Optical media remain ordered through validation, linking and surface budget changes', () => {
+  const doc = structuredClone(document)
+  const glass = { id: 'glass', ior: 1.46, thicknessMm: 2, absorptionPerMm: [0, 0.05, 0.08] }
+  const haze = { ...glass, id: 'mist', ior: 1.2, scatteringPerMm: [0.2, 0.3, 0.8], forwardFraction: 0.6 }
+  const crystal = doc.materials.Crystal.source
+  crystal.base.media = [glass, haze]
+  assert(validate(crystal), JSON.stringify(validate.errors))
+  assert.deepEqual(materialBsdfSchema.parse(crystal), crystal)
+  const linked = link(doc, resources())
+  assert.deepEqual(linked.document, doc)
+  const program = linked.plans.get('Crystal')
+  assert.equal(program.spec.requirements.sampling.sceneColor, 6)
+  assert.deepEqual(program.base.media, [glass, haze])
+  for (const lobes of [3, 2, 1]) {
+    const plan = report(linked, { device: { materialBudget: { each: { lobes } } } })
+    assert.equal(plan.materials.Crystal.requirements.sampling.sceneColor, 6)
+  }
+  for (const layers of [
+    [],
+    [{ ...glass, ior: 0 }],
+    [{ ...glass, thicknessMm: -1 }],
+    [{ ...haze, scatteringPerMm: [0, 0, -0.01] }],
+    [{ ...haze, forwardFraction: 1.01 }],
+    [{ ...glass, forwardFraction: 1 }],
+    [{ ...glass, thickness: 0 }],
+    Array.from({ length: 5 }, (_, i) => ({ ...glass, id: 'part' + i })),
+  ]) {
+    const invalid = { ...crystal, base: { ...crystal.base, media: layers } }
+    assert(!validate(invalid), JSON.stringify(layers))
+    assert(!materialBsdfSchema.safeParse(invalid).success)
+  }
+  crystal.base.media = [glass, glass]
+  const result = materialBsdfSchema.safeParse(crystal)
+  assert(!result.success)
+  assert.equal(result.error.issues[0].path.join('/'), 'base/media/1/id')
 })
 
 test('A saved crystal effect keeps eight live inputs, both masks and the renderer backdrop at every tier', () => {

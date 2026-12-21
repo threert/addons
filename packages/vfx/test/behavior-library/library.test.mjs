@@ -31,12 +31,14 @@ function invalid(fn, path) {
   assert.throws(fn, e => e instanceof EffectError && e.pointer === path)
 }
 
-test('one JSON library, two serializable programs, owned allocations and bounded workload', () => {
+test('one behavior library, two programs, owned allocations and bounded workload', () => {
   const input = behaviorLibrarySchema.parse(fixture)
   const lib = createBehaviorLibrary(input, { copies: 2 })
   const { plan, stages } = lib
+  invalid(() => planBehaviorLibrary(text), '')
+  invalid(() => createBehaviorLibrary(text), '')
   assert.deepEqual(plan.source, fixture)
-  assert.deepEqual(plan, planBehaviorLibrary(text, { copies: 2 }))
+  assert.deepEqual(plan, planBehaviorLibrary(fixture, { copies: 2 }))
   assert.strictEqual(lib.bind('Murmuration', 2048), stages.Murmuration)
   assert.equal(plan.programs.Murmuration.simulation.dispatches, 5)
   assert.equal(plan.programs.Leaves.simulation.dispatches, 2)
@@ -66,11 +68,11 @@ test('one JSON library, two serializable programs, owned allocations and bounded
     maxComparisons: plan.cost.comparisons,
     maxInvocations: plan.cost.invocations,
   })) {
-    planBehaviorLibrary(text, { copies: 2, [k]: v })
-    invalid(() => planBehaviorLibrary(text, { copies: 2, [k]: v - 1 }), '/budget/' + k)
+    planBehaviorLibrary(fixture, { copies: 2, [k]: v })
+    invalid(() => planBehaviorLibrary(fixture, { copies: 2, [k]: v - 1 }), '/budget/' + k)
   }
-  invalid(() => planBehaviorLibrary(text, { copies: 0 }), '/budget/copies')
-  invalid(() => planBehaviorLibrary(text, { extra: 1 }), '/budget/extra')
+  invalid(() => planBehaviorLibrary(fixture, { copies: 0 }), '/budget/copies')
+  invalid(() => planBehaviorLibrary(fixture, { extra: 1 }), '/budget/extra')
 })
 
 test('authoring and core reject malformed behavior data at a source location', () => {
@@ -101,7 +103,7 @@ test('authoring and core reject malformed behavior data at a source location', (
     assert.equal(behaviorLibrarySchema.safeParse(d).success, false, path)
     invalid(() => planBehaviorLibrary(d), path)
   }
-  const p = planBehaviorLibrary(text)
+  const p = planBehaviorLibrary(fixture)
   invalid(() => evaluateBehavior(p, 'Leaves', [], 0, { beacon: [0, 0, 0] }), '/anchors/beacon')
   invalid(() => evaluateBehavior(p, 'Leaves', [point()], -1), '/dt')
   invalid(() => evaluateBehavior(p, 'Leaves', [point([1, Infinity, 0])], 0), '/particles/0/position/1')
@@ -262,7 +264,7 @@ test('oversized grids reserve the rectangular dispatch tail on a portable device
 })
 
 test('borrowed executor, anchor table ownership, full replacement and validation before upload', () => {
-  const lib = createBehaviorLibrary(text)
+  const lib = createBehaviorLibrary(fixture)
   const p = lib.plan.programs.Murmuration
   const buffer = { size: p.cost.anchorBytes },
     tables = []

@@ -1,15 +1,9 @@
 /// <reference types="@webgpu/types" />
 import * as T from 'three/webgpu'
 import { float, normalWorldGeometry, positionWorld, uniform, uv, vec3, vec4 } from 'three/tsl'
-import {
-  MaterialError,
-  MaterialProgramCache,
-  MaterialTextures,
-  blendStates,
-  createMaterialProgram,
-  type MaterialContext,
-  type MaterialTextureSlot,
-} from '../../src/index.ts'
+import { MaterialError, blendStates } from '@threert/materials/catalog'
+import { MaterialProgramCache, createMaterialProgram } from '@threert/materials/programs'
+import { MaterialTextures, type MaterialContext, type MaterialTextureSlot } from '@threert/materials'
 
 function check(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message)
@@ -185,7 +179,7 @@ export async function run() {
     maps.set('stone', gray)
     const dimmed = await draw(material)
     const srgb = sum(dimmed, 0) / sum(original, 0)
-    const reference = Math.pow((128 / 255 + 0.055) / 1.055, 2.4)
+    const reference = ((128 / 255 + 0.055) / 1.055) ** 2.4
     check(Math.abs(srgb - reference) < 0.002, 'sRGB decode ratio ' + srgb)
     equal(await draw(baseline.material), original, 'Independent table modified')
     const same = cache.acquire(program, context)

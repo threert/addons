@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { link } from '@threert/authoring/link'
 import { planStateless } from '../../src/index.ts'
-import { createStatelessEffect } from '../../src/webgpu/index.ts'
+import { createStatelessEffect } from '@threert/vfx/webgpu/runtime'
 import { definitions } from './cases.mjs'
 
 const { impacts, ward, fog, plans } = definitions()

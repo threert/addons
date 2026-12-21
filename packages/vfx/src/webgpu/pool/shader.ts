@@ -11,6 +11,7 @@ import { skinShader, sampleSkin } from '../sampling/skin-sample.ts'
 import { sdfShader } from '../sampling/sdf-sweep.ts'
 import { originCode } from './provenance.ts'
 import { cohortHelpers, cohortSteps } from './cohort.ts'
+import { carry, receiverStep } from '../sampling/moving.ts'
 import { scan } from './scan.ts'
 import { authoredMotion } from './motion.ts'
 import { directSweep } from './sweep.ts'
@@ -298,6 +299,7 @@ fn integrate(i:u32,incoming:bool)->bool {
     }
     let now=select(f32(tick)/HZ,beginTime+dt,expires);`
   }
+    ${receiverStep(plan)}
     if((p.identity.w & REST)==0u){
       let x=p.pa.xyz;
       let previousVelocity=p.vl.xyz;
@@ -314,6 +316,7 @@ fn integrate(i:u32,incoming:bool)->bool {
       p.pa=vec4f(next,age);
       p.vl=vec4f(v,p.vl.w);
     }else{
+      ${plan.movingSurface ? carry : ''}
       p.pa.w=age;
     }
     if(expires){

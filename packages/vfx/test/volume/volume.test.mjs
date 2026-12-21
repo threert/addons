@@ -9,7 +9,7 @@ import {
   resolveVolume,
   volumeBounds,
   volumeFormat,
-} from '@threert/materials'
+} from '@threert/materials/programs'
 import { box, empty, intersect, phase, reference } from './cpu-model.ts'
 
 const ray = { origin: [0, 0, 4], direction: [0, 0, -1], near: 0.1, far: 9 }

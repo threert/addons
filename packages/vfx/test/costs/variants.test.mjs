@@ -8,7 +8,7 @@ import {
   planMaterialVariants,
   variantBudgetKeys,
 } from '../../src/index.ts'
-import { createProgramResources, createRenderer } from '../../src/webgpu/index.ts'
+import { createProgramResources, createRenderer } from '@threert/vfx/webgpu'
 import { definition, probe, program } from '../bindings/fixture.ts'
 
 const { spec } = program()

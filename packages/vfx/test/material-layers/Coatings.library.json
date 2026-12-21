@@ -55,8 +55,8 @@
         },
         "nodes": {
           "pattern": { "sample": "stencil", "uv": { "input": "uv" } },
-          "flow": { "fn": "flowUV", "inputs": { "uv": { "input": "uv" } },
-            "parameters": { "time": { "input": "time" }, "velocity": { "param": "drift", "channels": "xy" } } },
+          "flowOffset": {"op":"multiply","a":{"param":"drift","channels":"xy"},"b":{"input":"time"}},
+          "flow": {"op":"subtract","a":{"input":"uv"},"b":{"node":"flowOffset"}},
           "swirl": { "fn": "swirlUV", "inputs": { "uv": { "node": "flow" } }, "parameters": { "radius": 0.92, "turns": 0.24 } },
           "radial": { "fn": "polarUV", "inputs": { "uv": { "node": "swirl" } }, "parameters": { "rotation": 0.18 } },
           "grains": { "fn": "valueNoise2D", "inputs": { "uv": { "node": "radial" } }, "parameters": { "scale": 7, "seed": 136 } },

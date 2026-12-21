@@ -5,6 +5,7 @@ import type { GpuParticleBurst, GpuParticleInputs } from './types.ts'
 import { cameraWords, checkedFields, fieldWords, integer, uintMax, type PoolPlan } from './plan.ts'
 import { authored, writeLaunch } from '../lifecycle/launch.ts'
 import { hostPlane } from '../../surfaces/static.ts'
+import { writeTranslation } from '../sampling/translation.ts'
 import { attachment } from '../../execution/space.ts'
 import { trajectory } from '../../execution/paths.ts'
 import { inputSnapshot } from '../../execution/inputs.ts'
@@ -242,7 +243,7 @@ export class PoolCommands {
 
   prepare(dt: number, inputs: GpuParticleInputs, routes: readonly DeviceBirth[] = [], force = false) {
     check(Number.isFinite(dt) && dt >= 0, '/pool/dt', 'expected a nonnegative delta')
-    record(inputs as unknown, '/pool/inputs', ['fields', 'bindings', 'depth'])
+    record(inputs as unknown, '/pool/inputs', ['fields', 'bindings', 'depth', 'surfaces'])
     const p = this.plan
     const delivery = inputs[channelDelivery]
     const segment = inputs[frameStep]
@@ -319,8 +320,10 @@ export class PoolCommands {
     // count cannot force static or linearly moving sources to be resent.
     const plane = binding + p.bindings.length * 4,
       field = data.length - p.maxFields * fieldWords
-    const end = plane + (p.captured ? 4 : 0)
-    if (p.captured) {
+    const end = p.movingSurface
+      ? writeTranslation(p.movingSurface, inputs.surfaces, p.hz, this.tick, steps, f, plane)
+      : plane + (p.captured ? 4 : 0)
+    if (p.captured && !p.movingSurface) {
       const values = inputs[hostPlane]
       check(values, '/pool/plane', 'expected a captured play plane')
       f.set(values, plane)

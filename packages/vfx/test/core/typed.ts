@@ -38,6 +38,9 @@ export function bind(player: VfxPlayer) {
   player.play(beam, { bindings, parameters: { tone: 1 } })
   // @ts-expect-error Unregistered initial parameter.
   player.play(beam, { bindings, parameters: { radius: 0.55 } })
-  const dynamic = player.play(compileEffect('{"id":"runtime"}'), { parameters: { key: 0.9 } })
+  // @ts-expect-error The compiler accepts object definitions only.
+  compileEffect('{"id":"runtime"}')
+  const data: object = { id: 'runtime' }
+  const dynamic = player.play(compileEffect(data), { parameters: { key: 0.9 } })
   dynamic.setParameter('key', 0.9)
 }

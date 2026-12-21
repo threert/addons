@@ -109,10 +109,11 @@ function settings(
     ...(sim?.onDeath ? ['death' as const] : []),
     ...(contact?.signal ? ['contact' as const] : []),
   ]
-  const tracking: Pick<AuthoredMaterialPoolOptions, 'plane' | 'depth' | typeof hostPlane> =
+  const tracking: Pick<AuthoredMaterialPoolOptions, 'plane' | 'depth' | 'movingSurface' | typeof hostPlane> =
     contact && !plan.sdf ? receiver() : {}
   function receiver() {
-    const { surface, signal, ...response } = contact!
+    const { surface, signal, continuous, maxSurfaceSpeed, ...response } = contact!
+    if (plan.movingSurface) return { movingSurface: { ...plan.movingSurface, ...response } }
     if (plan.depth) return { depth: response }
     if (plan.hostPlane) return { [hostPlane]: response }
     const plane = p.surfaces!.definitions[surface]
@@ -270,6 +271,7 @@ export async function createLayer(
         ...(change && { [authored]: live }),
         ...(plan.authoredInputs && { [inputSnapshot]: authoredFrames.get(active().play.frame.data!) }),
         ...(plan.hostPlane && { [hostPlane]: frame.planes?.[plan.hostPlane] }),
+        ...(plan.movingSurface && { surfaces: frame.surfaces }),
         ...(plan.attachment && { [attachment]: space }),
         ...(track && { [trajectory]: track }),
         ...(!track && wakes?.length && { [history]: wakes }),

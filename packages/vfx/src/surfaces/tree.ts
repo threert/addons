@@ -26,13 +26,14 @@ interface Bounds {
   right?: Bounds
 }
 
-export function createTree(count: number, p: (index: number) => Vec3) {
+export function createTree(count: number, p: (index: number) => Vec3, next?: (index: number) => Vec3) {
   const order = new Uint32Array(count)
   let size = 0
   for (let i = 0; i < count; i++) {
     const j = i * 3,
       n = cross(p(j), p(j + 1), p(j + 2))
-    if (n[0] || n[1] || n[2]) order[size++] = i
+    // A collapsed face may have area between poses.
+    if (next || n[0] || n[1] || n[2]) order[size++] = i
   }
   function build(start: number, end: number): Bounds {
     const min = [Infinity, Infinity, Infinity],
@@ -46,6 +47,15 @@ export function createTree(count: number, p: (index: number) => Vec3) {
         min[k] = Math.min(min[k], a[k], b[k], c[k])
         max[k] = Math.max(max[k], a[k], b[k], c[k])
       }
+      if (next) {
+        const u = next(t),
+          v = next(t + 1),
+          w = next(t + 2)
+        for (let k = 0; k < 3; k++) {
+          min[k] = Math.min(min[k], u[k], v[k], w[k])
+          max[k] = Math.max(max[k], u[k], v[k], w[k])
+        }
+      }
     }
     const node: Bounds = { min, max, start, end }
     if (end - start <= 8) return node
@@ -55,7 +65,9 @@ export function createTree(count: number, p: (index: number) => Vec3) {
     let mid = start
     for (let i = start; i < end; i++) {
       const t = 3 * order[i]
-      if (p(t)[axis] + p(t + 1)[axis] + p(t + 2)[axis] < split) {
+      let center = p(t)[axis] + p(t + 1)[axis] + p(t + 2)[axis]
+      if (next) center = (center + next(t)[axis] + next(t + 1)[axis] + next(t + 2)[axis]) * 0.5
+      if (center < split) {
         const temp = order[i]
         order[i] = order[mid]
         order[mid++] = temp
@@ -155,5 +167,29 @@ export function createTree(count: number, p: (index: number) => Vec3) {
     if (entry(root) !== Infinity) visit(root)
     if (face >= 0) return { face, u, v, w, fraction: clamp(best) }
   }
-  return { trace, top: root.max[1] }
+  /** A linearly interpolated face stays in the union bounds of both endpoint poses. */
+  function candidates(from: Vec3, to: Vec3, test: (face: number) => void) {
+    function visit(node: Bounds) {
+      let near = 0,
+        far = 1
+      for (let k = 0; k < 3; k++) {
+        const d = to[k] - from[k]
+        if (d === 0) {
+          if (from[k] < node.min[k] || from[k] > node.max[k]) return
+        } else {
+          const a = (node.min[k] - from[k]) / d,
+            b = (node.max[k] - from[k]) / d
+          near = Math.max(near, Math.min(a, b))
+          far = Math.min(far, Math.max(a, b))
+          if (near > far + 1e-12) return
+        }
+      }
+      if (node.left && node.right) {
+        visit(node.left)
+        visit(node.right)
+      } else for (let i = node.start; i < node.end; i++) test(order[i])
+    }
+    visit(root)
+  }
+  return { trace, candidates, top: root.max[1] }
 }

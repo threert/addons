@@ -1,8 +1,10 @@
 # @threert/vfx
 
-Compile a definition once and play it many times. Each play owns its clock, parameter values and event history. The compiler and player work in a Node process. The WebGPU entry point adds resource preparation, simulation and rendering.
+Start with [a native Three.js effect](../../examples/pulse/pulse.ts). Use `defineEffect({ duration, create })` and return `{ object, update, dispose }`. The [composition guide](src/webgpu/composite/README.md) covers timeline cues, multiple layers, motion, anchors and optional particle simulation. The host imports `createEffectPlayer` from `@threert/vfx/webgpu`. For direct management of device pools, shared buffers and passes, import from `@threert/vfx/webgpu/runtime`.
 
-## Play an effect
+## CPU simulation
+
+Pass plain definition objects to the simulation compiler. Parse external data at the application boundary.
 
 Run this JavaScript from the workspace root. The one-shot window opens at time zero. The first update produces one arc.
 
@@ -56,6 +58,15 @@ A successful `replace` starts a fresh simulation. A failed load leaves the activ
 
 ## Connect materials and data
 
-[Foundry](../../examples/foundry) links material programs to two effects. The host supplies a field, the simulation accumulates heat per particle and the shader reads that value through a numeric input. See the [library](../../examples/foundry/foundry.library.json), [material setup](../../examples/foundry/host.ts) and [CPU playback](../../examples/foundry/run.mjs).
+[Foundry](../../examples/foundry) links material programs to two effects. The host supplies a field, the simulation accumulates heat per particle and the shader reads that value through a numeric input. See the [library](../../examples/foundry/library.ts), [material setup](../../examples/foundry/host.ts) and [CPU playback](../../examples/foundry/run.mjs).
 
-Use [the authoring tools](../authoring) to check a library offline. For a single effect with no external resources, run `node packages/vfx/check.mjs --plan --explain effect.vfx.json` from the workspace root. The [core](src/index.ts), [WebGPU](src/webgpu/index.ts) and [authoring helpers](src/authoring.ts) have separate public entry points.
+Use [the authoring tools](../authoring) to inspect a library offline.
+
+## Simulation and drawing
+
+- Enable `pool.batching` for compatible analytic particle draws. Color accumulation accepts one or source alpha as the source factor. All participants in the queue must agree on how alpha accumulates. Depth writes or incompatible blends block this sharing. Ordinary transparent plays in an isolated single-output, single-width stream sort by emitter center when a sort camera is available. This ordering applies to instances. Use particle sorting for depth overlap within a play.
+- A behavior module of kind `stack` takes weighted `use` entries, `combine` set to `sum` or `average`, and an optional local `maxAcceleration`. All branches read the same state. The planner rejects cycles and bounds a program to six stack levels, 32 nodes and 128 inputs.
+- Enable [continuous contact](src/surfaces/README.md) with `simulation.contact.continuous` to sweep between surface snapshots. Set `maxSurfaceSpeed` in metres per second to release contacts across teleports. The GPU path supports translating planes, spheres and boxes. Deforming meshes with fixed topology use host simulation.
+- Enable `vorticityConfinement` to restore rotational detail in a fluid. It adds one dispatch per substep and 16 bytes per cell. Supply `combustion` and inject `fuel` with sources to produce heat, smoke and light. The fuel field shares the velocity allocation.
+
+See [workload planning](../authoring#inspect-a-library-in-memory) to size concurrent plays against a device profile. The [fluid integration test](../../tests/integration/volume-fluid.ts) renders a volume and extracts an isosurface from the same live simulation.

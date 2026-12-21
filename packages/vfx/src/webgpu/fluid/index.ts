@@ -13,7 +13,9 @@ function pack(job: FluidStep, f: Float32Array) {
   f[0] = job.step
   f[1] = job.sources.length
   f[2] = job.obstacles.length
+  f[3] = job.burn
   f.set(job.wind, 4)
+  f[7] = job.fuelDecay
   f.set(job.decay, 8)
   let at = 12
   for (const s of job.sources) {
@@ -23,6 +25,7 @@ function pack(job: FluidStep, f: Float32Array) {
     f[at + 8] = s.density ?? 0
     f[at + 9] = s.temperature ?? 0
     f[at + 10] = s.emission ?? 0
+    f[at + 11] = s.fuel ?? 0
     at += 12
   }
   for (const o of job.obstacles) {
@@ -83,6 +86,7 @@ export async function createGpuFluid(renderer: WebGPURenderer, options: FluidOpt
       return { volume, solver, controls: memory.controls }
     })
     const input = new Float32Array(plan.controlBytes / 4)
+    let bank = 0
     function live() {
       check(!disposed, '/fluid', 'disposed GPU fluid')
       check(
@@ -113,10 +117,11 @@ export async function createGpuFluid(renderer: WebGPURenderer, options: FluidOpt
         if (!job.substeps) return { frame, substeps: 0, dispatches: 0, uploadedBytes: 0 }
         const uploadedBytes = pack(job, input)
         const encoder = device.createCommandEncoder({ label: 'VFX fluid | update' })
-        solver.encode(encoder, job.substeps)
+        const next = solver.encode(encoder, job.substeps, bank)
         const commands = encoder.finish()
         device.queue.writeBuffer(controls, 0, input.buffer, 0, uploadedBytes)
         device.queue.submit([commands])
+        bank = next
         frame++
         return {
           frame,
@@ -146,7 +151,7 @@ export async function createGpuFluid(renderer: WebGPURenderer, options: FluidOpt
         }
         const pool = authored ? target.runtime.pool(target.handle, target.layer) : target
         check(pool, '/fluid/pool', 'expected an active resident layer owned by this runtime')
-        const dispatches = solver.couple(pool, dt, drag, authored)
+        const dispatches = solver.couple(pool, dt, drag, authored, bank)
         return { frame, dispatches, substeps: 0, uploadedBytes: 16 * dispatches }
       },
       async readSnapshot() {
@@ -162,7 +167,7 @@ export async function createGpuFluid(renderer: WebGPURenderer, options: FluidOpt
         try {
           const encoder = device.createCommandEncoder({ label: 'VFX fluid | snapshot' })
           let at = 0
-          for (const b of solver.output) {
+          for (const b of solver.output(bank)) {
             encoder.copyBufferToBuffer(b, 0, staging, at, b.size)
             at += b.size
           }
@@ -188,8 +193,9 @@ export async function createGpuFluid(renderer: WebGPURenderer, options: FluidOpt
         live()
         const encoder = device.createCommandEncoder({ label: 'VFX fluid | reset' })
         for (const buffer of owned) encoder.clearBuffer(buffer)
-        solver.encode(encoder, 0)
+        solver.encode(encoder, 0, 0)
         device.queue.submit([encoder.finish()])
+        bank = 0
         frame = 0
       },
       dispose,

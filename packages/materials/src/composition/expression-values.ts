@@ -11,6 +11,14 @@ export interface ExpressionValues {
   /** Host-supplied parameters are absolute values, already bounded by their ports. */
   readonly parameters?: Readonly<Record<string, Value>>
   readonly inputs?: Readonly<Partial<Record<keyof typeof compositionInputs, Value>>>
+  /** Raw mesh attributes available to the current stage, keyed by attribute name. */
+  readonly streams?: Readonly<Record<string, Value>>
+  /** Vertex outputs after interpolation at the fragment being evaluated. */
+  readonly varyings?: Readonly<Record<string, Value>>
+  /** Linear RGBA sampled at normalized screen coordinates, with a top-left origin. */
+  readonly sceneColor?: (uv: UV) => RGBA
+  /** Positive eye depth in meters. At the current pixel, inputs.sceneDepth takes precedence. */
+  readonly sampleSceneDepth?: (uv: UV) => number
   /** Linear RGBA after the host's filtering and color transfer. */
   readonly sample?: (slot: string, uv: UV, level?: number) => RGBA
 }
@@ -156,7 +164,6 @@ const functions: Record<CompositionFunctionName, (args: Value[], p: Params, inde
   heatRamp: ([heat], p) => reference.heatRamp(scalar(heat), p),
   polarUV: ([uv], p) => reference.polarUV(uv as UV, p),
   swirlUV: ([uv], p) => reference.swirlUV(uv as UV, p),
-  flowUV: ([uv], p) => reference.flowUV(uv as UV, p),
   dissolveEdge: ([field], p) => reference.dissolveEdge(scalar(field), p),
   fresnelMask: ([n, v], p) => reference.fresnelMask(n as Triple, v as Triple, p),
   ribbonMask: ([uv], p) => reference.ribbonMask(uv as UV, p),
@@ -252,26 +259,35 @@ function checked(value: Value | undefined, width: number, path: string): Value {
 /** Single-point reference on the same lowered operands as the shader. No
  * implicit texture filtering, neighboring fragments or synthetic scene data. */
 export function evaluateExpressionValues(instructions: readonly Instruction[], values: ExpressionValues) {
+  let centerDepth: Value | undefined
+  function scene(target: 'color' | 'depth', uv: Value): Value {
+    const color = target === 'color'
+    const key = color ? 'sceneColor' : 'sampleSceneDepth'
+    const sample: ((uv: UV) => Value) | undefined = values[key]
+    const path = '/' + key
+    if (typeof sample !== 'function')
+      return invalid(path, sample, 'function', 'Provide a scene sampler for the selected resource.')
+    const coords = checked(uv, 2, path + '/uv') as UV
+    return checked(sample.call(values, coords), color ? 4 : 1, path)
+  }
   return execute<Value>(instructions, {
     functions,
     operation,
     literal: value => value,
     host(ref, operand) {
       if ('input' in ref) {
+        const input = values.inputs?.[ref.input]
+        if (ref.input === 'sceneDepth' && input === undefined) {
+          centerDepth ??= scene('depth', checked(values.inputs?.screenUV, 2, '/inputs/screenUV'))
+          return centerDepth
+        }
         const width = valueTypes.indexOf(compositionInputs[ref.input]) + 1
-        return checked(values.inputs?.[ref.input], width, '/inputs/' + ref.input)
+        return checked(input, width, '/inputs/' + ref.input)
       }
-      if (!('param' in ref))
-        return invalid(
-          '/inputs',
-          ref,
-          'fragment input',
-          'Single-point evaluation has no vertex attributes or varyings.',
-        )
-      const param = values.parameters?.[ref.param]
-      const width =
-        operand.channels && Array.isArray(param) ? param.length : valueTypes.indexOf(operand.type) + 1
-      return checked(param, width, '/parameters/' + ref.param)
+      const width = valueTypes.indexOf(operand.sourceType ?? operand.type) + 1
+      if ('stream' in ref) return checked(values.streams?.[ref.stream], width, '/streams/' + ref.stream)
+      if ('varying' in ref) return checked(values.varyings?.[ref.varying], width, '/varyings/' + ref.varying)
+      return checked(values.parameters?.[ref.param], width, '/parameters/' + ref.param)
     },
     swizzle(v, channels) {
       const indices = Array.from(channels, c => 'xyzw'.indexOf(c))
@@ -292,13 +308,6 @@ export function evaluateExpressionValues(instructions: readonly Instruction[], v
       const mip = level === undefined ? undefined : Math.max(0, scalar(checked(level, 1, at + '/level')))
       return checked(values.sample(name, coords, mip), 4, at)
     },
-    scene(target) {
-      return invalid(
-        '/scene',
-        target,
-        'fragment input',
-        'Scene sampling is unavailable in single-point evaluation.',
-      )
-    },
+    scene,
   })
 }

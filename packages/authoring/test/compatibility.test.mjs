@@ -1,6 +1,6 @@
+import source from '../../../examples/foundry/library.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import {
   bindingsFor,
   materialCompatibility,
@@ -147,8 +147,6 @@ test('strip-only programs never expose particle expressions and pools use the sp
 })
 
 test('a linked library exposes the exact program contract for offline output selection', () => {
-  const file = new URL('../../../examples/foundry/foundry.library.json', import.meta.url)
-  const source = JSON.parse(readFileSync(file, 'utf8'))
   const linked = link(source),
     result = report(linked)
   assert.deepEqual(result.variants, planMaterialVariants([...linked.effects.values()]))

@@ -2,6 +2,7 @@ import { check, child } from '../error.ts'
 import { vector } from '../data/values.ts'
 import type { Vec3 } from '../types.ts'
 import type { Quat } from '../spatial/types.ts'
+import type { MovingSurfacePoint, SurfaceInterval } from '../surfaces/types.ts'
 import type { SimulationInputs, SimulationLayer } from './types.ts'
 import { add, dot, mul, sub, zero, type Reference } from './trajectory.ts'
 
@@ -10,12 +11,14 @@ export interface Body extends Reference {
   age: number
   touching: boolean
   resting: boolean
+  attachment?: MovingSurfacePoint
 }
 export interface Impact {
   age: number
   position: Vec3
   normal: Vec3
   incoming: Vec3
+  surfaceVelocity?: Vec3
   outgoing: Vec3
   entry: boolean
 }
@@ -23,6 +26,8 @@ export interface Interval {
   start: Body
   end: Body
   impacts: Impact[]
+  /** Retained until commit only for a moving face whose normal changes during preview. */
+  face?: SurfaceInterval
   /** Number of contact samples already delivered to the current play. */
   delivered: number
 }
@@ -93,6 +98,28 @@ export function integrate(
 ): Interval {
   const dt = age - start.age,
     time = birth + start.age
+  const c = plan.contact
+  if (c) check(inputs.surfaces, child('/surfaces', c.surface), 'missing contact surface runtime')
+  const motion = c?.continuous
+    ? inputs.surfaces!.interval(c.surface, time, birth + age, c.maxSurfaceSpeed)
+    : undefined
+  if (start.attachment && motion) {
+    const attachment = motion.follow(start.attachment)
+    // A jump or a collapsed supporting face releases the particle in place.
+    // The discontinuous displacement must never become a launch velocity.
+    const end: Body = {
+      ...base,
+      base,
+      age,
+      attachment,
+      position: attachment?.position ?? start.position,
+      normal: attachment?.normal ?? start.normal,
+      velocity: attachment?.surfaceVelocity ?? zero,
+      touching: !!attachment,
+      resting: !!attachment,
+    }
+    return { start, end, impacts: [], delivered: 0, face: attachment?.weights ? motion : undefined }
+  }
   // Persist only the response to external forces and contact. The reference
   // motion supplies its next displacement, including any orbital/noise terms.
   const velocityIn = add(base.velocity, sub(start.velocity, start.base.velocity))
@@ -103,21 +130,23 @@ export function integrate(
     resting = false,
     touching = false
   const impacts: Impact[] = []
-  const c = plan.contact
+  let attachment: MovingSurfacePoint | undefined
   if (c) {
-    check(inputs.surfaces, child('/surfaces', c.surface), 'missing contact surface runtime')
-    const view = inputs.surfaces.at(time)
+    const view = motion ? undefined : inputs.surfaces!.at(time)
     const accelerationLoss = sub(start.velocity, velocity)
     let elapsed = 0
     for (;;) {
       // Include an endpoint rounded a few ulps short by transforms. Scale
       // the margin by elapsed grid steps, then undo it on the hit fraction.
       const margin = 32 * Number.EPSILON * Math.max(1, age * plan.hz)
-      const hit = view.sweep(c.surface, from, add(position, sub(position, from), margin))
+      const moving = motion?.sweep(from, position, elapsed / dt)
+      const hit = moving ?? view?.sweep(c.surface, from, add(position, sub(position, from), margin))
       if (!hit) break
       normal = hit.normal
-      elapsed += (dt - elapsed) * Math.min(1, hit.fraction * (1 + margin))
-      const speed = dot(velocity, normal),
+      elapsed = Math.min(dt, elapsed + (dt - elapsed) * hit.fraction * (moving ? 1 : 1 + margin))
+      const carrier = moving?.surfaceVelocity ?? zero
+      const relative = moving ? sub(velocity, carrier) : velocity
+      const speed = dot(relative, normal),
         inward = Math.min(0, speed)
       const rebound = c.response === 'bounce' ? -inward * (c.restitution ?? 0.5) : 0
       // Once the next normal acceleration would eat the entire rebound in a
@@ -125,11 +154,11 @@ export function integrate(
       // avoids an endless series of subpixel contact events under gravity.
       const support = Math.max(0, dot(accelerationLoss, normal))
       const separation = rebound > support ? rebound : 0
-      const tangent = add(velocity, normal, -speed)
+      const tangent = add(relative, normal, -speed)
       const stop = c.response === 'rest' || c.response === 'kill' || impacts.length === 3
       const outgoing = stop
-        ? zero
-        : add(mul(tangent, 1 - (c.friction ?? 0)), normal, Math.max(0, speed) + separation)
+        ? carrier
+        : add(carrier, add(mul(tangent, 1 - (c.friction ?? 0)), normal, Math.max(0, speed) + separation))
       const entry = impacts.length > 0 || !start.touching
       // Reflections through a quaternion can place an exact microsecond hit a
       // few ulps beyond its tick. Preserve true sub-microsecond intersections.
@@ -141,14 +170,18 @@ export function integrate(
         position: hit.position,
         normal,
         incoming: velocity,
+        surfaceVelocity: moving?.surfaceVelocity,
         outgoing,
         entry,
       })
       velocity = outgoing
-      touching = dot(outgoing, normal) <= 1e-8
+      touching = dot(sub(outgoing, carrier), normal) <= 1e-8
       if (stop) {
-        position = hit.position
-        resting = true
+        if (moving && c.response !== 'kill') attachment = motion!.follow(moving, elapsed / dt)
+        position = attachment?.position ?? (moving ? add(hit.position, carrier, dt - elapsed) : hit.position)
+        normal = attachment?.normal ?? normal
+        resting = !moving || !!attachment
+        if (!resting) velocity = zero
         break
       }
       // Displace only the next cast, never the event point. This keeps mesh
@@ -161,8 +194,8 @@ export function integrate(
   }
   vector(position, '/simulation/position')
   vector(velocity, '/simulation/velocity')
-  const end: Body = { ...base, position, velocity, normal, base, age, touching, resting }
-  return { start, end, impacts, delivered: 0 }
+  const end: Body = { ...base, position, velocity, normal, base, age, touching, resting, attachment }
+  return { start, end, impacts, delivered: 0, face: attachment?.weights ? motion : undefined }
 }
 
 function lerp(a: Vec3, b: Vec3, u: number): Vec3 {
@@ -206,7 +239,11 @@ export function preview(step: Interval, age: number): Body {
   }
   const u = (age - begin) / (end.age - begin)
   result.position = lerp(p, end.position, u)
-  result.velocity = lerp(v, end.velocity, u)
+  result.velocity = start.attachment || end.attachment ? end.velocity : lerp(v, end.velocity, u)
+  if (step.face && end.attachment) {
+    const point = step.face.follow(end.attachment, 0, t)
+    if (point) result.normal = point.normal
+  }
   result.resting = end.resting
   return result
 }

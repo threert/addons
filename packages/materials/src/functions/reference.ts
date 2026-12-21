@@ -75,14 +75,6 @@ export function swirlUV(
   return [center[0] + r * Math.cos(a), center[1] + r * Math.sin(a)]
 }
 
-export function flowUV(
-  uv: Coordinate2,
-  { time = 0, velocity = [0, 0], warp = [0, 0], strength = 1 }: Options<'flowUV'> = {},
-): Coordinate2 {
-  const shift = (i: number) => uv[i] - velocity[i] * time + warp[i] * strength
-  return [shift(0), shift(1)]
-}
-
 export function dissolveEdge(
   field: number,
   { progress = 0.5, width = 0.08, softness = 0.01 }: Options<'dissolveEdge'> = {},

@@ -1,13 +1,11 @@
 import { resources } from '../fixtures/samples/resources.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { spawnSync } from 'node:child_process'
 import { test } from 'node:test'
 import { build } from 'esbuild'
-import { VfxPlayer, compileEffect, EffectError } from '../../src/index.ts'
+import { universalSpec } from '../../src/webgpu/materials/spec.ts'
+import { VfxPlayer, compileEffect, EffectError, snapshotSpec } from '../../src/index.ts'
 import { arc, arcProgram } from '../fixtures/samples/arc.ts'
 const cwd = fileURLToPath(new URL('../../', import.meta.url))
 const read = f => fs.readFileSync(new URL('../../' + f, import.meta.url), 'utf8')
@@ -60,7 +58,8 @@ test('plan owns immutable snapshots and no external registry handles', () => {
     fields: [],
   })
   assert.deepEqual(Object.keys(layers), Object.keys(d.layers))
-  assert.deepEqual(plan, compileEffect(JSON.stringify(d), resources))
+  assert.deepEqual(plan, compileEffect(structuredClone(d), resources))
+  assert.throws(() => compileEffect(JSON.stringify(d), resources), failure(''))
   assert(!Object.hasOwn(layers.Shards, 'births'))
 })
 
@@ -139,7 +138,7 @@ test('the compiler validates field types and material ports before playback', ()
   assert.throws(() => compileEffect(d, r), failure(path))
 })
 
-test('diagnostics escape a whole source key and guard invalid JSON, cycles and sparse data', () => {
+test('diagnostics escape a whole source key and guard non-object inputs, cycles and sparse data', () => {
   const d = impact()
   d.layers.Ring.settings.motion['shape/kind~'] = 0
   assert.throws(() => compileEffect(d, resources), failure('/layers/Ring/settings/motion/shape~1kind~0'))
@@ -153,58 +152,12 @@ test('diagnostics escape a whole source key and guard invalid JSON, cycles and s
   assert.throws(() => compileEffect({ ...arc, ['tilde~/']: false }), failure('/tilde~0~1'))
 })
 
-const cli = (args, input) =>
-  spawnSync(process.execPath, ['--disable-warning=MODULE_TYPELESS_PACKAGE_JSON', 'check.mjs', ...args], {
-    cwd,
-    input,
-    encoding: 'utf8',
-  })
-test('CLI checks a list, stdin and resource errors with machine-readable diagnostics', () => {
-  const files = [
-    'test/fixtures/samples/sword/impact.vfx.json',
-    'test/fixtures/samples/charge/core.vfx.json',
-    'test/fixtures/samples/charge/muzzle.vfx.json',
-  ]
-  const good = cli(['--library', 'test/fixtures/samples/resources.json', ...files, '-'], JSON.stringify(arc))
-  assert.equal(good.status, 0, good.stderr + good.stdout)
-  const [sword, core, muzzle, bolt] = JSON.parse(good.stdout)
-  assert.equal(sword.layers.spark, 'emitter')
-  assert.equal(sword.perActivation.sparks.particles, 16)
-  assert.equal(core.duration, null)
-  assert.equal(muzzle.duration, 1.6)
-  assert.equal(bolt.id, 'arc')
-  const bad = cli(
-    ['--library', 'test/fixtures/samples/resources.json', files[0], '-'],
-    JSON.stringify({ ...arc, typo: 0 }),
-  )
-  assert.equal(bad.status, 1, bad.stderr)
-  const list = JSON.parse(bad.stdout)
-  assert(list[0].ok && !list[1].ok)
-  assert.equal(list[1].pointer, '/typo')
-  const error = cli(['--library', files[0], files[0]])
-  assert.equal(error.status, 2)
-  assert.equal(JSON.parse(error.stderr).ok, false)
-})
-test('CLI checks raw Universal libraries and rejects malformed program descriptions at the source key', t => {
-  const check = file => cli(['--library', file, '-'], JSON.stringify(arc))
-  const raw = check('test/fixtures/samples/charge/assets/library.json')
-  assert.equal(raw.status, 0, raw.stderr)
-  const dir = fs.mkdtempSync(join(tmpdir(), 'threert-check-')),
-    file = join(dir, 'library.json')
-  t.after(() => {
-    fs.rmSync(file, { force: true })
-    fs.rmdirSync(dir)
-  })
-  function rejects(key, source, pointer) {
-    fs.writeFileSync(file, JSON.stringify({ materials: { [key]: source }, meshes: {} }))
-    const rejected = check(file)
-    assert.equal(rejected.status, 2, rejected.stdout)
-    assert.equal(JSON.parse(rejected.stderr).pointer, pointer)
-  }
+test('raw material descriptions reject invalid render options at the source key', () => {
   const look = JSON.parse(read('test/fixtures/samples/charge/assets/library.json')).materials
     .M_FX_Qigong_Shell
-  rejects('bad~/name', look, '/materials/bad~0~1name/id')
-  rejects(look.id, { ...look, queue: 5001 }, '/materials/' + look.id + '/queue')
+  assert.throws(() => universalSpec({ ...look, queue: 5001 }, '/materials/' + look.id), {
+    pointer: '/materials/' + look.id + '/queue',
+  })
   const spec = resources.materials.get('M_FX_Qigong_Shell')
   for (const [edit, path] of [
     [d => delete d.render, 'render'],
@@ -215,7 +168,9 @@ test('CLI checks raw Universal libraries and rejects malformed program descripti
   ]) {
     const copy = structuredClone(spec)
     edit(copy)
-    rejects(copy.id, copy, '/materials/' + copy.id + '/' + path)
+    assert.throws(() => snapshotSpec(copy, '/materials/' + copy.id), {
+      pointer: '/materials/' + copy.id + '/' + path,
+    })
   }
 })
 test('play fails early for malformed host inputs and frees a rejected output', t => {

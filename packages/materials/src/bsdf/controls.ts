@@ -3,11 +3,21 @@ import {
   bsdfLimits,
   bsdfOperand,
   type BsdfPlan,
+  type BsdfMedium,
   type BsdfRGB,
   type BsdfScalar,
   type BsdfVector,
 } from './plan.ts'
 import type { Operand } from '../composition/types.ts'
+
+export interface OpticalMedium<F, V> {
+  id: string
+  ior: F
+  thicknessMm: F
+  absorption: V
+  scattering?: V
+  forward: F
+}
 
 type Bounds = readonly [number, number]
 const unit: Bounds = [0, 1]
@@ -24,6 +34,7 @@ const scalarLimits = {
   rotation: [-bsdfLimits.radians, bsdfLimits.radians],
   thicknessMm: [0, bsdfLimits.thicknessMm],
   ior: [1, bsdfLimits.ior],
+  mediumIor: [bsdfLimits.minMediumIor, bsdfLimits.ior],
   volumeIor: optical('ior'),
   thickness: optical('thickness'),
   attenuationDistance: optical('attenuationDistance'),
@@ -31,6 +42,7 @@ const scalarLimits = {
 const vectorLimits = {
   color: unit,
   absorptionPerMm: [0, bsdfLimits.absorptionPerMm],
+  scatteringPerMm: [0, bsdfLimits.scatteringPerMm],
   emissive: [0, bsdfLimits.emissive],
 } as const
 export type BsdfScalarReader<F> = (value: BsdfScalar, field?: keyof typeof scalarLimits) => F
@@ -56,5 +68,15 @@ export function bsdfControls<F, V>(
     const [lo, hi] = vectorLimits[field]
     return binding.vector(bsdfOperand(plan, value), lo, hi)
   }
-  return { scalar, vector }
+  function medium(m: BsdfMedium): OpticalMedium<F, V> {
+    return {
+      id: m.id,
+      ior: scalar(m.ior, 'mediumIor'),
+      thicknessMm: scalar(m.thicknessMm, 'thicknessMm'),
+      absorption: vector(m.absorptionPerMm, 'absorptionPerMm'),
+      scattering: m.scatteringPerMm && vector(m.scatteringPerMm, 'scatteringPerMm'),
+      forward: scalar(m.forwardFraction ?? 0.5),
+    }
+  }
+  return { scalar, vector, medium }
 }

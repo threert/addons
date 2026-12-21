@@ -199,7 +199,7 @@ export class VfxRuntime {
   }
 
   // A replacement is staged independently from the active group.
-  async replace(definitions: readonly unknown[], options: LoadOptions) {
+  async replace(definitions: readonly object[], options: LoadOptions) {
     try {
       return await this.#replace(definitions, options)
     } catch (error) {
@@ -207,7 +207,7 @@ export class VfxRuntime {
       throw error
     }
   }
-  async #replace(definitions: readonly unknown[], options: LoadOptions) {
+  async #replace(definitions: readonly object[], options: LoadOptions) {
     check(!this.#disposed, '/runtime', 'runtime disposed')
     const { inputs, options: captured, profile, source, bindings } = captureLibraryLoad(definitions, options)
     options = { ...captured, fields: options.fields?.map(f => ({ ...f })) }

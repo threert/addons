@@ -2,7 +2,12 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three/webgpu'
 import { diffusionSchema } from '@threert/authoring'
-import { createDiffusionPass, diffusionFormat, diffusionKernel, resolveDiffusion } from '@threert/materials'
+import {
+  createDiffusionPass,
+  diffusionFormat,
+  diffusionKernel,
+  resolveDiffusion,
+} from '@threert/materials/programs'
 import { referenceTaps, planeReference } from './cpu-model.ts'
 
 test('diffusion settings round trip and reject malformed input atomically', () => {

@@ -1,6 +1,7 @@
 import * as T from 'three/webgpu'
 import { check, monitor } from './audit.ts'
 import { contacts } from './contacts.ts'
+import { continuous } from './continuous.ts'
 import { draw } from './draw.ts'
 import { fields, invalidBirths, lifecycle, overflow } from './lifecycle.ts'
 import { compare, pressure, schedules } from './motion.ts'
@@ -21,6 +22,7 @@ export async function run() {
     const motion = await compare(device, audit)
     const pacing = await schedules(device, audit)
     const collisions = await contacts(device, audit)
+    const moving = await continuous(device, audit)
     const large = await pressure(device, audit)
     const raster = await draw(renderer, audit)
     const native = await nativeDraw(device, audit)
@@ -38,6 +40,7 @@ export async function run() {
       motion,
       pacing,
       collisions,
+      moving,
       large,
       raster,
       native,

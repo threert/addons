@@ -7,7 +7,7 @@ import {
   createCompositionProgram,
   createCompositionMeshMaterial,
   MaterialProgramCache,
-} from '@threert/materials'
+} from '@threert/materials/programs'
 import { createProgramResources } from '../../src/webgpu/program.ts'
 import { geometry } from './geometry.ts'
 

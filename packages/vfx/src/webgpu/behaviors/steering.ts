@@ -1,7 +1,8 @@
 import type { Vec3 } from '../../types.ts'
 import type {
   BehaviorLibrarySource,
-  BehaviorModule,
+  BehaviorInput,
+  BehaviorLeaf,
   BehaviorPoint,
   BehaviorProgramPlan,
 } from '../../behaviors/types.ts'
@@ -20,7 +21,7 @@ export function anchorBody(source: BehaviorLibrarySource, program: BehaviorProgr
     }`
 }
 
-function block(m: BehaviorModule, program: BehaviorProgramPlan) {
+function block(m: BehaviorLeaf, program: BehaviorProgramPlan) {
   const point = (p: BehaviorPoint) => {
     if (typeof p !== 'string') return vector(p)
     const offset = program.anchors.indexOf(p) * 3 + 1
@@ -104,18 +105,36 @@ function block(m: BehaviorModule, program: BehaviorProgramPlan) {
   }
 }
 
-/** A single commit sees the same position and velocity for every acceleration.
- * Only validated numeric literals and fixed library statements generate WGSL. */
-export function resolveBody(source: BehaviorLibrarySource, program: BehaviorProgramPlan) {
-  const { capacity, use, maxAcceleration, maxSpeed } = program.source
-  const steps = use.map(entry => {
-    const key = typeof entry === 'string' ? entry : entry.module
-    const weight = typeof entry === 'string' ? 1 : entry.weight
-    return `
+function combine(inputs: readonly BehaviorInput[]) {
+  return inputs.map(({ slot, weight }) => 'force' + slot + '*' + f(weight)).join('+')
+}
+
+/** Normalize before computing the length so even six stacked weighted sums
+ * can be clamped without overflowing the f32 dot product. */
+function bounded(value: string, max: number) {
+  return `{
+    let magnitude=max(1.,max(abs(${value}.x),max(abs(${value}.y),abs(${value}.z))));
+    let relative=length(${value}/magnitude);
+    ${value}*=min(1.,(${f(max)}/magnitude)/max(relative,1e-6));
+  }`
+}
+
+/** Emit a local result per unique node. IDs never enter generated shader text. */
+export function resolveBody(program: BehaviorProgramPlan) {
+  const { capacity, maxAcceleration, maxSpeed } = program.source
+  const { graph } = program
+  const steps = graph.steps.map(({ module, inputs }, slot) => {
+    const key = 'force' + slot
+    if (module.kind === 'stack') {
+      const limit = module.maxAcceleration
+      if (limit === undefined) return `let ${key}=${combine(inputs)};`
+      return `var ${key}=${combine(inputs)}; ${bounded(key, limit)}`
+    }
+    return `var ${key}=vec3f(0.);
     {
       var acceleration=vec3f(0.);
-      ${block(source.modules[key], program)}
-      total+=acceleration*${f(weight)};
+      ${block(module, program)}
+      ${key}=acceleration;
     }`
   })
   return `
@@ -126,9 +145,9 @@ export function resolveBody(source: BehaviorLibrarySource, program: BehaviorProg
     if(dt==0.){return;}
     let pos=particle.position;
     let velocity=particle.velocity;
-    var total=vec3f(0.);
     ${steps.join('\n')}
-    let bounded=total*min(1.,${f(maxAcceleration)}/max(length(total),1e-6));
-    let nextVelocity=velocity+bounded*dt;
+    var total=${combine(graph.output)};
+    ${bounded('total', maxAcceleration)}
+    let nextVelocity=velocity+total*dt;
     particle.velocity=nextVelocity*min(1.,${f(maxSpeed)}/max(length(nextVelocity),1e-6));`
 }

@@ -68,13 +68,13 @@ function pairedSignals(program: EffectProgram): Set<string> {
   return names
 }
 
-/** Turn the one authoring format into typed layer data and integer-clock event tables.
+/** Compile a simulation definition into typed layer data and integer-clock event tables.
  * Never enumerate a stream's future births, even when its entire duration is known. */
 export function compileEffect<const D extends EffectDefinition>(
   source: D,
   resources?: Resources,
 ): EffectProgram<D>
-export function compileEffect(source: unknown, resources?: Resources): EffectProgram
+export function compileEffect(source: object, resources?: Resources): EffectProgram
 export function compileEffect(source: unknown, resources: Resources = empty): EffectProgram {
   return createCompiler(resources)(source)
 }
@@ -82,7 +82,7 @@ export function compileEffect(source: unknown, resources: Resources = empty): Ef
 /** Compile a set of named definitions as one graph, sharing child plans and
  * checking all entries before exposing any program to a caller. */
 export function compileLibrary(
-  sources: readonly unknown[],
+  sources: readonly object[],
   resources: Resources = empty,
 ): ReadonlyMap<string, EffectProgram> {
   check(Array.isArray(sources) && sources.length, '/effects', 'expected a nonempty effect list')

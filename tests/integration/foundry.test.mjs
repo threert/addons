@@ -4,7 +4,7 @@ import { librarySchema } from '@threert/authoring'
 import { link } from '@threert/authoring/link'
 import { createProgramResources } from '@threert/vfx/webgpu'
 import { compileLibrary } from '@threert/vfx'
-import library from '../../examples/foundry/foundry.library.json' with { type: 'json' }
+import library from '../../examples/foundry/library.ts'
 import { prepareLibrary } from '../../examples/foundry/host.ts'
 import { runFoundry } from '../../examples/foundry/run.mjs'
 

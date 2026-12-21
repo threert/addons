@@ -7,7 +7,8 @@ import type { HostExecution, HostPlan } from '../execution/host.ts'
 import { EventLease } from '../execution/event-schedule.ts'
 import { createSurfaces } from '../surfaces/index.ts'
 import { playPlanes, type PlayPlanes } from '../surfaces/static.ts'
-import { worldTransform, createPath, transformPoint } from '../spatial/index.ts'
+import { worldTransform, transformPoint } from '../spatial/index.ts'
+import { samplePaths, samePathTransform } from '../spatial/snapshots.ts'
 import { createData } from '../data/runtime.ts'
 import { provider, partData, type DataOwner, type PartData } from '../data/sharing.ts'
 import type { DataRuntime, DataFrame } from '../data/types.ts'
@@ -622,6 +623,7 @@ export class Instance<D extends EffectDefinition> implements EffectInstance<D> {
 
   #readBindings() {
     let loss: StopMode | undefined
+    let changed: Set<string> | undefined
     for (const [name, binding] of this.#bindings) {
       const v = typeof binding === 'function' ? binding() : binding
       const p = child('/bindings', name)
@@ -632,19 +634,15 @@ export class Instance<D extends EffectDefinition> implements EffectInstance<D> {
         else loss ??= 'drain'
       } else {
         const pose = worldTransform(v, p)
+        if (this.#paths && !samePathTransform(this.#poses.get(name), pose)) (changed ??= new Set()).add(name)
         this.#points.set(name, pose.position)
         this.#poses.set(name, pose)
         if ('position' in v) this.#posed.add(name)
         else this.#posed.delete(name)
       }
     }
-    if (!loss && this.program.definition.paths) {
-      const paths: Record<string, PathSampler> = Object.create(null)
-      for (const [name, spec] of Object.entries(this.program.definition.paths)) {
-        paths[name] = createPath(spec, this.#poses, this.#paths?.[name])
-      }
-      this.#paths = Object.freeze(paths)
-    }
+    if (!loss && this.program.definition.paths)
+      this.#paths = samplePaths(this.program.definition.paths, this.#poses, this.#paths, changed)
     if (loss) this.stop(loss)
     return !loss && this.#state === 'playing'
   }
@@ -824,6 +822,7 @@ export class Instance<D extends EffectDefinition> implements EffectInstance<D> {
         fields: this.data?.[provider].fields.sources ?? [],
         ...(Number.isFinite(this.#stop) && { eventStopUs: this.#stop }),
         planes: this.#planes,
+        surfaces: this.#surfaces,
         ...(tail &&
           this.#state === 'playing' && {
             channelDelivery: () => {

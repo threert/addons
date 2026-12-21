@@ -3,6 +3,7 @@ import type { PoolPlans } from './pool.ts'
 import { eventTiming } from './event-schedule.ts'
 import { tableLimits } from '../data/sharing.ts'
 import type { PlayPlanes } from '../surfaces/static.ts'
+import type { SurfaceRuntime } from '../surfaces/types.ts'
 
 /** The schedule remains attached to the original program. Only the owners
  * which would create particle rows or sample an external surface are split. */
@@ -21,6 +22,7 @@ export interface DeviceFrame {
   /** Previously opened streams stop issuing new occurrences at this time. */
   readonly eventStopUs?: number
   readonly planes?: PlayPlanes
+  readonly surfaces?: SurfaceRuntime
   /** Present only while accepting new channel bursts. Called after submit. */
   readonly channelDelivery?: () => void
   readonly origin: Vec3
@@ -66,6 +68,7 @@ export function hostPlans(plans: ReadonlyMap<EffectProgram, PoolPlans>) {
         if (plan.depth) depth.add(plan.depth)
         if (plan.skin) depth.add(plan.skin)
         if (plan.sdf) depth.add(plan.sdf)
+        if (plan.movingSurface) required.add(plan.movingSurface.surface)
         if (plan.hostPlane) {
           planes.add(plan.hostPlane)
           required.add(plan.hostPlane)

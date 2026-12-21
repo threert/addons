@@ -103,5 +103,26 @@ export interface SurfaceView {
 }
 export interface SurfaceRuntime {
   at(time: number): SurfaceView
+  /** Sample a named receiver at two local play times in seconds. */
+  interval(name: string, start: number, end: number, maxSurfaceSpeed?: number): SurfaceInterval
   dispose(): void
+}
+
+export interface MovingSurfacePoint extends SurfacePoint {
+  /** Velocity of the material point in metres per second. */
+  readonly surfaceVelocity: Vec3
+  /** Barycentric weights in index order for a triangulated receiver. */
+  readonly weights?: Vec3
+  readonly side?: 1 | -1
+}
+export interface MovingSurfaceHit extends MovingSurfacePoint {
+  /** Fraction of the query segment, relative to its supplied start. */
+  readonly fraction: number
+}
+export interface SurfaceInterval {
+  readonly discontinuous: boolean
+  /** Cast through the remaining part of this interval, beginning at a normalized time in [0,1]. */
+  sweep(from: Vec3, to: Vec3, start?: number): MovingSurfaceHit | undefined
+  /** Transport a contact between normalized times. A new hit starts at its impact time. */
+  follow(point: MovingSurfacePoint, start?: number, end?: number): MovingSurfacePoint | undefined
 }

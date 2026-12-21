@@ -17,14 +17,18 @@ export const compositionLimits = Object.freeze({
   functions: 32,
   imports: 64,
 })
-/** Fragment values shared by materials without a scene sampler or custom vertex stage. */
-export const fragmentInputs = Object.freeze({
+/** Host values available before rasterization and in the fragment stage. */
+export const vertexInputs = Object.freeze({
   uv: 'vec2',
   position: 'vec3',
   normal: 'vec3',
   view: 'vec3',
   time: 'float',
   depth: 'float',
+} as const)
+/** Fragment values shared by materials without a scene sampler or custom vertex stage. */
+export const fragmentInputs = Object.freeze({
+  ...vertexInputs,
   screenUV: 'vec2',
 } as const)
 export const compositionInputs = Object.freeze({ ...fragmentInputs, sceneDepth: 'float' } as const)
@@ -148,7 +152,8 @@ type Expression<T> =
 export type CompositionNode<T = CompositionValue> =
   | Expression<T>
   | { readonly sample: string; readonly uv: T; readonly level?: T }
-  | { readonly scene: 'color' | 'depth'; readonly uv: T }
+  /** With no UV, sample at the current fragment. Depth may reuse a host-provided value. */
+  | { readonly scene: 'color' | 'depth'; readonly uv?: T }
 
 /** Local functions have lexical arguments and private node names. No implicit host capture. */
 export interface CompositionFunction {
@@ -210,6 +215,8 @@ export type MaterialComposition = CompositionData &
 // node even when a function reads one argument many times. No path lookups in TSL.
 export interface Operand {
   readonly type: CompositionValueType
+  /** Original width of a host binding before channel selection. */
+  readonly sourceType?: CompositionValueType
   readonly value: Literal | Host | { readonly index: number }
   readonly channels?: string
 }
@@ -228,12 +235,35 @@ export interface LayerInstruction {
   readonly mask: Operand
   readonly strength: Operand
 }
+/** Names and costs after resolving function calls and inferring the host bindings for one stage. */
+export interface ExpressionStagePlan {
+  readonly nodes: Table<CompositionValueType>
+  readonly inputs: readonly (keyof typeof compositionInputs)[]
+  readonly parameters: readonly string[]
+  readonly streams: readonly string[]
+  /** Number of distinct sample instructions per texture slot. */
+  readonly textures: Table<number>
+  readonly instructions: number
+  readonly usesDerivatives: boolean
+}
+export interface CompositionExpressions {
+  readonly vertex: ExpressionStagePlan
+  readonly fragment: ExpressionStagePlan
+  /** Custom vertex-to-fragment traffic. Renderer-owned locations are excluded. */
+  readonly interpolation: {
+    readonly locations: number
+    readonly components: number
+    readonly varyings: number
+    readonly streams: number
+  }
+}
 export interface CompositionPlan {
   readonly spec: MaterialProgramSpec
   readonly origins: Table<string>
   readonly source: MaterialComposition
   readonly dependencies: readonly string[]
   readonly domain: DomainOutput
+  readonly expressions: CompositionExpressions
   readonly vertex?: VertexPlan
   readonly vertexInstructions?: readonly Instruction[]
   readonly instructions: readonly Instruction[]

@@ -1,7 +1,7 @@
 import { describe, resolveInstance, validatePreset, type MaterialId, type Preset } from './catalog.ts'
 import { copyJSON } from './instance-source.ts'
 import { materialOutputs } from './material-contract.generated.ts'
-import { catalogTextureSlots, textureMaskMode } from './texture-slots.ts'
+import { catalogTextureSlots, textureMaskMode, type TextureSlots } from './texture-slots.ts'
 import { MaterialError, plain, requireAttributes, type Description, type Parameter } from './parameters.ts'
 import {
   readProgramOptions,
@@ -65,6 +65,23 @@ function graphVariant({ type, inputs }: Preset) {
   return type
 }
 
+function presetSampling(type: MaterialId, textures?: TextureSlots) {
+  // Skin reads its diffusion table per direct light. Crystal delegates
+  // transmission to the renderer. Neither total is known at inspection.
+  switch (type) {
+    case 'LavaMaterial@1':
+    case 'RockMaterial@1':
+    case 'DissolveMaterial@1':
+    case 'EnergyMaterial@1':
+    case 'FabricMaterial@1': {
+      // applyContext samples each enabled map once. Coverage and opacity
+      // share the mask node even when they both use it.
+      const fragment = Number(!!textures?.albedoMap) + Number(!!textures?.maskMap)
+      return Object.freeze({ vertex: 0, fragment, sceneColor: 0, sceneDepth: 0 })
+    }
+  }
+}
+
 function programRequirements(entry: Description, { inputs }: Preset): Description['requirements'] {
   const { requirements } = entry
   // The native energy shell reads a geometry normal. In a program its rim
@@ -116,10 +133,15 @@ export function inspectMaterialProgram(
   const preset = instance?.preset ?? validatePreset(copyJSON(source))
   const entry = describe(preset.type)
   const required = programRequirements(entry, preset)
-  const requirements =
-    textures && !required.attributes.includes('uv')
-      ? Object.freeze({ ...required, attributes: Object.freeze([...required.attributes, 'uv']) })
-      : required
+  const sampling = presetSampling(preset.type, textures)
+  const requirements = Object.freeze({
+    ...required,
+    ...(sampling && { sampling }),
+    ...(textures &&
+      !required.attributes.includes('uv') && {
+        attributes: Object.freeze([...required.attributes, 'uv']),
+      }),
+  })
   if (attributes) requireAttributes(entry.id, requirements.attributes, attributes)
   const ports = Object.keys(entry.parameters).filter(key => entry.parameters[key].animatable)
   const parameters = Object.fromEntries(

@@ -298,7 +298,7 @@ test('emitter limits reject excess groups, particles and batch counts before all
   assert.equal(raw(compile(source()), {}, auto, 65537).statelessIssue.pointer, '/maxPlays')
 })
 
-test('external data, retained channels, events and binding dependencies protect sibling layers', () => {
+test('shared data protects sibling layers while an independent emitter can share a bound play', () => {
   const d = inputs()
   const free = source()
   Object.assign(d.layers, free.layers)
@@ -318,9 +318,16 @@ test('external data, retained channels, events and binding dependencies protect 
     inputs: { position: { binding: 'anchor' } },
   }
   free.timeline.follow = { kind: 'burst', layer: 'follower', count: 2 }
-  const pair = plan(compile(free))
-  assert.equal(pair.spark.pool.statelessIssue.pointer, '/bindings/anchor')
+  const program = compile(free)
+  const pair = plan(program)
+  assert.equal(pair.spark.pool.path, 'stateless')
+  assert.equal(pair.spark.pool.statelessIssue, undefined)
+  assert.equal(pair.follower.pool.statelessIssue.pointer, '/layers/follower/inputs/position')
   assert.equal(pair.follower.pool.path, 'pool')
+  const manual = planStateless(program)
+  assert.equal(manual.ok, false)
+  assert.equal(manual.partition, undefined)
+  assert.ok(manual.reasons.some(r => r.pointer === '/bindings/anchor'))
 })
 
 test('fixed parents and repeated child references share reservations without changing the original program', () => {

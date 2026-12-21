@@ -1,5 +1,5 @@
 import * as T from 'three/webgpu'
-import type { ScenePipeline } from '../../src/webgpu/index.ts'
+import type { ScenePipeline } from '@threert/vfx/webgpu/runtime'
 import { radius, type CrystalShield } from './shield.ts'
 import { check } from '../gpu-pool/audit.ts'
 

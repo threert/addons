@@ -3,7 +3,7 @@ import { cameraViewMatrix, faceDirection, float, normalWorld, vec2, vec3 } from 
 import type { MaterialSampler } from '../material-textures.ts'
 import type { MaterialContext } from '../program-types.ts'
 import { detailBasis, mapAxes, xAxis } from './frame.ts'
-import { hasBsdfFrame, type BsdfFrame, type BsdfLocalFrame, type BsdfUVTransform } from './plan.ts'
+import { frameRead, hasBsdfFrame, type BsdfFrame, type BsdfLocalFrame, type BsdfUVTransform } from './plan.ts'
 import type { BsdfScalarReader } from './controls.ts'
 import type { ScatteringStack } from './lighting.ts'
 
@@ -42,7 +42,7 @@ function decode(texel: Texel, map?: BsdfUVTransform) {
 export function bsdfInputs(uv: U, sampler: MaterialSampler | undefined, scalar: BsdfScalarReader<F>) {
   const cache = new Map<string, Texel>()
   function read(slot: string, map?: BsdfUVTransform): Texel {
-    const key = JSON.stringify([slot, map?.scale, map?.rotation, map?.offset])
+    const key = frameRead(slot, map)
     const hit = cache.get(key)
     if (hit) return hit
     const texel = sampler!.sample(slot, mapUV(uv, map))

@@ -3,7 +3,7 @@ import { copyJSON } from './instance-source.ts'
 import { checkTextures, type MaterialTextures } from './material-textures.ts'
 import { names, object } from './composition/checks.ts'
 import { validateCompositionAssets, COMPOSITION_FORMAT, type CompositionAssets } from './composition/plan.ts'
-import { createCompositionProgram, type CompositionProgram } from './composition/factory.ts'
+import { createCompositionProgram } from './composition/factory.ts'
 import { createBsdfProgram, BSDF_FORMAT } from './bsdf/index.ts'
 import { createMaterialProgram } from './program.ts'
 import type { MaterialProgram, MaterialProgramOptions } from './program-types.ts'
@@ -34,7 +34,6 @@ function linkLibrary<P extends MaterialProgram>(
   assets: unknown,
   table: MaterialTextures | undefined,
   build: (source: unknown, options: MaterialProgramOptions, assets: CompositionAssets) => P,
-  catalog: boolean,
 ): MaterialLibrary<P> {
   const sources = names(copyJSON(materials, '/materials'), '/materials')
   const ids = Object.keys(sources).sort()
@@ -49,11 +48,7 @@ function linkLibrary<P extends MaterialProgram>(
     const programs: Record<string, P> = {}
     for (const id of ids) {
       const path = '/materials/' + id
-      const { source, ...options } = object(
-        sources[id],
-        path,
-        catalog ? ['source', 'render', 'textures'] : ['source', 'render'],
-      )
+      const { source, ...options } = object(sources[id], path, ['source', 'render', 'textures'])
       const old = previous?.programs[id]
       try {
         if (old && (old.spec.dependencies ?? []).every(key => !dirty.has(key))) {
@@ -87,34 +82,11 @@ export function createMaterialLibrary(
   assets: unknown = {},
   table?: MaterialTextures,
 ): MaterialLibrary {
-  return linkLibrary(
-    materials,
-    assets,
-    table,
-    (source, options, shared) => {
-      const format = plain(source) ? source.format : undefined
-      if (format === COMPOSITION_FORMAT)
-        return createCompositionProgram(source, { ...options, assets: shared }, table)
-      if (format === BSDF_FORMAT) return createBsdfProgram(source, { ...options, assets: shared }, table)
-      return createMaterialProgram(source, options, table)
-    },
-    true,
-  )
-}
-
-export type CompositionLibrary = MaterialLibrary<CompositionProgram>
-
-/** Typed variant for tables containing only attribute graphs. */
-export function createCompositionLibrary(
-  materials: unknown,
-  assets: unknown,
-  table?: MaterialTextures,
-): CompositionLibrary {
-  return linkLibrary(
-    materials,
-    assets,
-    table,
-    (source, options, shared) => createCompositionProgram(source, { ...options, assets: shared }, table),
-    false,
-  )
+  return linkLibrary(materials, assets, table, (source, options, shared) => {
+    const format = plain(source) ? source.format : undefined
+    if (format === COMPOSITION_FORMAT)
+      return createCompositionProgram(source, { ...options, assets: shared }, table)
+    if (format === BSDF_FORMAT) return createBsdfProgram(source, { ...options, assets: shared }, table)
+    return createMaterialProgram(source, options, table)
+  })
 }

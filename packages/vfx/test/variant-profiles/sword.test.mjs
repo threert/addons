@@ -1,27 +1,25 @@
 import assert from 'node:assert/strict'
-import { spawnSync } from 'node:child_process'
 import test from 'node:test'
-import { fileURLToPath } from 'node:url'
-import { affectedMaterialVariants, compareMaterialVariants } from '../../src/index.ts'
-
+import { resources } from '../fixtures/samples/resources.mjs'
+import duet from '../fixtures/samples/sword/duet.vfx.json' with { type: 'json' }
+import impact from '../fixtures/samples/sword/impact.vfx.json' with { type: 'json' }
+import profile from './sword.json' with { type: 'json' }
+import {
+  affectedMaterialVariants,
+  compareMaterialVariants,
+  prepareVariantBuild,
+  compileVariantBuild,
+  variantBuildReport,
+  planMaterialVariants,
+} from '../../src/index.ts'
 function sword(device) {
-  const cwd = fileURLToPath(new URL('../../', import.meta.url))
-  const r = spawnSync(
-    process.execPath,
-    [
-      'check.mjs',
-      '--library',
-      'test/fixtures/samples/resources.json',
-      '--variant-profile',
-      'test/variant-profiles/sword.json',
-      ...(device ? ['--device', '-'] : []),
-      'test/fixtures/samples/sword/duet.vfx.json',
-      'test/fixtures/samples/sword/impact.vfx.json',
-    ],
-    { cwd, encoding: 'utf8', input: JSON.stringify(device) },
-  )
-  assert.equal(r.status, 0, r.stderr || r.stdout.slice(0, 400))
-  return JSON.parse(r.stdout)
+  const selection = prepareVariantBuild([duet, impact], profile, device?.capabilities)
+  const roots = [...compileVariantBuild(selection, resources).values()]
+  return {
+    build: variantBuildReport(selection, resources.materials.keys()),
+    reports: roots.map(p => p.definition),
+    variants: planMaterialVariants(roots),
+  }
 }
 test('paired swords project checks a shared nested effect in both device tiers from the documented profile', () => {
   const compact = sword(),

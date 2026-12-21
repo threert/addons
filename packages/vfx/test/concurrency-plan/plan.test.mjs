@@ -308,7 +308,8 @@ test('an independently enabled launch width adds a draw and still shares the CPU
   const doc = definition(2)
   doc.timeline.extra = { kind: 'burst', layer: 'spark', count: 5, start: 0.13 }
   const decision = run(doc, 32, { batching: true })
-  assert.equal(direct(decision, 'stateless').draws, 64)
+  assert.equal(direct(decision, 'stateless').draws, 2)
+  assert.equal(direct(run(doc, 32, { batching: false }), 'stateless').draws, 64)
   assert.equal(direct(decision, 'standard').draws, 1)
   assert.equal(direct(decision, 'standard').uploadBytes, 32 * 7 * 96)
 })

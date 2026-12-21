@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import * as T from 'three/webgpu'
-import { createProgramResources, prewarmRenderer, VfxRuntime } from '../../src/webgpu/index.ts'
+import { createProgramResources, VfxRuntime } from '@threert/vfx/webgpu'
+import { prewarmRenderer } from '@threert/vfx/webgpu/runtime'
 import { definition, program } from '../bindings/fixture.ts'
 import { caps } from '../audit-render/probe.mjs'
 

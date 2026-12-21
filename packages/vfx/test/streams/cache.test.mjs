@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { attribute, float, varying, vec2, vec3, vec4 } from 'three/tsl'
-import { MaterialProgramCache } from '@threert/materials'
-import { validateContext } from '@threert/materials'
+import { MaterialProgramCache } from '@threert/materials/programs'
+import { validateContext } from '@threert/materials/programs'
 import { program } from './fixture.ts'
 
 test('material leases capture each stream getter once and include varying and stream identities in the key', t => {

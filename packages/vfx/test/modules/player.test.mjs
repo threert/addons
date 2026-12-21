@@ -97,10 +97,10 @@ test('a reusable latch freezes a point at first field entry through skipped host
   }
 })
 
-test('the same definition survives JSON round-trip and failed updates report the operation that overflowed', () => {
+test('failed updates report the operation that overflowed', () => {
   const doc = fixture()
   doc.data.emitters.spark.use[0].args.threshold = { mul: [2e38, { particle: 'time' }] }
-  const program = compileEffect(JSON.stringify(doc), resources)
+  const program = compileEffect(doc, resources)
   const player = new VfxPlayer()
   try {
     const h = player.play(program)

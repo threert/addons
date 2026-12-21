@@ -28,7 +28,7 @@ export interface GpuBehaviorLibrary {
 }
 
 export function createBehaviorLibrary(
-  source: BehaviorLibrarySource | string,
+  source: BehaviorLibrarySource,
   budget: BehaviorBudget = {},
 ): GpuBehaviorLibrary {
   const plan = planBehaviorLibrary(source, budget)
@@ -36,7 +36,7 @@ export function createBehaviorLibrary(
   const stages: Record<string, SimulationStages> = Object.create(null)
   for (const [key, p] of Object.entries(plan.programs)) {
     stages[key] = p.stages
-    const bodies: Record<string, string> = { resolve: resolveBody(plan.source, p) }
+    const bodies: Record<string, string> = { resolve: resolveBody(p) }
     if (p.anchors.length) bodies.anchors = anchorBody(plan.source, p)
     if (p.swarm) Object.assign(bodies, swarmBodies(p))
     for (const stage of p.simulation.sequence) {

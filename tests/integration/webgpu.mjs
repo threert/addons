@@ -2,51 +2,16 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { link } from '@threert/authoring/link'
-import { build } from 'esbuild'
-import { chromium } from 'playwright-core'
-import source from '../../examples/foundry/foundry.library.json' with { type: 'json' }
+import { runBrowser } from '../../tools/browser.ts'
+import source from '../../examples/foundry/library.ts'
 
 test('WebGPU draws two particles and applies independent heat values', { timeout: 90000 }, async t => {
   const { document } = link(source)
-  const bundle = await build({
-    entryPoints: [fileURLToPath(new URL('./render.ts', import.meta.url))],
-    platform: 'browser',
-    target: 'es2023',
-    format: 'iife',
-    globalName: 'foundry',
-    bundle: true,
-    write: false,
-    metafile: true,
+  const { data: result } = await runBrowser(new URL('./render.ts', import.meta.url), {
+    method: 'render',
+    input: document,
   })
-  for (const file of Object.keys(bundle.metafile.inputs)) {
-    assert.doesNotMatch(file.replaceAll('\\', '/'), /(?:^|\/)(?:packages\/authoring|node_modules\/zod)\//)
-  }
-
-  const executablePath = process.env.WEBGPU_BROWSER_PATH
-  const channel = process.env.WEBGPU_BROWSER_CHANNEL ?? (process.platform === 'win32' ? 'msedge' : 'chrome')
-  const browser = await chromium.launch(executablePath ? { executablePath } : { channel })
-  t.after(() => browser.close())
-  const page = await browser.newPage({ serviceWorkers: 'block' })
-  const errors = []
-  page.on('pageerror', error => errors.push(error.message))
-  page.on('console', message => {
-    if (message.type() === 'error') errors.push(message.text())
-  })
-  // Supply a secure origin in memory. The bundle and library travel over the browser API.
-  const origin = 'https://localhost/'
-  await page.route('**/*', route => {
-    if (route.request().url() === origin) {
-      return route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Foundry</title>' })
-    }
-    if (route.request().url() === `${origin}favicon.ico`) return route.fulfill({ status: 204 })
-    errors.push(`Unexpected request ${route.request().url()}`)
-    return route.abort()
-  })
-  await page.goto(origin)
-  await page.addScriptTag({ content: bundle.outputFiles[0].text })
-  const result = await page.evaluate(data => globalThis.foundry.render(data), document)
   t.diagnostic(JSON.stringify(result))
-  assert.deepEqual(errors, [])
   for (const frame of [result.before, result.after]) {
     assert.equal(frame.calls, 1)
     assert.equal(frame.submitted, 2)
@@ -54,4 +19,42 @@ test('WebGPU draws two particles and applies independent heat values', { timeout
   }
   assert.equal(result.before.right, 0)
   assert.ok(result.after.right > 100)
+})
+
+test('Burning fluid feeds a scattering volume and an isosurface', { timeout: 120000 }, async t => {
+  const { data } = await runBrowser(new URL('./volume-fluid.ts', import.meta.url), {
+    viewport: { width: 32, height: 24 },
+  })
+  t.diagnostic(JSON.stringify(data))
+})
+
+test('Procedural motion drives a trail and a particle burst', { timeout: 120000 }, async t => {
+  const { data } = await runBrowser(new URL('./orbit.ts', import.meta.url))
+  t.diagnostic(JSON.stringify(data))
+})
+
+test('WebGPU preview measures the full playback separately from its still frames', {
+  timeout: 90000,
+}, async t => {
+  const { data } = await runBrowser(new URL('../../tools/preview/entry.mjs', import.meta.url), {
+    alias: { 'preview-source': fileURLToPath(new URL('../../examples/orbit/orbit.ts', import.meta.url)) },
+    input: { layers: true },
+  })
+  t.diagnostic(JSON.stringify({ vendor: data.vendor, adapter: data.adapter, stats: data.stats }))
+  const { stats } = data
+  assert.equal(data.rows.length, 6)
+  assert.equal(stats.frames, 120)
+  assert.equal(stats.width, 1920)
+  assert.equal(stats.height, 1080)
+  assert.equal(stats.layers.find(l => l.name === 'sun').triangles.peak, 2)
+  assert.equal(stats.layers.find(l => l.name === 'vanes').triangles.avg, 7 * 56 * 8 * 2)
+  assert.ok(stats.layers.find(l => l.name === '@simulation').draws.peak > 0)
+  for (const key of ['draws', 'triangles']) {
+    const sum = stats.layers.reduce((v, l) => v + l[key].avg, 0)
+    assert.ok(Math.abs(sum - stats[key].avg) < 1e-6)
+  }
+  for (const metric of [stats.updateMs, stats.renderMs, stats.gpuMs]) {
+    if (metric === null) continue
+    assert.ok(metric.avg >= 0 && metric.avg <= metric.peak && metric.p95 <= metric.peak)
+  }
 })

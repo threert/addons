@@ -2,20 +2,16 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three/webgpu'
 import { float, normalWorldGeometry, positionWorld, uniform, uv, vec3, vec4 } from 'three/tsl'
+import { MaterialTextures, type MaterialContext, type MaterialTextureSlot } from '@threert/materials'
+import { MaterialProgramCache, acquireTextures, createMaterialProgram } from '@threert/materials/programs'
 import {
-  MaterialTextures,
-  MaterialProgramCache,
-  acquireTextures,
   blendStates,
   catalog,
   catalogTextureInputs,
-  createMaterialProgram,
   inspectMaterialProgram,
   resolveInstance,
   INSTANCE_FORMAT,
-  type MaterialContext,
-  type MaterialTextureSlot,
-} from '../src/index.ts'
+} from '@threert/materials/catalog'
 import { readTextureSlots } from '../src/texture-slots.ts'
 
 const rock = { type: 'RockMaterial@1', inputs: {} }

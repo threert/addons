@@ -1,3 +1,4 @@
+import { project } from './projection.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -15,8 +16,8 @@ const read = file => JSON.parse(readFileSync(new URL(file, import.meta.url), 'ut
 const testFile = file => read('../../vfx/test/' + file)
 const wet = () => testFile('bsdf/WetMetal.library.json')
 const profile = tier => ({ ...testFile('device-shading/tiers.json'), tier })
-function roundtrip(name, schema, parse, value, invalid) {
-  const validate = new Ajv2020({ strict: true }).compile(read('../schemas/' + name + '.schema.json'))
+function roundtrip(schema, parse, value, invalid) {
+  const validate = new Ajv2020({ strict: true }).compile(project(schema))
   const data = structuredClone(value)
   assert(validate(data), JSON.stringify(validate.errors))
   assert.deepEqual(schema.parse(data), data)
@@ -40,7 +41,7 @@ test('effect grouping and diffusion use strict, independent WebGPU and Zod defin
       Splash: { signal: 'impact', position: 'contact', priority: 1, seed: 73, maxActivations: 128 },
     },
   }
-  const frozen = roundtrip('burst-service', burstServiceSchema, captureBurstService, burst, [
+  const frozen = roundtrip(burstServiceSchema, captureBurstService, burst, [
     { ...burst, cellSize: 0 },
     { ...burst, maxCells: 4097 },
     { ...burst, maxPending: 1.5 },
@@ -58,7 +59,7 @@ test('effect grouping and diffusion use strict, independent WebGPU and Zod defin
     depthFalloffMm: 3,
     normalThreshold: 0.3,
   }
-  const settings = roundtrip('diffusion', diffusionSchema, resolveDiffusion, profile, [
+  const settings = roundtrip(diffusionSchema, resolveDiffusion, profile, [
     { ...profile, samples: 130 },
     { ...profile, distanceMm: [0.1, 0, 0.2] },
     { ...profile, normalThreshold: 1 },
@@ -68,7 +69,7 @@ test('effect grouping and diffusion use strict, independent WebGPU and Zod defin
   ])
   assert.deepEqual(settings, profile)
 })
-test('per-tier lobe ceilings are enforced by CLI planning without changing catalog or retained controls', () => {
+test('per-tier lobe ceilings are enforced by planning without changing catalog or retained controls', () => {
   const source = wet(),
     linked = link(source)
   const cases = [
@@ -79,7 +80,7 @@ test('per-tier lobe ceilings are enforced by CLI planning without changing catal
   const variants = new Set()
   for (const [id, lobes, merged, layers] of cases) {
     const tier = profile(id)
-    const parsed = roundtrip('variant-profile', variantProfileSchema, captureVariantProfile, tier, [
+    const parsed = roundtrip(variantProfileSchema, captureVariantProfile, tier, [
       ...[-1, 0.33, '1', true].map(value => ({
         tiers: [{ id: 'Invalid', materialBudget: { each: { lobes: value } } }],
       })),
@@ -143,7 +144,7 @@ test('normal and tangent maps, independent coat rotations, and RGB coefficient p
     rotation: -0.4,
     normalMap: { texture: 'frameMap', encoding: 'rg', uv: { scale: [3, -2], rotation: 0.7 } },
   })
-  const validate = new Ajv2020({ strict: true }).compile(read('../schemas/material-bsdf.schema.json'))
+  const validate = new Ajv2020({ strict: true }).compile(project(materialBsdfSchema))
   assert(validate(source), JSON.stringify(validate.errors))
   assert.deepEqual(materialBsdfSchema.parse(source), source)
   const linked = link(doc)

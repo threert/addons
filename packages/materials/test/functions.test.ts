@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { MeshBasicNodeMaterial, Node } from 'three/webgpu'
 import { float, uniform, uv, vec2, vec3, vec4 } from 'three/tsl'
-import { floatInput, type MaterialContext } from '@threert/materials'
+import { floatInput } from '../src/program-inputs.ts'
+import { type MaterialContext } from '@threert/materials'
 import { functionCatalog as data } from '@threert/materials/catalog'
 import * as functions from '../src/functions/index.ts'
 import * as cpu from '@threert/materials/cpu'
@@ -11,7 +12,6 @@ import {
   valueNoise2D,
   heatRamp,
   swirlUV,
-  flowUV,
   polarUV,
   stripeMask,
   ribbonMask,
@@ -61,7 +61,6 @@ test('literal diagnostics distinguish invalid values, channels, range and spelli
   assert.throws(() => heatRamp(0, { pivot: 0 }), { code: 'PARAM_RANGE', path: '/options/pivot' })
   assert.throws(() => heatRamp(0, { cold: [-1, 0, 0] }), { code: 'PARAM_RANGE', path: '/options/cold/0' })
   assert.throws(() => heatRamp(0, { hot: Array(3) as never }), { code: 'PARAM_TYPE', path: '/options/hot/0' })
-  assert.throws(() => flowUV([0, 0], { velocity: [0, 0, 0] as never }), { path: '/options/velocity' })
   assert.throws(() => valueNoise2D([0, 0], { seed: 1.5 }), { code: 'PARAM_TYPE', path: '/options/seed' })
   assert.throws(() => valueNoise2D([0, 0], { scale: -1 }), { code: 'PARAM_RANGE', path: '/options/scale' })
   assert.throws(() => stripeMask(0, { footprint: -1 }), { path: '/options/footprint' })
@@ -96,7 +95,7 @@ test('program ports stay live through one shared field, opacity and HDR graph', 
     tint: vec4(1),
     depth: float(2),
   }
-  const p = flowUV(context.uv, { time: context.time, velocity: vec2(0.15, -0.1) })
+  const p = context.uv.sub(vec2(0.15, -0.1).mul(context.time))
   const coords = swirlUV(p, { turns: floatInput(context, 'turns', 0) })
   const field = valueNoise2D(coords, { scale: float(4), seed: 7 })
   const edge = dissolveEdge(field, { progress: floatInput(context, 'progress', 0) })
@@ -133,10 +132,6 @@ test('UV conventions include the center, quarter turns, signed scroll and revers
   ] as const
   for (const [k, p] of points.entries()) assert.deepEqual(cpu.polarUV(p), [k / 4, 0.5])
   assert.deepEqual(cpu.polarUV([0.5, 0.5], { rotation: -0.25 }), [0.75, 0])
-  assert.deepEqual(
-    cpu.flowUV([0.25, 0.5], { time: -2, velocity: [0.5, -1], warp: [1, -1], strength: 0.25 }),
-    [1.5, -1.75],
-  )
   assert.deepEqual(cpu.swirlUV([0.75, 0.5], { radius: 0 }), [0.75, 0.5])
   assert.deepEqual(cpu.swirlUV([1, 0.5], { radius: 0.5 }), [1, 0.5])
   for (let i = 0; i < 64; i++) {

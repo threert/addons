@@ -9,6 +9,7 @@ import {
   expressionParameter,
   expressionRatio as color,
   materialGraph,
+  vertexValue,
   functionBody,
   lexical,
   localFunctions,
@@ -36,7 +37,7 @@ import {
 
 export type { CompositionAsset, CompositionAssets, MaterialComposition }
 const graph = materialGraph('composition')
-const { nodes, value, uv, weight } = graph
+const { nodes, uv, weight } = graph
 
 function surface(syntax: typeof graph, fields: readonly string[]) {
   const { ref, weight, vector, callRef } = syntax
@@ -92,7 +93,7 @@ const common = {
   functions: localFunctions,
   nodes: nodes.exactOptional(),
   layers: z.array(layer).min(1).max(limit.layers),
-  vertex: vertexSchema(value).exactOptional(),
+  vertex: vertexSchema(vertexValue).exactOptional(),
   streams: z.array(materialStreamSchema).min(1).exactOptional(),
   ...domainFields(uv),
 }

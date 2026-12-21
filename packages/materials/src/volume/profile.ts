@@ -7,9 +7,20 @@ export interface VolumeBounds {
 }
 
 export const volumeFormat = 'threert.volume/1'
+/** Maximum light-path field evaluations per camera midpoint, across all lights. */
+export const volumeSecondaryLimit = 32
 export interface VolumeValues {
   readonly steps: number
   readonly shadowSteps: number
+  /** World-space point source. Zero intensity disables its light and shadow. */
+  readonly pointPosition: VolumeVector
+  /** Linear RGB radiant intensity. Irradiance falls as the inverse square of distance in metres. */
+  readonly pointIntensity: VolumeVector
+  /** Minimum falloff distance in metres. Scattering becomes isotropic at the centre. */
+  readonly pointRadius: number
+  readonly pointShadowSteps: number
+  /** Samples per axis direction for single scattering of emission. Zero disables this path. */
+  readonly emissionSteps: number
   readonly densityScale: number
   readonly extinction: number
   readonly albedo: VolumeVector
@@ -63,6 +74,11 @@ export function volumeBounds(value: VolumeBounds): VolumeBounds {
 const defaults: VolumeValues = {
   steps: 48,
   shadowSteps: 0,
+  pointPosition: [0, 0, 0],
+  pointIntensity: [0, 0, 0],
+  pointRadius: 0.1,
+  pointShadowSteps: 0,
+  emissionSteps: 0,
   densityScale: 1,
   extinction: 1.2,
   albedo: [0.68, 0.72, 0.78],
@@ -74,6 +90,17 @@ const defaults: VolumeValues = {
   lightDirection: [0.38, 0.85, 0.42],
   lightColor: [4.2, 3.9, 3.5],
   anisotropy: 0.2,
+}
+
+function secondarySamples(p: Pick<VolumeValues, 'shadowSteps' | 'pointShadowSteps' | 'emissionSteps'>) {
+  return p.shadowSteps + p.pointShadowSteps + 6 * p.emissionSteps
+}
+
+/** Upper bound on VolumeField.sample calls for one pixel. Counts all configured paths
+ * even when a particular ray misses the box, is extinguished, or has no light. */
+export function volumeSampleBudget(settings: VolumeSettings = {}): number {
+  const p = resolveVolume(settings)
+  return p.steps * (1 + secondarySamples(p))
 }
 
 /** Validate a partial update before changing any live uniforms. A full snapshot is JSON-safe. */
@@ -93,13 +120,36 @@ export function resolveVolume(input: VolumeSettings = {}, base: VolumeValues = d
   }
   if (Object.hasOwn(input, 'format') && input.format !== volumeFormat)
     invalid('/format', input.format, volumeFormat)
-  const p = { ...base, ...input }
+  const p = { ...defaults, ...base, ...input }
   const lightDirection = vector(p.lightDirection, '/lightDirection', -1e6, 1e6)
   if (Math.hypot(...lightDirection) < 1e-6) invalid('/lightDirection', lightDirection, 'length >= 1e-6')
+  const shadowSteps = finite(p.shadowSteps, '/shadowSteps', 0, volumeSecondaryLimit, true)
+  const pointShadowSteps = finite(p.pointShadowSteps, '/pointShadowSteps', 0, volumeSecondaryLimit, true)
+  const emissionSteps = finite(
+    p.emissionSteps,
+    '/emissionSteps',
+    0,
+    Math.floor(volumeSecondaryLimit / 6),
+    true,
+  )
+  const cost = secondarySamples({ shadowSteps, pointShadowSteps, emissionSteps })
+  if (cost > volumeSecondaryLimit) {
+    const key = Object.hasOwn(input, 'emissionSteps')
+      ? 'emissionSteps'
+      : Object.hasOwn(input, 'pointShadowSteps')
+        ? 'pointShadowSteps'
+        : 'shadowSteps'
+    invalid('/' + key, cost, 'shadowSteps + pointShadowSteps + 6 * emissionSteps <= 32')
+  }
   return Object.freeze({
     format: volumeFormat,
     steps: finite(p.steps, '/steps', 1, 512, true),
-    shadowSteps: finite(p.shadowSteps, '/shadowSteps', 0, 32, true),
+    shadowSteps,
+    pointShadowSteps,
+    emissionSteps,
+    pointPosition: vector(p.pointPosition, '/pointPosition', -1e12, 1e12),
+    pointIntensity: vector(p.pointIntensity, '/pointIntensity'),
+    pointRadius: finite(p.pointRadius, '/pointRadius', 1e-4, 1e6),
     densityScale: finite(p.densityScale, '/densityScale', 0, 1e4),
     extinction: finite(p.extinction, '/extinction', 0, 1e4),
     albedo: vector(p.albedo, '/albedo', 0, 1),

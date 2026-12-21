@@ -5,8 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./link": "./tools/link.mjs",
-    "./schemas/*": "./schemas/*"
+    "./link": "./tools/link.mjs"
   },
   "dependencies": {
     "zod": "4.6.7",
@@ -16,8 +15,8 @@
   "scripts": {
     "typecheck": "tsc -p .",
     "test": "node --test \"test/*.test.mjs\"",
-    "generate": "node tools/contracts.mjs && node tools/material.mjs && node tools/schemas.mjs",
-    "check:generated": "node tools/contracts.mjs --check && node tools/material.mjs --check && node tools/schemas.mjs --check"
+    "generate": "node tools/contracts.mjs",
+    "check:generated": "node tools/contracts.mjs --check"
   },
-  "description": "Zod schemas, generated contracts and a command-line linker for materials and effects."
+  "description": "Shared input validation and generated runtime contracts."
 }

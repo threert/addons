@@ -8,12 +8,14 @@
       "kind": "function",
       "inputs": { "uv": "vec2", "age": "float", "bleed": "float" },
       "nodes": {
-        "seep": { "fn": "flowUV", "inputs": { "uv": { "arg": "uv" } }, "parameters": { "time": { "arg": "age" }, "velocity": [0.046, -0.081] } },
+        "seepOffset": {"op":"multiply","a":[0.046,-0.081],"b":{"arg":"age"}},
+        "seep": {"op":"subtract","a":{"arg":"uv"},"b":{"node":"seepOffset"}},
         "pulp": { "fn": "valueNoise2D", "inputs": { "uv": { "node": "seep" } }, "parameters": { "scale": 8.5, "seed": 653 } },
         "fibers": { "fn": "valueNoise2D", "inputs": { "uv": { "node": "seep" } }, "parameters": { "scale": 13, "seed": 947 } },
         "field": { "op": "vec2", "components": [{ "node": "pulp" }, { "node": "fibers" }] },
         "signed": { "op": "subtract", "a": { "node": "field" }, "b": [0.5, 0.5] },
-        "stain": { "fn": "flowUV", "inputs": { "uv": { "arg": "uv" } }, "parameters": { "warp": { "node": "signed" }, "strength": { "arg": "bleed" } } }
+        "stainOffset": {"op":"multiply","a":{"node":"signed"},"b":{"arg":"bleed"}},
+        "stain": {"op":"add","a":{"arg":"uv"},"b":{"node":"stainOffset"}}
       },
       "output": { "node": "stain" }
     }

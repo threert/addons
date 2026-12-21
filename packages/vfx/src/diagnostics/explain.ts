@@ -170,7 +170,7 @@ export function explainEffect(program: EffectProgram, options: ExplainOptions = 
   return explainPlannedEffect(program, options)
 }
 
-/** Internal CLI bridge for shared multi-root reservations. */
+/** Internal planner for shared multi-root reservations. */
 export function explainPlannedEffect(
   program: EffectProgram,
   options: ExplainOptions,

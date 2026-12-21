@@ -1,88 +1,81 @@
 # @threert/materials
 
-Create a surface from a preset, layer named attributes, or model separate optical lobes. A program describes the geometry, textures and inputs a host must supply. The same program can drive a mesh or a compatible effect renderer.
+Pass a Three.js material directly to a mesh. Use `defineMaterial` when a shader needs shared parameters, texture leases or bindings across meshes and particle draws.
+
+## Write a custom program
+
+Use `defineMaterial` for a TypeScript shader. Each builder creates a TSL graph once per draw. You can call `wgslFn` inside the graph. The [hardware test](test/custom/browser.ts) shows how to combine a WGSL function with vertex deformation.
+
+```ts
+import { Mesh, SphereGeometry } from 'three/webgpu'
+import { sin, vec4 } from 'three/tsl'
+import { defineMaterial } from '@threert/materials'
+
+const pulse = defineMaterial({
+  id: 'Pulse',
+  parameters: {
+    amplitude: { default: 0.1, min: 0, max: 0.2, stage: 'vertex' },
+    hue: { type: 'color', default: [0.3, 0.6, 1], stage: 'fragment' },
+  },
+  displacement: 0.2,
+  vertex: ({ position, normal, time, inputs }) =>
+    position.add(normal.mul(sin(time.mul(4)).mul(inputs.amplitude))),
+  fragment: ({ inputs, uv }) => vec4(inputs.hue.mul(uv.y), 1),
+})
+
+const binding = pulse.createMeshMaterial()
+const mesh = new Mesh(new SphereGeometry(), binding.material)
+binding.update(0.4, { amplitude: 0.15 })
+binding.update(0.5) // Keep the current amplitude and advance the clock.
+binding.dispose()
+mesh.geometry.dispose()
+```
+
+- For meshes and instanced meshes, vertex position and normal are local to the object after the instance transform. For effect draws, both are in world space. Return a position or `{ position, normal }`. Set `displacement` to the maximum vertex travel for culling.
+- Fragments receive world-space coordinates and return linear RGB, RGBA or `{ color, opacity }`. The program multiplies the result by the host tint. Supply a blend state in `render` for transparent layers.
+- Declare texture slots in `textures` and pass a `MaterialTextures` table as the second argument to `defineMaterial`. Call `sample(slot, uv, level)` with an explicit mip level for vertex reads. Declare scene dependencies and sample counts in `requirements`.
+- The program implements `MaterialProgram` directly. Supply it to an effect renderer to bind the same authored inputs to sprite and mesh draws. Keep executable builders in TypeScript. Only `program.spec` is serializable.
+
+## Build a layered surface
+
+Wrap an existing standard or physical material to vary individual attributes. Keep the original material alive while the layer is attached.
+
+```ts
+import { MeshStandardMaterial } from 'three/webgpu'
+import { uniform } from 'three/tsl'
+import { LayeredMaterial, blend } from '@threert/materials'
+
+const base = new MeshStandardMaterial({ roughness: 0.8 })
+const wetness = uniform(0.5)
+const wet = new LayeredMaterial(base, surface =>
+  blend(surface, { roughness: 0.12, clearcoat: 0.8 }, wetness),
+)
+wetness.value = 0.9
+// After detaching the material from the mesh, release both owned materials.
+wet.dispose()
+base.dispose()
+```
+
+Use `createLayerStack` for cached combinations. A stack owns its variants and borrows the source material and textures.
 
 ## Entry points
 
 | Import | Use |
 | --- | --- |
-| `@threert/materials` | Create materials and programs, bind model slots, host passes and manage GPU resources. |
-| `@threert/materials/catalog` | Search descriptors, inspect presets and resolve instance overrides. |
-| `@threert/materials/authoring` | Inspect compositions and BSDFs, check asset graphs and read the input vocabulary. |
-| `@threert/materials/nodes` | Compose shader graphs with typed TSL functions. |
-| `@threert/materials/cpu` | Evaluate numeric functions, expressions and BSDF simplification. |
+| `@threert/materials` | Custom programs, native materials, layered surfaces and model slots |
+| `@threert/materials/nodes` | Reusable TSL functions |
+| `@threert/materials/programs` | Material libraries, shader caching, optical media, volumes and passes |
+| `@threert/materials/catalog` | Renderer-free preset inspection |
+| `@threert/materials/authoring` | Offline input validation and program planning |
+| `@threert/materials/cpu` | Numerical reference evaluation |
 
-The catalog, authoring and CPU entry points work in Node without loading a renderer. Use `@threert/authoring` for document schemas and validation across materials and effects.
+## Layered media and volume fields
 
-## Start with a preset
+A transmissive BSDF can specify up to four parallel media in `base.media`, ordered from the base toward the background. Use `thicknessMm` for physical distance, RGB `absorptionPerMm` and `scatteringPerMm` for extinction, and `ior` relative to the incident medium. `forwardFraction` defaults to 0.5. The approximation subtracts reflected energy at interfaces and samples a blurred background for forward scattering. It omits multiple internal reflections. See the [media tests](test/media.test.ts).
 
-```ts
-import { BoxGeometry } from 'three/webgpu'
-import { createMaterial } from '@threert/materials'
-import { inspectMaterialProgram } from '@threert/materials/catalog'
+Use `createVolumeLayer` for density, heat and emission. `pointShadowSteps` controls attenuation toward the local light. `emissionSteps` gathers incoming radiance along six axial directions and can miss narrow off-axis sources. `volumeSampleBudget` bounds field evaluations per pixel.
 
-const geometry = new BoxGeometry()
-const attributes = Object.keys(geometry.attributes)
-const rock = { type: 'RockMaterial@1', inputs: { surfaceRoughness: 0.6 } }
-const { spec } = inspectMaterialProgram(rock, { attributes })
-console.log(spec.ports) // ['tint', 'surfaceRoughness', 'crackWidth']
-
-const surface = createMaterial(rock, attributes)
-// Assign the surface to a mesh. Release both resources when the mesh is retired.
-surface.dispose()
-geometry.dispose()
-```
-
-Use `search(query, attributes)` to find compatible families. `describe(id)` lists the parameters, bounds, units and required vertex attributes. `validatePreset` fills defaults. For editable assets, `resolveInstance` applies sparse overrides in order and returns the origin of each value. Removing a property restores the inherited value. A `MaterialError` carries a code, a JSON Pointer path and the expected input.
-
-## Build a layered surface
-
-```ts
-import { BoxGeometry } from 'three/webgpu'
-import {
-  COMPOSITION_FORMAT, createCompositionProgram, createCompositionMeshMaterial,
-  type MaterialComposition,
-} from '@threert/materials'
-
-const source = {
-  format: COMPOSITION_FORMAT,
-  model: 'physical',
-  surfaces: {
-    paint: { color: [0.1, 0.3, 0.5], roughness: 0.7 },
-    polish: { roughness: 0.1 },
-  },
-  layers: [
-    { id: 'base', surface: 'paint' },
-    { id: 'coat', surface: 'polish', strength: 0.5 },
-  ],
-} satisfies MaterialComposition
-
-const geometry = new BoxGeometry()
-const program = createCompositionProgram(source)
-const material = createCompositionMeshMaterial(program, geometry)
-// Polish changes roughness alone. The paint color remains visible.
-material.dispose()
-geometry.dispose()
-```
-
-- Layers run from bottom to top. Each layer blends only its supplied fields. Its weight is `clamp(mask, 0, 1) * clamp(strength, 0, 1)`, with both inputs defaulting to one.
-- Bind live values through `parameters` and refer to them with `{ param: 'name' }`. Supply colors as linear RGB. Give texture slots a resource ID, stage and color space. Use `none` for masks and other numeric data.
-- A named node can read an input, sample a texture or call a function. Functions receive explicit arguments and resolve nodes in their own scope. Inspect `compositionFunctions`, `compositionOperators` and `compositionLimits` before generating a graph.
-- Use `createBsdfProgram` for a substrate with distinct mixing or coating layers. `maxLobes` includes the substrate. `inspectBsdfProgram` reports which layers the budget merges.
-- For a loaded model, `listMaterialSlots` enumerates mesh and material indices. `bindMaterials` takes a rule per slot and returns a binding that owns each replacement. Dispose it to restore the originals.
-
-## Coordinate inputs and domains
-
-`functionCatalog` describes the arguments of functions such as `flowUV`, `valueNoise2D` and `dissolveEdge`. Feed a time input in seconds and UV velocity in units per second. `stripeMask` and `detailVisibility` can infer the pixel footprint from fragment derivatives. Provide an explicit footprint for vertex, compute and CPU evaluation.
-
-| Domain | Host contract |
-| --- | --- |
-| `surface` | Use the program on compatible meshes or particles. Check `spec.requirements` for attributes and scene inputs. |
-| `screen` | Supply scene inputs to `createScreenLayer` or `createScreenMaterial`. The host provides a full-screen triangle. |
-| `distortion` | Provide a two-component screen UV offset and the captured scene color and depth. |
-| `decal` | The host projects local UVs onto receiving geometry using scene depth. |
-
-The three overlay domains use `model: 'unlit'`. Screen UVs start at the upper left. `sceneInputs` accepts a linear scene color texture and depth with camera information. Capture from the same camera and draw to a separate target. The host retains ownership of captured textures.
+Use `createIsoSurface` to draw a threshold from the same field. Call `update()` after changing the field and `dispose()` when finished. The GPU writes vertices, normals and indirect draw arguments. Separate sheets inside one cell can merge. For CPU geometry, use `extractIsoSurface` from `@threert/materials/cpu`. See the [live field example](../../tests/integration/volume-fluid.ts).
 
 ## Reuse and disposal
 

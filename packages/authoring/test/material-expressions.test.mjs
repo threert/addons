@@ -1,3 +1,4 @@
+import { project } from './projection.mjs'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
@@ -101,8 +102,8 @@ function addAttributeGraph(doc) {
 }
 
 const compiler = new Ajv2020({ strict: true })
-const validate = compiler.compile(read('../schemas/material-bsdf.schema.json'))
-const validateLibrary = compiler.compile(read('../schemas/library.schema.json'))
+const validate = compiler.compile(project(materialBsdfSchema))
+const validateLibrary = compiler.compile(project(librarySchema))
 const dependencies = ['Edge', 'PitMask', 'Radiance']
 
 test('crystal shader, six textures and mesh/sprite bindings survive every lobe budget', () => {

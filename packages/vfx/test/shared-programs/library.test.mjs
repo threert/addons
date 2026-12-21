@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { link, report } from '@threert/authoring/link'
-import { createMaterialLibrary } from '@threert/materials'
+import { createMaterialLibrary } from '@threert/materials/programs'
 import { prepareLibrary, selectLibrary } from '../../../../examples/foundry/host.ts'
 import { fixture, tier, profile } from './cases.mjs'
 

@@ -2,12 +2,9 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import * as T from 'three/webgpu'
 import { float } from 'three/tsl'
-import {
-  planTransparency,
-  blendStates,
-  materialRenderState,
-  createScenePipeline,
-} from '../../src/webgpu/index.ts'
+import { planTransparency, createScenePipeline } from '@threert/vfx/webgpu/runtime'
+import { blendStates } from '@threert/vfx/webgpu'
+import { materialRenderState } from '@threert/vfx'
 import { claimMaterial, linkedMaterialId, linkedMaterialDomain } from '../../src/webgpu/material-view.ts'
 import { transparencyQueue } from '../../src/webgpu/passes/transparency-views.ts'
 

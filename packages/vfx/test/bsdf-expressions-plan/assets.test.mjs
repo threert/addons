@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { createMaterialLibrary } from '@threert/materials'
-import { createBsdfMeshMaterial, prepareBsdfReference, prepareBsdfTransmission } from '@threert/materials'
+import { createMaterialLibrary } from '@threert/materials/programs'
+import {
+  createBsdfMeshMaterial,
+  prepareBsdfReference,
+  prepareBsdfTransmission,
+} from '@threert/materials/programs'
 import { vec4 } from 'three/tsl'
 import { BSDF_FORMAT as format } from '@threert/materials/authoring'
 import { COMPOSITION_ASSET_FORMAT } from '@threert/materials/authoring'

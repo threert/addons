@@ -1,6 +1,6 @@
 import { physicalControl } from '../composition/physical.ts'
 
-/** One refracting medium per stack. The reflective mix and coat schemas never
+/** The substrate controls transmission. Reflective mix and coat schemas never
  * accept these fields, even on layers statically removed by the planner. */
 export const bsdfGlassFields = Object.freeze([
   'transmission',

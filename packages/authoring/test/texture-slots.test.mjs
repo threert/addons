@@ -1,6 +1,7 @@
+import { project } from './projection.mjs'
+import * as schemas from '@threert/authoring'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import Ajv2020 from 'ajv/dist/2020.js'
 import { bindingsFor } from '../src/bindings.ts'
 import { materialProgramSchema, materialTextureSlotSchema } from '../src/ports.ts'
@@ -14,9 +15,7 @@ const source = { type: 'RockMaterial@1', inputs: {} }
 const textures = { albedoMap: 'mineral', maskMap: 'fracture' }
 const { spec } = inspectMaterialProgram(source, { textures })
 const slot = spec.textures.albedoMap
-const generated = new Ajv2020({ strict: true }).compile(
-  JSON.parse(readFileSync(new URL('../schemas/material-program.schema.json', import.meta.url), 'utf8')),
-)
+const generated = new Ajv2020({ strict: true }).compile(project(schemas.materialProgramSchema))
 
 test('catalog, generated spec, authoring and runtime agree on separate texture declarations', () => {
   assert.deepEqual(catalogTextureBindingsSchema.parse(textures), textures)

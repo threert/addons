@@ -1,4 +1,4 @@
-import type { BsdfTextureReader } from '@threert/materials'
+import type { BsdfTextureReader } from '@threert/materials/programs'
 
 /** Four small bottom-up, nearest-filtered maps with unrelated gradients.
  * B in MetalNormal and FilmNormal is deliberately unrelated to Z. */

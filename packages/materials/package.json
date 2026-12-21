@@ -10,10 +10,11 @@
     "./nodes": "./src/nodes.ts",
     "./catalog": "./src/catalog.ts",
     "./authoring": "./src/authoring.ts",
-    "./cpu": "./src/cpu.ts"
+    "./cpu": "./src/cpu.ts",
+    "./programs": "./src/programs.ts"
   },
   "scripts": {
-    "test": "node --test \"test/*.test.ts\"",
+    "test": "node --test \"test/*.test.ts\" \"test/*.test.mjs\"",
     "test:webgpu": "node test/webgpu.ts",
     "typecheck": "tsc -p ."
   },

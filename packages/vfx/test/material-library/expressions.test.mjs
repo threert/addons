@@ -26,7 +26,8 @@ test('The authoring schemas expose the full closed catalogue and typed arities',
     for (const op of Object.values(compositionOperators).flat()) assert(text.includes('"' + op + '"'), op)
   }
   assert.equal(Object.values(compositionOperators).flat().length, 39)
-  assert.equal(Object.keys(compositionFunctions).length, 23)
+  assert.equal(Object.keys(compositionFunctions).length, 22)
+  assert(!Object.hasOwn(compositionFunctions, 'flowUV'))
   assert(Object.isFrozen(compositionOperators.unary))
   assert(Object.isFrozen(compositionFunctions.ringMask.parameters))
   const good = scalar({ op: 'smoothstep', a: 0.3, b: 0.7, c: { input: 'time' } })

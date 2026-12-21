@@ -114,8 +114,34 @@ function configuration(x: EmitterSimulation, p: string, d: EffectDefinition, sig
   if (x.contact !== undefined) {
     const q = p + '/contact',
       a = x.contact
-    record(a as unknown, q, ['surface', 'response', 'friction', 'restitution', 'once', 'signal'])
+    record(a as unknown, q, [
+      'surface',
+      'response',
+      'friction',
+      'restitution',
+      'once',
+      'signal',
+      'continuous',
+      'maxSurfaceSpeed',
+    ])
     reference(a.surface, d.surfaces, q + '/surface', 'surface')
+    if ('continuous' in a) flag(a.continuous, q + '/continuous')
+    if (a.continuous) {
+      const surface = d.surfaces![a.surface]
+      check(
+        surface.kind === 'host' && surface.dynamic,
+        q + '/surface',
+        'expected a dynamic host surface for continuous contact',
+      )
+    }
+    if ('maxSurfaceSpeed' in a) {
+      scalar(a.maxSurfaceSpeed, q + '/maxSurfaceSpeed')
+      check(
+        a.continuous && a.maxSurfaceSpeed > 0,
+        q + '/maxSurfaceSpeed',
+        'expected a positive speed with continuous contact',
+      )
+    }
     check(
       ['bounce', 'rest', 'slide', 'kill'].includes(a.response),
       q + '/response',

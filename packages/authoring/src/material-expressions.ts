@@ -8,6 +8,7 @@ import {
   readParameters,
   readTextureSlots,
   fragmentInputs,
+  vertexInputs,
   compositionFunctions,
   compositionOperators,
   compositionChannels,
@@ -26,11 +27,13 @@ const nodeRef = z.strictObject({ node: id, channels: channel })
 const argumentRef = z.union([nodeRef, z.strictObject({ arg: id, channels: channel })])
 
 type Host = 'composition' | 'bsdf'
+const hostInputs = { composition: compositionInputs, bsdf: fragmentInputs, vertex: vertexInputs }
+type ReferenceHost = keyof typeof hostInputs
 
 // A built-in has a known source width before material assets are linked.
 // Terminal fields additionally have a fixed result width (scalar or RGB).
-function builtins(host: Host, width?: 1 | 3) {
-  const inputs = host === 'bsdf' ? fragmentInputs : compositionInputs
+function builtins(host: ReferenceHost, width?: 1 | 3) {
+  const inputs = hostInputs[host]
   if (!width) return [z.strictObject({ input: z.enum(Object.keys(inputs)), channels: channel })]
   const result: z.ZodType[] = []
   for (const type of new Set(Object.values(inputs))) {
@@ -53,7 +56,7 @@ function builtins(host: Host, width?: 1 | 3) {
   return result
 }
 
-function materialReference(host: Host, width?: 1 | 3): z.ZodType {
+function materialReference(host: ReferenceHost, width?: 1 | 3): z.ZodType {
   const channels = width
     ? z.enum(compositionChannels.filter(c => c.length === width)).exactOptional()
     : channel
@@ -61,11 +64,12 @@ function materialReference(host: Host, width?: 1 | 3): z.ZodType {
     width ? z.strictObject({ node: id, channels }) : nodeRef,
     ...builtins(host, width),
     z.strictObject({ param: id, channels }),
-    ...(host === 'composition'
-      ? [z.strictObject({ stream: id, channels }), z.strictObject({ varying: id, channels })]
-      : []),
+    ...(host === 'bsdf' ? [] : [z.strictObject({ stream: id, channels })]),
+    ...(host === 'composition' ? [z.strictObject({ varying: id, channels })] : []),
   ])
 }
+
+export const vertexValue = z.union([f, vec2, vec3, vec4, materialReference('vertex')])
 
 const unit = z.string().min(1)
 export const expressionParameter = z.discriminatedUnion('type', [
@@ -142,7 +146,22 @@ function expressionSyntax(ref: z.ZodType, host: Host | 'lexical') {
           }),
         ]
       : []),
-    ...(host === 'composition' ? [z.strictObject({ scene: z.enum(['color', 'depth']), uv })] : []),
+    ...(host === 'composition'
+      ? [
+          z
+            .strictObject({
+              scene: z
+                .enum(['color', 'depth'])
+                .describe('Linear RGBA scene color or positive scene depth in meters.'),
+              uv: uv
+                .exactOptional()
+                .describe(
+                  'Screen UV with the origin at the top left. Omit to read the current fragment. An explicit depth UV requires a depth sampler.',
+                ),
+            })
+            .describe('Read scene data in the fragment stage.'),
+        ]
+      : []),
     callRef,
     z.strictObject({ op: z.enum(ops.unary), a: value }),
     z.strictObject({ op: z.enum(ops.binary), a: value, b: value }),

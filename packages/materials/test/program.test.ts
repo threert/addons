@@ -26,24 +26,19 @@ import {
 import { attribute, float, normalWorldGeometry, positionWorld, uniform, uv, vec3, vec4 } from 'three/tsl'
 import {
   INSTANCE_FORMAT,
-  MaterialProgramCache,
   blendStates,
   catalog,
-  createMaterial,
-  createMaterialProgram,
+  validatePreset,
   materialOutputs,
-  createMaterialProgramCache,
   describe,
-  floatInput,
   inspectMaterialProgram,
   materialContextPorts,
-  presetSchema,
   resolveInstance,
-  toPreset,
-  type MaterialContext,
-  type MaterialProgram,
-  type MaterialRenderOptions,
-} from '../src/index.ts'
+} from '@threert/materials/catalog'
+import { MaterialProgramCache, createMaterialProgram } from '@threert/materials/programs'
+import { floatInput } from '../src/program-inputs.ts'
+import { type MaterialContext, type MaterialProgram, type MaterialRenderOptions } from '@threert/materials'
+import { instantiate } from '../src/factory.ts'
 import { acquireSkinDiffusion } from '../src/skin-diffusion.ts'
 
 const host = (inputs: Record<string, Node> = {}): MaterialContext => ({
@@ -85,14 +80,14 @@ test('data entry points prepare all families without loading the renderer or sch
   assert.equal(specs.flatMap((s: MaterialProgram['spec']) => s.ports).length, 34)
   assert.equal(materialContextPorts.tint.mode, 'multiply')
   assert.equal(materialContextPorts.time.unit, 's')
-  assert.equal(presetSchema().oneOf.length, 7)
+  assert.equal(catalog.length, 7)
 })
 
 for (const { id: type } of catalog) {
   test(type + ' exposes compiled defaults, geometry, pass, resources and all dynamic bounds', () => {
     const descriptor = describe(type)
     const source = { type, inputs: {} }
-    const parent = createMaterial(source)
+    const parent = instantiate[type]({})
     const program = createMaterialProgram(source)
     const { spec } = program
     assert.equal(spec.family, type)
@@ -128,7 +123,7 @@ for (const { id: type } of catalog) {
       spec.ports,
       Object.keys(descriptor.parameters).filter(k => descriptor.parameters[k].animatable),
     )
-    assert.deepEqual(program.preset, toPreset(parent))
+    assert.deepEqual(program.preset, validatePreset(source))
     assert(Object.isFrozen(program) && Object.isFrozen(spec) && Object.isFrozen(spec.parameters))
     const inputs: Record<string, Node> = {}
     for (const [name, description] of Object.entries(descriptor.parameters)) {
@@ -160,7 +155,8 @@ for (const { id: type } of catalog) {
     const b = program.create(host(inputs))
     assert.notEqual(a, b)
     assert.notEqual(a.colorNode, b.colorNode)
-    assert.deepEqual(toPreset(a), program.preset)
+    for (const [key, value] of Object.entries(program.preset.inputs))
+      assert.deepEqual(Reflect.get(a, key), value)
     assert.equal(a.blending, energy ? CustomBlending : NoBlending)
     assert.equal(a.blendSrc, energy ? SrcAlphaFactor : OneFactor)
     assert.equal(a.blendSrcAlpha, OneFactor)
@@ -352,7 +348,7 @@ test('catalog variants follow shader branches, including preset-dependent views 
 test('context-provided world normals allow energy strips, native energy still needs geometry normals', () => {
   const source = { type: 'EnergyMaterial@1', inputs: {} }
   const options = { attributes: ['position', 'uv'] }
-  assert.throws(() => createMaterial(source, options.attributes), { code: 'MISSING_ATTRIBUTE' })
+  assert.throws(() => validatePreset(source, options.attributes), { code: 'MISSING_ATTRIBUTE' })
   for (const input of [source, { format: INSTANCE_FORMAT, base: source, layers: [] }]) {
     const { spec } = inspectMaterialProgram(input, options)
     assert.deepEqual(spec.requirements.outputs, materialOutputs)
@@ -391,7 +387,8 @@ test('sparse instances resolve before program construction and retain origin lab
     path: '/base/inputs/weaveAngle',
   })
   const material = p.create(host({ fiberSheen: uniform(0.8) }))
-  assert.deepEqual(toPreset(material), expected.preset)
+  for (const [key, value] of Object.entries(expected.preset.inputs))
+    assert.deepEqual(Reflect.get(material, key), value)
   assert(material.alphaToCoverage)
   material.dispose()
 })
@@ -450,7 +447,7 @@ test('validation rejects unknown options, invalid input ports and untyped host v
 })
 
 test('leases isolate resolved defaults and render state even for the same shader variant', () => {
-  const cache = createMaterialProgramCache()
+  const cache = new MaterialProgramCache()
   const dynamic = uniform(0.25)
   const ctx = host({ temperature: dynamic, crackWidth: attribute('vWidth', 'float') })
   const p = createMaterialProgram(lava)
@@ -503,7 +500,7 @@ test('leases isolate resolved defaults and render state even for the same shader
 })
 
 test('leases canonicalize property order and distinguish independent alpha, depth and side state', () => {
-  const cache = createMaterialProgramCache()
+  const cache = new MaterialProgramCache()
   const context = host()
   const render = { blend: blendStates.straight, depthBias: { factor: 0.5, units: 1 } }
   const get = (options: MaterialRenderOptions) =>
@@ -534,7 +531,7 @@ test('leases canonicalize property order and distinguish independent alpha, dept
 })
 
 test('changing an unbound default cannot reuse a material with stale uniforms', () => {
-  const cache = createMaterialProgramCache()
+  const cache = new MaterialProgramCache()
   const context = host()
   const programs = [0.2, 0.9, 0.2].map(temperature =>
     createMaterialProgram({ ...lava, inputs: { temperature } }),
@@ -553,7 +550,7 @@ test('changing an unbound default cannot reuse a material with stale uniforms', 
 })
 
 test('a host getter supplies exactly one node to the cache key and the shader graph', () => {
-  const cache = createMaterialProgramCache()
+  const cache = new MaterialProgramCache()
   const program = createMaterialProgram(lava)
   const context = host()
   let reads = 0
@@ -572,7 +569,7 @@ test('a host getter supplies exactly one node to the cache key and the shader gr
 })
 
 test('foreign factory and input getters supply the same nodes to the cache and the material', () => {
-  const cache = createMaterialProgramCache()
+  const cache = new MaterialProgramCache()
   const temperature = uniform(0.4)
   const context = host({ temperature })
   const reads = { create: 0, tint: 0, inputs: 0, temperature: 0 }

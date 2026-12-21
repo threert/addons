@@ -2,7 +2,13 @@ import { check, child } from '../error.ts'
 import { record } from '../source.ts'
 import type { CompiledEmitter, EffectProgram } from '../types.ts'
 import { outputsOf } from '../renderers/index.ts'
-import { additive, reorderable } from '../stateless/batch.ts'
+import {
+  queuePolicies,
+  reorderableQueue,
+  reorderable,
+  selectionBytes,
+  type QueuePolicies,
+} from '../stateless/batch.ts'
 import { outputDiagnostics } from '../compatibility.ts'
 import { DEFAULT_SIMULATION_HZ } from '../timing.ts'
 import { defaultMaxParticles, maxCandidates } from './limits.ts'
@@ -112,7 +118,7 @@ export function captureConcurrency(input: ConcurrencyPolicy): ConcurrencyPolicy 
 }
 
 interface Context {
-  readonly blockedQueues: ReadonlySet<number>
+  readonly queues: QueuePolicies
   readonly curveRows: number
   readonly population: ReadonlyMap<EffectProgram, number>
   readonly schedules: WeakMap<CompiledEmitter, Load>
@@ -122,31 +128,13 @@ interface Context {
  * switching any of them. A nested effect inherits the tightest candidate
  * budget of every root that can play it. */
 export function concurrencyContext(counts: ReadonlyMap<EffectProgram, number>, maxActivations = 8): Context {
-  const blockedQueues = new Set<number>(),
-    population = new Map<EffectProgram, number>()
+  const queues = queuePolicies(counts.keys())
+  const population = new Map<EffectProgram, number>()
   const totals = new Map<EffectProgram, number>()
   let curveRows = 0
   for (const p of counts.keys())
-    for (const layer of Object.values(p.layers)) {
-      const specs = p.materialPlan?.specs
-      if (layer.type === 'emitter') {
-        for (const [, output] of outputsOf(layer.settings)) {
-          curveRows += 4
-          const render = specs?.[output.material]?.render
-          if (
-            render &&
-            output.visible !== false &&
-            (!additive(render) || output.sort || output.shape.kind === 'trail')
-          )
-            blockedQueues.add(render.queue)
-        }
-      }
-      // Mirror the built-in mesh, arc and weapon-ribbon render queues.
-      if (layer.type === 'mesh') blockedQueues.add(2)
-      if (layer.type === 'arc') blockedQueues.add(10)
-      if (layer.type === 'ribbon')
-        blockedQueues.add(layer.settings ? specs![layer.settings.material].render.queue : 9)
-    }
+    for (const layer of Object.values(p.layers))
+      if (layer.type === 'emitter') curveRows += 4 * outputsOf(layer.settings).length
   function total(p: EffectProgram): number {
     const cached = totals.get(p)
     if (cached !== undefined) return cached
@@ -164,7 +152,7 @@ export function concurrencyContext(counts: ReadonlyMap<EffectProgram, number>, m
     for (const part of Object.values(p.parts)) propagate(part.program, limit)
   }
   for (const p of counts.keys()) propagate(p, total(p))
-  return { blockedQueues, curveRows, population, schedules: new WeakMap() }
+  return { queues, curveRows, population, schedules: new WeakMap() }
 }
 
 type Load = {
@@ -224,6 +212,10 @@ function load(
   return result
 }
 
+export function activePopulation(program: EffectProgram, key: string, layer: CompiledEmitter) {
+  return load(program, key, layer, 60).particles
+}
+
 type Work = Omit<ConcurrencyEstimate, 'score'>
 function vertex(plan: PoolExecutionPlan, layer: CompiledEmitter, n: number, load: Load): Work {
   const groups = plan.stateless!
@@ -236,7 +228,8 @@ function vertex(plan: PoolExecutionPlan, layer: CompiledEmitter, n: number, load
     groups.some(g => g.parameters.length) ||
     Object.values(layer.inputs ?? {}).some(v => typeof v === 'object' && ('param' in v || 'linear' in v))
   const fraction = dynamic ? 1 : Math.min(1, load.emissions)
-  const bytes = plan.commandBytes * load.launches * n * fraction + 16 * (batched ?? 0) * draws
+  const bytes =
+    plan.commandBytes * load.launches * n * fraction + selectionBytes(groups.length) * (batched ?? 0) * draws
   return { path: 'stateless', draws, submissions: 0, dispatches: 0, uploadBytes: Math.ceil(bytes) }
 }
 
@@ -372,7 +365,7 @@ function standard(
   for (const [, o] of outputsOf(layer.settings)) {
     if (o.visible === false) continue
     const material = p.materialPlan!.specs[o.material]
-    if (context?.blockedQueues.has(material.render.queue))
+    if (context && !reorderableQueue(context.queues.get(material.render.queue)))
       return 'Preserve the order of other draws in this render queue'
     if (
       outputDiagnostics(material, {

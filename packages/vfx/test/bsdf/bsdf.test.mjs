@@ -7,7 +7,7 @@ import { materialProgramSchema } from '@threert/authoring'
 import { materialBsdfSchema } from '@threert/authoring'
 import { link, report } from '@threert/authoring/link'
 import { MaterialTextures } from '@threert/materials'
-import { MaterialProgramCache } from '@threert/materials'
+import { MaterialProgramCache } from '@threert/materials/programs'
 import {
   BSDF_FORMAT,
   createBsdfProgram,
@@ -15,7 +15,7 @@ import {
   inspectBsdfProgram as inspect,
   prepareBsdfReference,
   evaluateBsdf,
-} from '@threert/materials'
+} from '@threert/materials/programs'
 
 const document = JSON.parse(readFileSync(new URL('WetMetal.library.json', import.meta.url), 'utf8'))
 const source = document.materials.WetMetal.source

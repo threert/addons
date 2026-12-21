@@ -1,11 +1,8 @@
 import * as T from 'three/webgpu'
 import { Fn, vec2, vec3, vec4 } from 'three/tsl'
-import {
-  blendStates,
-  materialRenderState,
-  distortScene,
-  type MaterialProgram,
-} from '../../src/webgpu/index.ts'
+import { blendStates, type MaterialProgram } from '@threert/vfx/webgpu'
+import { materialRenderState } from '@threert/vfx'
+import { distortScene } from '@threert/vfx/webgpu/runtime'
 import { definition } from '../bindings/fixture.ts'
 
 function spec(id: string) {

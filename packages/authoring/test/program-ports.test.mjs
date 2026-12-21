@@ -1,6 +1,6 @@
+import { project } from './projection.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import { z } from 'zod'
 import Ajv2020 from 'ajv/dist/2020.js'
 import {
@@ -16,10 +16,8 @@ import { snapshotSpec, compileDataRead } from '@threert/vfx'
 import { linkMaterialInputs } from '@threert/vfx/authoring'
 
 const ajv = new Ajv2020({ strict: true })
-const validate = name =>
-  ajv.compile(JSON.parse(readFileSync(new URL('../schemas/' + name + '.schema.json', import.meta.url))))
-const accepts = validate('material-program'),
-  binding = validate('binding')
+const accepts = ajv.compile(project(materialProgramSchema)),
+  binding = ajv.compile(project(materialBindingSchema))
 const scalar = {
   type: 'float',
   default: 0,

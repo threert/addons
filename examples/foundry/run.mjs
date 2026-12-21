@@ -1,6 +1,6 @@
 import { link } from '@threert/authoring/link'
 import { VfxPlayer } from '@threert/vfx'
-import library from './foundry.library.json' with { type: 'json' }
+import library from './library.ts'
 import { furnace } from './host.ts'
 
 export function runFoundry() {

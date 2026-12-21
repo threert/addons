@@ -1,13 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { spawnSync } from 'node:child_process'
-import { fileURLToPath } from 'node:url'
+import * as contracts from '@threert/authoring'
 import { z } from 'zod'
 import Ajv2020 from 'ajv/dist/2020.js'
 import { catalog, inspectMaterialProgram } from '@threert/materials/catalog'
 import { snapshotSpec } from '@threert/vfx'
-import { link, report, bindingSchemaFor } from '@threert/authoring/link'
+import { link, report } from '@threert/authoring/link'
 import {
   bindingsFor,
   librarySchema,
@@ -17,8 +16,7 @@ import {
 } from '@threert/authoring'
 
 const read = relative => JSON.parse(readFileSync(new URL(relative, import.meta.url), 'utf8'))
-const source = read('../../../examples/foundry/foundry.library.json')
-const schema = key => read('../schemas/' + key + '.schema.json')
+import source from '../../../examples/foundry/library.ts'
 const compiler = () => new Ajv2020({ strict: true })
 function checked(s) {
   const validate = compiler().compile(z.toJSONSchema(s, { io: 'input', reused: 'ref' }))
@@ -42,20 +40,22 @@ test('an inherited material, an effect module and a shared program survive one d
   assert.equal(result.effects.CoolingStone.bindings[0].source, 'curve')
   assert.deepEqual(result.effects.HeatedPair.resources.fields, ['furnace'])
   assert.deepEqual(result.effects.HeatedPair.resources.materials, ['plasma'])
-  assert(compiler().compile(schema('library'))(d))
+  assert(compiler().compile(z.toJSONSchema(contracts.librarySchema, { io: 'input', reused: 'ref' }))(d))
   assert(!librarySchema.safeParse({ ...d, effects: [...d.effects, d.effects[0]] }).success)
   d.effects[0].layers.cores.settings.output.material = 'different'
   assert.equal(linked.effects.get('HeatedPair').definition.layers.cores.settings.output.material, 'plasma')
 })
 test('all catalog ports and real game descriptors share the generated contract', () => {
-  const program = compiler().compile(schema('material-program'))
+  const program = compiler().compile(
+    z.toJSONSchema(contracts.materialProgramSchema, { io: 'input', reused: 'ref' }),
+  )
   const specs = Object.values(read('../../vfx/test/fixtures/samples/resources.json').materials)
   let ports = 0
   for (const { id } of catalog) {
     const { spec } = inspectMaterialProgram({ type: id, inputs: {} })
     specs.push(spec)
     ports += spec.ports.length
-    const check = compiler().compile(schema('bindings/' + id))
+    const check = compiler().compile(z.toJSONSchema(bindingsFor(spec), { io: 'input', reused: 'ref' }))
     const defaults = Object.fromEntries(spec.ports.map(k => [k, spec.parameters[k].default]))
     assert(check(defaults), JSON.stringify(check.errors))
     assert(
@@ -163,55 +163,11 @@ test('semantic diagnostics point back to the actual array index and binding', ()
   d.effects[1].layers.crust.settings.output.bindings.seed = 34
   assert.throws(() => link(d), { pointer: '/effects/1/layers/crust/settings/output/bindings/seed' })
 })
-test('CLI returns machine-readable plans, variant schemas and field diagnostics', () => {
-  function run(doc, ...options) {
-    return spawnSync(
-      process.execPath,
-      [fileURLToPath(new URL('../tools/link.mjs', import.meta.url)), '-', ...options],
-      { encoding: 'utf8', windowsHide: true, input: JSON.stringify(doc) },
-    )
-  }
-  const a = run(source)
-  assert.equal(a.status, 0, a.stderr)
-  assert.equal(JSON.parse(a.stdout).effects.HeatedPair.bindings[0].input, 'gain')
-  const b = run(source, '--bindings', 'plasma', '--effect', 'HeatedPair')
-  assert.equal(b.status, 0, b.stderr)
-  const check = compiler().compile(JSON.parse(b.stdout))
-  assert(check({ rimPower: { param: 'falloff' } }))
-  assert(!check({ gain: { param: 'falloff' } }))
-  const typo = structuredClone(source)
-  typo.materials.plasma.source.inputs['oops/~'] = 1
-  assert.equal(JSON.parse(run(typo).stderr).errors[0].pointer, '/materials/plasma/source/inputs/oops~1~0')
-  const incomplete = {
-    materials: { ...source.materials, unfinished: {} },
-    effects: [{ id: 'HeatedPair', params: source.effects[0].params }],
-  }
-  const partial = run(incomplete, '--bindings', 'plasma', '--effect', 'HeatedPair', '--output', 'pool')
-  assert.equal(partial.status, 0, partial.stderr)
-  const pool = compiler().compile(JSON.parse(partial.stdout))
-  assert(pool({ rimPower: { param: 'falloff' }, gain: { field: 'heat' } }))
-  assert(!pool({ gain: { table: 'palette', column: 'fuel' } }))
-  assert.throws(() => link(incomplete))
-  assert.equal(run(source, '--bindings', 'plasma', '--output', 'unknown').status, 1)
-  assert(
-    !bindingSchemaFor({ materials: source.materials }, { bindings: 'plasma', output: 'ribbon' }).safeParse({
-      gain: { attribute: 'energy' },
-    }).success,
-  )
-  const bad = structuredClone(source)
-  bad.effects[0].params.falloff.unit = 'm'
-  const c = run(bad)
-  assert.equal(c.status, 1)
-  assert.equal(
-    JSON.parse(c.stderr).errors[0].pointer,
-    '/effects/0/layers/cores/settings/output/bindings/rimPower/param',
-  )
-})
 test('material examples use the same library format, including fabric and temperature curves', () => {
   for (const name of ['satin-finish', 'cooling-rock']) {
     const doc = read('./fixtures/' + name + '.library.json')
     const output = report(link(doc))
-    assert(compiler().compile(schema('library'))(doc))
+    assert(compiler().compile(z.toJSONSchema(contracts.librarySchema, { io: 'input', reused: 'ref' }))(doc))
     const { bindings } = Object.values(output.effects)[0]
     assert.equal(bindings.length, name === 'satin-finish' ? 3 : 1)
     assert(bindings.every(b => b.source === 'curve'))

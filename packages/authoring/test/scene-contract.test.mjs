@@ -1,6 +1,6 @@
+import { project } from './projection.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import { z } from 'zod'
 import Ajv2020 from 'ajv/dist/2020.js'
 import {
@@ -12,9 +12,7 @@ import {
 import { snapshotSpec } from '@threert/vfx'
 
 const ajv = new Ajv2020({ strict: true })
-const accepts = ajv.compile(
-  JSON.parse(readFileSync(new URL('../schemas/material-program.schema.json', import.meta.url))),
-)
+const accepts = ajv.compile(project(materialProgramSchema))
 const amount = {
   type: 'float',
   unit: 'ratio',

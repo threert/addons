@@ -123,7 +123,11 @@ export function preparePoint(plan: BsdfPlan, sample: BsdfSample, reader?: BsdfTe
       inputs: { ...host, view, normal },
       sample,
     })
-    const { scalar, vector: read } = bsdfControls<number, RGB>(plan, {
+    const {
+      scalar,
+      vector: read,
+      medium,
+    } = bsdfControls<number, RGB>(plan, {
       constant: x => x,
       constantRGB: c => c,
       scalar: (operand, lo, hi) => clamp(evaluate(operand) as number, lo, hi),
@@ -176,6 +180,7 @@ export function preparePoint(plan: BsdfPlan, sample: BsdfSample, reader?: BsdfTe
             base: source,
             merged: active.slice(0, plan.merged.length),
             amount: scalar(plan.base.transmission ?? 0),
+            media: plan.base.media?.map(medium),
             thickness: scalar(plan.base.thickness ?? 0, 'thickness'),
             attenuationColor: read(plan.base.attenuationColor ?? [1, 1, 1]),
             attenuationDistance: scalar(plan.base.attenuationDistance ?? 0, 'attenuationDistance'),

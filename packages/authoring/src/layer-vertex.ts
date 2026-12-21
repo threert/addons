@@ -17,7 +17,7 @@ function checkWidth(value: unknown, width: number, context: z.RefinementCtx) {
 function literalWidth(field: string, name: string, width: number) {
   const literal = width === 1 ? { type: 'number' } : { type: 'array', minItems: width, maxItems: width }
   return conditional(
-    { type: 'object', properties: { [field]: { const: name } } },
+    { type: 'object', properties: { [field]: { const: name } }, required: [field] },
     { type: 'object', properties: { value: { anyOf: [{ type: 'object' }, literal] } } },
   )
 }
@@ -40,19 +40,26 @@ export function vertexSchema(value: z.ZodType) {
     })
   const varying = z
     .strictObject({
-      type: z.enum(['float', 'vec2', 'vec3', 'vec4']),
+      type: z
+        .enum(['float', 'vec2', 'vec3', 'vec4'])
+        .exactOptional()
+        .describe('Inferred from value. Supply a type to check the output width explicitly.'),
       interpolation: z
         .enum(interpolationModes)
         .exactOptional()
         .describe('Defaults to perspective-correct interpolation.'),
       value,
     })
-    .superRefine((entry, context) => checkWidth(entry.value, widths[entry.type], context))
+    .superRefine((entry, context) => {
+      if (entry.type !== undefined) checkWidth(entry.value, widths[entry.type], context)
+    })
     .meta({ allOf: Object.entries(widths).map(([type, width]) => literalWidth('type', type, width)) })
   return z
     .strictObject({
       displacement: displacement.exactOptional(),
-      varyings: nonemptyNames(varying).exactOptional(),
+      varyings: nonemptyNames(varying)
+        .exactOptional()
+        .describe('Named vertex outputs. Read them from the fragment stage with a varying reference.'),
     })
     .refine(entry => Object.keys(entry).length > 0, 'The vertex stage requires at least one output.')
     .meta({

@@ -23,6 +23,8 @@ import { MaterialError } from '../parameters.ts'
 import { declaredType } from '../program-inputs.ts'
 import type { Reflector, ScatteringStack } from './lighting.ts'
 import { bsdfLimits } from './plan.ts'
+import type { OpticalMedium } from './controls.ts'
+import { traceMediaNodes } from './media-tsl.ts'
 
 type F = Node<'float'>
 type V = Node<'vec3'>
@@ -43,6 +45,8 @@ export interface BsdfTransmissionNodes {
   attenuationColor: V
   attenuationDistance: F
   dispersion?: F
+  media?: readonly OpticalMedium<F, V>[]
+  scatter?: boolean
   sample?: BsdfBackdropSampler
 }
 
@@ -108,33 +112,42 @@ function sampleVolume(path: BsdfTransmissionNodes, n: V, mu: F) {
     // speculative GPU sample finite even for an exactly antiparallel ray.
     const direction = mu.greaterThan(0).select(refractedRay, view.negate())
     const ray = direction.transformDirection(cameraWorldMatrix).mul(extent)
-    const clip = cameraProjectionMatrix.mul(cameraViewMatrix.mul(vec4(position.add(ray), 1)))
+    const pathMedia = path.media && traceMediaNodes(path.media, n, view, mu, eta, path.scatter ?? false)
+    const offset = pathMedia ? ray.add(cameraWorldMatrix.mul(vec4(pathMedia.offset, 0)).xyz) : ray
+    const clip = cameraProjectionMatrix.mul(cameraViewMatrix.mul(vec4(position.add(offset), 1)))
     // Use a delta so viewport offsets, camera jitter and orthographic views
     // preserve the current pixel exactly for a zero-thickness sheet.
     const delta = clip.xy.div(clip.w.max(1e-7)).sub(ndc).mul(pixels)
     const q = clip.w.greaterThan(1e-7).select(screenUV.add(delta), screenUV).saturate()
     const lod = maxLevel.mul(path.base.roughness).mul(eta.sub(1).mul(2).saturate())
-    let light: V
-    if (sample) {
-      // A depth-aware sampler can reuse q dozens of times in one shader.
-      // Give Three a typed boundary instead of inferring its type by walking
-      // the entire normal, dispersion and projection graph for every tap.
-      const rgba = sample(Fn(() => q, 'vec2')().toVar(), Fn(() => lod, 'float')().toVar())
-      const type = declaredType(rgba)
-      if (!rgba?.isNode || (type && type !== 'vec4')) {
-        throw new MaterialError(
-          'INVALID_SAMPLER',
-          '/context/sceneColor',
-          type ?? typeof rgba,
-          'vec4',
-          'The scene sampler must return a linear RGBA node.',
-        )
+    function backdrop(level: F): V {
+      if (sample) {
+        // A depth-aware sampler can reuse q dozens of times in one shader.
+        // Give Three a typed boundary instead of inferring its type by walking
+        // the entire normal, dispersion and projection graph for every tap.
+        const rgba = sample(Fn(() => q, 'vec2')().toVar(), Fn(() => level, 'float')().toVar())
+        const type = declaredType(rgba)
+        if (!rgba?.isNode || (type && type !== 'vec4')) {
+          throw new MaterialError(
+            'INVALID_SAMPLER',
+            '/context/sceneColor',
+            type ?? typeof rgba,
+            'vec4',
+            'The scene sampler must return a linear RGBA node.',
+          )
+        }
+        return Fn(() => rgba, 'vec4')().toVar().rgb
       }
-      light = Fn(() => rgba, 'vec4')().toVar().rgb
-    } else {
       const maxMip = screenSize.x.max(screenSize.y).log2().floor().sub(1e-4).max(0)
-      const texel = textureBicubicLevel(viewportOpaqueMipTexture(q), lod.min(maxMip))
-      light = (texel as unknown as Node<'vec4'>).rgb
+      const texel = textureBicubicLevel(viewportOpaqueMipTexture(q), level.min(maxMip))
+      return (texel as unknown as Node<'vec4'>).rgb
+    }
+    let light = backdrop(lod)
+    if (pathMedia) {
+      light = light.mul(pathMedia.direct)
+      // All forward scatter shares one broad backdrop footprint per ray.
+      if (pathMedia.scattered)
+        light = light.add(backdrop(lod.max(maxLevel.mul(0.5))).mul(pathMedia.scattered))
     }
     const ratio = distance.greaterThan(0).select(ray.length().div(distance.max(1e-20)).min(1e20), float(0))
     // Preserve both the zero-length identity and a perfectly absorbing channel.

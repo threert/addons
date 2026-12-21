@@ -1,4 +1,5 @@
 import { number as f, vector } from './ir.ts'
+import { movingCast } from '../sampling/moving.ts'
 import type { PoolPlan } from './plan.ts'
 
 /** Generate force application in exactly the authored order. Dynamic source
@@ -46,8 +47,11 @@ export function collision(plan: PoolPlan) {
   const coefficients = plan.contact
     ? `vec4f(${vector(plan.contact.normal)},${f(plan.contact.offset ?? 0)})`
     : `floats(words[2].w+${plan.bindings.length}u)`
-  const begin = plane
-    ? `
+  const moving = plan.movingSurface
+  const begin = moving
+    ? movingCast(moving.kind, !!plan.motionColumns)
+    : plane
+      ? `
     let coefficients=${coefficients};
     let n=coefficients.xyz;
     let offset=coefficients.w;
@@ -60,8 +64,8 @@ export function collision(plan: PoolPlan) {
       let segment=dt*fraction;
       let whereHit=x+(next-x)*fraction;
       let hit=whereHit-n*(dot(whereHit,n)-offset);`
-    : plan.sdf
-      ? `
+      : plan.sdf
+        ? `
     let accelerationLoss=previousVelocity-v;
     var castStart=x;
     var elapsed=0.;
@@ -77,23 +81,27 @@ export function collision(plan: PoolPlan) {
       elapsed+=(dt-elapsed)*impact.fraction;
       let segment=elapsed;
       let hit=impact.point;`
-      : `
+        : `
     let impact=depthSweep(x,next,select(vec3f(0.),p.ns.xyz,(p.identity.w&HIT)!=0u));
     if(impact.w<=1.){
       let n=impact.xyz;
       let vn=dot(v,n);
       let segment=dt*impact.w;
       let hit=x+(next-x)*impact.w;`
-  const end = plane
+  const end = moving
     ? `
+      ${stop ? '' : 'if(dot(v-carrier,n)>1.e-8){p.identity.w&=~TOUCHING;}'}
+    }else{p.identity.w&=~TOUCHING;}`
+    : plane
+      ? `
     }else if(d1<0.){
       next-=n*d1;
     }
     if(dot(next,n)-offset>1.e-6){
       p.identity.w&=~TOUCHING;
     }`
-    : plan.sdf
-      ? `
+      : plan.sdf
+        ? `
       ${
         c.response === 'kill'
           ? ''
@@ -108,7 +116,7 @@ export function collision(plan: PoolPlan) {
       if(segment>=dt||all(v==vec3f(0.))){break;}`
       }
     }`
-      : `
+        : `
       ${stop ? '' : 'if(dot(v,n)>1.e-6){p.identity.w&=~TOUCHING;}'}
     }else{p.identity.w&=~TOUCHING;}`
   return `${begin}
@@ -132,13 +140,13 @@ export function collision(plan: PoolPlan) {
           : stop
             ? `
       p.identity.w|=REST;
-      v=vec3f(0.);
-      next=hit;`
+      v=${moving ? 'carrier' : 'vec3f(0.)'};
+      next=${moving ? 'hit+carrier*(dt-segment)' : 'hit'};`
             : `
-      let tangent=v-n*vn;
+      let tangent=${moving ? 'v-carrier' : 'v'}-n*vn;
       let bounce=max(0.,-vn)*${f(bounce)};
       let support=max(0.,dot(${plan.sdf ? 'accelerationLoss' : 'previousVelocity-v'},n));
-      v=tangent*(1.-${f(c.friction ?? 0)})+n*(max(0.,vn)+select(0.,bounce,bounce>support));
+      v=${moving ? 'carrier+' : ''}tangent*(1.-${f(c.friction ?? 0)})+n*(max(0.,vn)+select(0.,bounce,bounce>support));
       next=hit+v*(dt-segment);`
       }
     ${end}`

@@ -409,7 +409,14 @@ function visit(
                   statelessGeometry: kind,
                   launch: {
                     parameters: group.parameters,
-                    shader: statelessShader(group, layer, o, !!residency.seekable, residency.batchSlots),
+                    shader: statelessShader(
+                      group,
+                      layer,
+                      o,
+                      !!residency.seekable,
+                      residency.batchSlots,
+                      groups.length > 1,
+                    ),
                   },
                   site: {
                     ...source,

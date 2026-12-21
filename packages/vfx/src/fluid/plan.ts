@@ -1,7 +1,7 @@
 import { check, child, EffectError, fail } from '../error.ts'
 import { freeze, record, snapshot } from '../source.ts'
 import { planSimulationStages } from '../stages/index.ts'
-import type { FluidBox, FluidInputs, FluidOptions, FluidPlan, FluidVector } from './types.ts'
+import type { FluidBox, FluidCombustion, FluidInputs, FluidOptions, FluidPlan, FluidVector } from './types.ts'
 
 const root = '/fluid',
   zero: FluidVector = [0, 0, 0]
@@ -27,6 +27,8 @@ const fields = [
   'emissionDissipation',
   'buoyancy',
   'weight',
+  'vorticityConfinement',
+  'combustion',
   'maxVelocity',
   ...frameKeys,
 ]
@@ -67,18 +69,44 @@ function box(b: FluidBox, p: string) {
     )
 }
 
-function inputs(data: FluidInputs, p: string, maxSources: number, maxObstacles: number) {
+function reaction(data: FluidCombustion | undefined) {
+  if (data === undefined) return
+  const p = root + '/combustion'
+  const defaults = {
+    burnRate: 3,
+    ignitionTemperature: 0.2,
+    fuelDissipation: 0,
+    heatYield: 1,
+    smokeYield: 0.5,
+    emissionYield: 2,
+  }
+  record(data as unknown, p, Object.keys(defaults))
+  const result = { ...defaults, ...data }
+  for (const [key, value] of Object.entries(result)) number(value, child(p, key), 0, 1e4)
+  return result
+}
+
+function inputs(data: FluidInputs, p: string, maxSources: number, maxObstacles: number, burning: boolean) {
   const { wind = zero, sources = [], obstacles = [] } = data
   vector(wind, p + '/wind', -1e4, 1e4)
   check(sources.length <= maxSources, p + '/sources', 'source capacity exceeded')
   check(obstacles.length <= maxObstacles, p + '/obstacles', 'obstacle capacity exceeded')
   for (const [i, source] of sources.entries()) {
     const s = child(p + '/sources', i)
-    record(source as unknown, s, ['position', 'radius', 'velocity', 'density', 'temperature', 'emission'])
+    record(source as unknown, s, [
+      'position',
+      'radius',
+      'velocity',
+      'density',
+      'temperature',
+      'emission',
+      'fuel',
+    ])
+    check(source.fuel === undefined || burning, s + '/fuel', 'fuel requires combustion settings')
     vector(source.position, s + '/position')
     number(source.radius, s + '/radius', 1e-5, 1e6)
     if (source.velocity !== undefined) vector(source.velocity, s + '/velocity', -1e4, 1e4)
-    for (const key of ['density', 'temperature', 'emission'] as const) {
+    for (const key of ['density', 'temperature', 'emission', 'fuel'] as const) {
       if (source[key] !== undefined) number(source[key], s + '/' + key, 0, 1e4)
     }
   }
@@ -90,18 +118,36 @@ function inputs(data: FluidInputs, p: string, maxSources: number, maxObstacles: 
   return { wind, sources, obstacles }
 }
 
-function schedule(size: FluidVector, cells: number, iterations: number) {
+function schedule(size: FluidVector, cells: number, iterations: number, vortices: boolean) {
   return planSimulationStages(
     {
       resources: {
         mask: { kind: 'grid', size, format: 'u32' },
         state: { kind: 'buffer', length: cells * 8, format: 'f32' },
+        ...(vortices ? { curl: { kind: 'buffer', length: cells * 4, format: 'f32' } as const } : {}),
         divergence: { kind: 'grid', size, format: 'f32' },
         pressure: { kind: 'grid', size, format: 'f32' },
       },
       sequence: [
         { id: 'walls', kernel: 'walls', iterate: 'mask', writes: ['mask'] },
-        { id: 'advect', kernel: 'advect', iterate: 'mask', reads: ['mask', 'state'], writes: ['state'] },
+        {
+          id: 'advect',
+          kernel: 'advect',
+          iterate: 'mask',
+          reads: ['mask', 'state'],
+          writes: vortices ? ['state', 'curl'] : ['state'],
+        },
+        ...(vortices
+          ? [
+              {
+                id: 'confine',
+                kernel: 'confine',
+                iterate: 'mask',
+                reads: ['mask', 'state', 'curl'],
+                writes: ['state'],
+              },
+            ]
+          : []),
         {
           id: 'diverge',
           kernel: 'diverge',
@@ -149,6 +195,7 @@ export function planFluid(options: FluidOptions): FluidPlan {
     emissionDissipation = 2,
     buoyancy = 1,
     weight = 0.05,
+    vorticityConfinement = 0,
     maxVelocity = 32,
   } = data
   check(format === 'threert.fluid/1', root + '/format', 'expected threert.fluid/1')
@@ -182,11 +229,13 @@ export function planFluid(options: FluidOptions): FluidPlan {
     emissionDissipation,
     buoyancy,
     weight,
+    vorticityConfinement,
   })) {
     number(value, root + '/' + key, 0, 1e4)
   }
-  const defaults = inputs(data, root, maxSources, maxObstacles)
-  const stages = schedule(resolution, cells, pressureIterations)
+  const combustion = reaction(data.combustion)
+  const defaults = inputs(data, root, maxSources, maxObstacles, !!combustion)
+  const stages = schedule(resolution, cells, pressureIterations, vorticityConfinement > 0)
   const controlBytes = 16 * (3 + 3 * maxSources + 2 * maxObstacles)
   const textureBytes = cells * 8,
     readbackBytes = cells * 40
@@ -215,6 +264,8 @@ export function planFluid(options: FluidOptions): FluidPlan {
     emissionDissipation,
     buoyancy,
     weight,
+    vorticityConfinement,
+    ...(combustion && { combustion }),
     maxVelocity,
     ...defaults,
     stages,
@@ -244,6 +295,7 @@ export function advance(plan: FluidPlan, frame: number, dt: number, changes: Flu
     root + '/inputs',
     plan.maxSources,
     plan.maxObstacles,
+    !!plan.combustion,
   )
   const step = substeps ? Math.fround(dt / substeps) : 0
   const decay = [
@@ -260,6 +312,8 @@ export function advance(plan: FluidPlan, frame: number, dt: number, changes: Flu
     )
   }
   const boxes = obstacles.map(b => ({ min: boundary(b.min), max: boundary(b.max) }))
-  return { substeps, step, wind, sources, obstacles: boxes, decay }
+  const fuelDecay = plan.combustion ? Math.fround(Math.exp(-plan.combustion.fuelDissipation * step)) : 1
+  const burn = plan.combustion ? Math.fround(-Math.expm1(-plan.combustion.burnRate * step)) : 0
+  return { substeps, step, wind, sources, obstacles: boxes, decay, fuelDecay, burn }
 }
 export type FluidStep = ReturnType<typeof advance>

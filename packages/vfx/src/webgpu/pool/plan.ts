@@ -1,6 +1,6 @@
 import { DEFAULT_SIMULATION_HZ } from '../../timing.ts'
 import { check, child } from '../../error.ts'
-import { surfaceLimit } from '../../surfaces/device.ts'
+import { defaultPoolSteps, isPrimitive, motionRows, surfaceLimit } from '../../surfaces/device.ts'
 import { hostPlane } from '../../surfaces/static.ts'
 import { readSdf, readSpawn } from '../sampling/pool.ts'
 import { freeze, record, snapshot } from '../../source.ts'
@@ -136,6 +136,7 @@ export function planPool(options: GpuParticlePoolOptions) {
     'commandCapacity',
     'behaviors',
     'plane',
+    'movingSurface',
     'depth',
     'fieldTypes',
     'fields',
@@ -181,7 +182,7 @@ export function planPool(options: GpuParticlePoolOptions) {
     hz = DEFAULT_SIMULATION_HZ,
     commandCapacity = 256,
     eventCapacity = 0,
-    maxStepsPerUpdate = 512,
+    maxStepsPerUpdate = defaultPoolSteps,
     maxFields = 64,
     fieldTypes = {},
     fields = [],
@@ -215,8 +216,30 @@ export function planPool(options: GpuParticlePoolOptions) {
   const depth = data.depth
   const spawn = 'spawn' in options ? readSpawn(sampler) : undefined
   const sdf = 'sdf' in options ? readSdf(distance) : undefined
-  const captured = options[hostPlane]
-  if (captured) {
+  const movingSurface = data.movingSurface
+  if ('movingSurface' in data) {
+    const path = '/pool/movingSurface'
+    record(movingSurface as unknown, path, [
+      'surface',
+      'kind',
+      'response',
+      'once',
+      'maxSurfaceSpeed',
+      'friction',
+      'restitution',
+    ])
+    check(
+      movingSurface && !options[hostPlane] && !contact && !sdf && !depth,
+      path,
+      'choose one contact surface',
+    )
+    check(isPrimitive(movingSurface.kind), path + '/kind', 'expected plane, sphere or box')
+    name(movingSurface.surface, path + '/surface')
+    if ('maxSurfaceSpeed' in movingSurface) positive(movingSurface.maxSurfaceSpeed, path + '/maxSurfaceSpeed')
+    response(movingSurface, path)
+  }
+  const captured = options[hostPlane] ?? movingSurface
+  if (captured && !movingSurface) {
     check(!contact && !sdf && !depth, '/pool/plane', 'choose one contact surface')
     response(captured, '/pool/plane')
   }
@@ -336,7 +359,7 @@ export function planPool(options: GpuParticlePoolOptions) {
     trajectory: path,
     motionColumns: motionCount,
     wake: !path && profile?.motion.sweep?.kind === 'wake',
-    bindings: bindings.length + Number(!!captured),
+    bindings: bindings.length + (movingSurface ? motionRows * maxStepsPerUpdate : Number(!!captured)),
     attributes: emitter.init.length,
     reads: materialReads.length,
     authored: !!profile,
@@ -378,6 +401,7 @@ export function planPool(options: GpuParticlePoolOptions) {
     motionColumns: motionCount,
     attachment: options[attachment],
     captured,
+    movingSurface,
     path,
     frame,
     control,

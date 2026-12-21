@@ -6,7 +6,7 @@ import {
   inspectMaterialVariants,
   planMaterialVariants,
 } from '../../src/index.ts'
-import { createProgramResources, createRenderer } from '../../src/webgpu/index.ts'
+import { createProgramResources, createRenderer } from '@threert/vfx/webgpu'
 import { program, definition, probe } from '../bindings/fixture.ts'
 
 const { spec } = program()

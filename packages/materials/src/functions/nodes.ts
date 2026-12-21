@@ -57,13 +57,6 @@ export function swirlUV(uv: UV, opts?: FunctionOptions<'swirlUV'>): Node<'vec2'>
   return r.lessThan(radius).select(center.add(rotated), position)
 }
 
-/** Scroll and distort without wrapping. Sampling at the returned coordinates
- * moves the visible pattern in the direction of velocity. */
-export function flowUV(uv: UV, opts?: FunctionOptions<'flowUV'>): Node<'vec2'> {
-  const { time, velocity, warp, strength } = options('flowUV', opts)
-  return argument('uv', 'vec2', uv).sub(velocity.mul(time)).add(warp.mul(strength))
-}
-
 /** x = retained coverage, y = inner edge coverage. The same field sample drives
  * both channels. Width zero disables emission without changing coverage. */
 export function dissolveEdge(field: Scalar, opts?: FunctionOptions<'dissolveEdge'>): Node<'vec2'> {

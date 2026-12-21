@@ -3,8 +3,19 @@ import { id, record } from '../source.ts'
 import type { ExecutionCapabilities } from '../execution/index.ts'
 import type { EffectProgram, Vec3 } from '../types.ts'
 
-/** Host geometry consumed by device pools. A plane uses the play snapshot. */
-export type GpuSurfaceLayout = Readonly<Record<string, 'sdf' | 'skin' | 'plane'>>
+export type MovingPrimitive = 'plane' | 'sphere' | 'box'
+export interface MovingLayout {
+  readonly surface: string
+  readonly kind: MovingPrimitive
+  readonly maxSurfaceSpeed?: number
+}
+export const motionRows = 3
+export const defaultPoolSteps = 512
+/** Host geometry consumed by device pools. Static planes use the play snapshot. */
+export type GpuSurfaceLayout = Readonly<Record<string, 'sdf' | 'skin' | MovingPrimitive>>
+export function isPrimitive(value: unknown): value is MovingPrimitive {
+  return value === 'plane' || value === 'sphere' || value === 'box'
+}
 
 export function validateSurfaceLayout(layout?: GpuSurfaceLayout, depth?: readonly string[]) {
   if (layout === undefined) return
@@ -12,7 +23,11 @@ export function validateSurfaceLayout(layout?: GpuSurfaceLayout, depth?: readonl
   for (const [key, kind] of Object.entries(layout)) {
     const path = child('/gpuSurfaces', key)
     id(key, path)
-    check(kind === 'sdf' || kind === 'skin' || kind === 'plane', path, 'expected sdf, skin or plane')
+    check(
+      kind === 'sdf' || kind === 'skin' || isPrimitive(kind),
+      path,
+      'expected sdf, skin, plane, sphere or box',
+    )
     check(!depth?.includes(key), path, 'the same surface cannot supply depth and another receiver')
   }
 }
@@ -56,6 +71,7 @@ export function planSurfaces(
     depth: string | undefined,
     ownedBytes = 0
   let hostPlane: string | undefined
+  let movingSurface: MovingLayout | undefined
   let issue: { pointer: string; reason: string } | undefined
   const reject = (pointer: string, reason: string) => {
     issue ??= { pointer, reason }
@@ -69,7 +85,21 @@ export function planSurfaces(
   if (sim?.contact) {
     const id = sim.contact.surface,
       source = definitions?.[id]
-    if (source?.kind === 'sdf' && source.shape === 'volume') {
+    if (sim.contact.continuous) {
+      const kind = layout?.[id]
+      if (source?.kind === 'host' && source.dynamic && isPrimitive(kind)) {
+        const { maxSurfaceSpeed } = sim.contact
+        movingSurface = Object.freeze({
+          surface: id,
+          kind,
+          ...(maxSurfaceSpeed !== undefined && { maxSurfaceSpeed }),
+        })
+      } else
+        reject(
+          base + '/contact/surface',
+          'continuous GPU contact requires a dynamic host plane, sphere or box in gpuSurfaces',
+        )
+    } else if (source?.kind === 'sdf' && source.shape === 'volume') {
       const at = child('/surfaces', id)
       if (Math.max(...source.dimensions) > (c.maxTextureDimension3D ?? 2048))
         reject(at + '/dimensions', 'distance volume exceeds the device texture dimensions')
@@ -88,5 +118,5 @@ export function planSurfaces(
   }
   if (!surfaceLimit(!!sdf, !!skin, !!depth, c))
     reject('/pool/device', 'insufficient device surface texture bindings')
-  return { skin, sdf, depth, hostPlane, ownedBytes, issue }
+  return { skin, sdf, depth, hostPlane, movingSurface, ownedBytes, issue }
 }

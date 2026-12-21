@@ -26,6 +26,7 @@ import {
 import { createVolumeUniforms, volumeFragment, type VolumeField } from './march.ts'
 
 export * from './profile.ts'
+export * from './reference.ts'
 export type { VolumeField } from './march.ts'
 
 /** Borrow a normalized, half or floating-point grid. Hardware filtering follows

@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { execFileSync } from 'node:child_process'
-import { fileURLToPath } from 'node:url'
 import Ajv2020 from 'ajv/dist/2020.js'
 import { z } from 'zod'
 import { materialPresetSchema, materialInstanceSchema } from '../src/material.ts'
@@ -9,7 +8,6 @@ import {
   catalog,
   inspectMaterialProgram,
   INSTANCE_FORMAT,
-  presetSchema,
   resolveInstance,
   validatePreset,
 } from '@threert/materials/catalog'
@@ -57,20 +55,11 @@ function instance(raw, valid) {
   }
 }
 
-test('2020-12 projections are strict and the independent catalog ships the exact generated preset schema', () => {
+test('2020-12 projections are strict for the authoring contracts', () => {
   for (const d of [presetDocument, instanceDocument]) {
     assert.equal(d.$schema, 'https://json-schema.org/draft/2020-12/schema')
     assert.deepEqual(JSON.parse(JSON.stringify(d)), d)
   }
-  assert.deepEqual(presetSchema(), presetDocument)
-  const first = presetSchema()
-  first.oneOf[0].title = 'changed'
-  assert.deepEqual(presetSchema(), presetDocument)
-  assert.throws(() => presetSchema('UnknownMaterial@1'), { code: 'UNKNOWN_MATERIAL' })
-  execFileSync(process.execPath, [
-    fileURLToPath(new URL('../tools/material.mjs', import.meta.url)),
-    '--check',
-  ])
 })
 
 test('authoring can run without Three.js and the standalone runtime catalog loads neither Three.js nor Zod', () => {
@@ -84,7 +73,7 @@ test('authoring can run without Three.js and the standalone runtime catalog load
       return next(id, context)
     } })
     const m = await import(${JSON.stringify(runtime)})
-    if (m.presetSchema().oneOf.length !== m.catalog.length) throw Error('schema drift')
+    if (!m.catalog.length) throw Error('empty catalog')
     checkingRuntime = false
     const a = await import(${JSON.stringify(authoring)})
     a.materialPresetSchema.parse({type:'RockMaterial@1',inputs:{}})
@@ -126,7 +115,7 @@ for (const { id: type, parameters } of catalog) {
     type + ' sparse and full presets, all boundaries, enums, inherited and invalid layer overrides',
     () => {
       const base = { type, inputs: {} }
-      const selected = presetSchema(type)
+      const selected = { oneOf: presetDocument.oneOf.filter(x => x.properties.type.const === type) }
       assert.equal(selected.oneOf.length, 1)
       const branch = selected.oneOf[0]
       assert.equal(branch.properties.type.const, type)

@@ -8,31 +8,12 @@ import { buildLayers } from './tsl.ts'
 import { evaluateExpressions } from './expression-runtime.ts'
 
 export type * from './plan.ts'
-export {
-  COMPOSITION_FORMAT,
-  COMPOSITION_ASSET_FORMAT,
-  compositionAssetKinds,
-  compositionLimits,
-  compositionInputs,
-  compositionChannels,
-  surfaceAttributes,
-  unlitAttributes,
-  iridescenceThicknessBounds,
-  compositionFunctions,
-  compositionOperators,
-  displacementSpaces,
-  interpolationModes,
-  inspectCompositionProgram,
-  validateCompositionAssets,
-} from './plan.ts'
 export { createCompositionProgram, type CompositionProgram } from './factory.ts'
 export { createCompositionMeshMaterial, type CompositionMeshOptions } from './mesh.ts'
 
 export interface CompositionStack extends LayerStack<string> {
   readonly order: readonly string[]
 }
-
-export { createCompositionLibrary, type CompositionLibrary } from '../library.ts'
 
 /** Decorate a borrowed glTF material using the same authored PBR surface
  * functions. The source retains its draw state, tint and alpha. All variants

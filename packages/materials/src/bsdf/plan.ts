@@ -24,6 +24,9 @@ export { bsdfOperand, type BsdfExpressionPlan, type BsdfNode, type BsdfReference
 export const BSDF_FORMAT = 'threert.material-bsdf/1'
 export const bsdfLimits = Object.freeze({
   lobes: 8,
+  media: 4,
+  minMediumIor: 0.4,
+  scatteringPerMm: 10000,
   ior: 3,
   thicknessMm: 1000,
   absorptionPerMm: 10000,
@@ -87,8 +90,19 @@ export interface BsdfSurface extends BsdfFrame {
   /** Relative to the incident medium. Defaults to 1.5. */
   readonly ior?: BsdfScalar
 }
-/** A single dielectric path through the substrate, before any mix or coat.
- * The transmitting IOR is in [1, 2.5]. The reflective-only maximum stays 3. */
+/** A plane-parallel region after the substrate, in physical millimeters.
+ * Indices use the same incident medium as the substrate, so water-to-air
+ * transitions can use a relative index below one. */
+export interface BsdfMedium {
+  readonly id: string
+  readonly ior: BsdfScalar
+  readonly thicknessMm: BsdfScalar
+  readonly absorptionPerMm: BsdfVector
+  readonly scatteringPerMm?: BsdfVector
+  /** Fraction of scattered light retained in the forward hemisphere. Default 0.5. */
+  readonly forwardFraction?: BsdfScalar
+}
+/** The transmitting IOR is in [1, 2.5]. The reflective-only maximum stays 3. */
 export interface BsdfSubstrate extends BsdfSurface {
   /** Fraction of the dielectric share. Defaults to 0. */
   readonly transmission?: BsdfScalar
@@ -100,13 +114,18 @@ export interface BsdfSubstrate extends BsdfSurface {
   readonly attenuationDistance?: BsdfScalar
   /** Chromatic dispersion in [0, 1]. Defaults to 0. */
   readonly dispersion?: BsdfScalar
+  /** Optical regions in viewing-ray order, from the substrate to the backdrop. */
+  readonly media?: readonly BsdfMedium[]
+}
+export function hasForwardScatter(media?: readonly BsdfMedium[]) {
+  return media?.some(m => m.scatteringPerMm && m.forwardFraction !== 0) ?? false
 }
 export interface BsdfMask {
   readonly texture: string
   readonly channel: 'r' | 'g' | 'b' | 'a'
 }
-// Also reject variables containing a second medium, not just inline literals.
-type ReflectiveOnly = { readonly [K in (typeof bsdfGlassFields)[number]]?: never }
+// The shared transmission path belongs to the substrate.
+type ReflectiveOnly = { readonly [K in (typeof bsdfGlassFields)[number] | 'media']?: never }
 export type BsdfLayer = {
   readonly id: string
   readonly coverage: BsdfScalar
@@ -190,6 +209,9 @@ function simplify(source: MaterialBsdf, cap: number, constant: (v: unknown) => u
 }
 
 const frameKeys = ['normal', 'tangent', 'normalMap', 'tangentMap', 'anisotropy', 'rotation']
+export function frameRead(slot: string, uv?: BsdfUVTransform) {
+  return JSON.stringify([slot, uv?.scale, uv?.rotation || undefined, uv?.offset])
+}
 export function hasBsdfFrame(s: BsdfFrame) {
   return frameKeys.some(k => Object.hasOwn(s, k))
 }
@@ -301,6 +323,42 @@ export function inspectBsdfProgram(input: unknown, options: BsdfOptions = {}): B
         choice(map.strengthChannel, ['b', 'a'], path + '/strengthChannel')
     }
   }
+  function validateMedia(s: Record<string, unknown>, path: string) {
+    if (!hasTransmission(s.transmission))
+      bad(path, s.media, 'transmission', 'Set a positive transmission or a live transmission input.')
+    if (!Array.isArray(s.media) || !s.media.length || s.media.length > bsdfLimits.media)
+      bad(path, s.media, [1, bsdfLimits.media], 'List media from the substrate toward the backdrop.')
+    const names = new Set<string>()
+    for (const [i, layer] of s.media.entries()) {
+      const p = path + '/' + i
+      const m = object(layer, p, [
+        'id',
+        'ior',
+        'thicknessMm',
+        'absorptionPerMm',
+        'scatteringPerMm',
+        'forwardFraction',
+      ])
+      const key = id(m.id, p + '/id')
+      if (names.has(key)) bad(p + '/id', key, 'unique', 'Use a distinct ID for each medium.')
+      names.add(key)
+      value(m.ior, p + '/ior', bsdfLimits.minMediumIor, bsdfLimits.ior)
+      value(m.thicknessMm, p + '/thicknessMm', 0, bsdfLimits.thicknessMm, 'float', 'mm')
+      value(m.absorptionPerMm, p + '/absorptionPerMm', 0, bsdfLimits.absorptionPerMm, 'vec3', '1/mm')
+      if (m.scatteringPerMm !== undefined)
+        value(m.scatteringPerMm, p + '/scatteringPerMm', 0, bsdfLimits.scatteringPerMm, 'vec3', '1/mm')
+      if (m.forwardFraction !== undefined) {
+        if (m.scatteringPerMm === undefined)
+          bad(
+            p + '/forwardFraction',
+            m.forwardFraction,
+            'scatteringPerMm',
+            'Specify the scattering coefficient.',
+          )
+        value(m.forwardFraction, p + '/forwardFraction')
+      }
+    }
+  }
   function surface(v: unknown, at: string, substrate = false) {
     const s = object(v, at, [
       'color',
@@ -309,8 +367,9 @@ export function inspectBsdfProgram(input: unknown, options: BsdfOptions = {}): B
       'ior',
       'emissive',
       ...frameKeys,
-      ...(substrate ? bsdfGlassFields : []),
+      ...(substrate ? [...bsdfGlassFields, 'media'] : []),
     ])
+    if (s.media !== undefined) validateMedia(s, at + '/media')
     boundary(s, at)
     value(s.color, at + '/color', 0, 1, 'color', 'linear-srgb')
     value(s.roughness, at + '/roughness')
@@ -331,7 +390,7 @@ export function inspectBsdfProgram(input: unknown, options: BsdfOptions = {}): B
   }
   function rejectLayerGlass(v: unknown, at: string) {
     if (!plain(v)) return
-    for (const key of bsdfGlassFields)
+    for (const key of [...bsdfGlassFields, 'media'])
       if (Object.hasOwn(v, key)) {
         bad(
           at + '/' + key,
@@ -393,6 +452,20 @@ export function inspectBsdfProgram(input: unknown, options: BsdfOptions = {}): B
   // lobe budget only approximates reflection and never culls transmission.
   const transmission =
     hasTransmission(constant(plan.base.transmission)) && constant(plan.base.metalness) !== 1
+  if (plan.base.media) {
+    const media = plan.base.media
+      .filter(m => constant(m.thicknessMm) !== 0)
+      .map(m => {
+        const scattering = constant(m.scatteringPerMm)
+        if (scattering === undefined || (Array.isArray(scattering) && scattering.every(x => x === 0))) {
+          const { scatteringPerMm: _, forwardFraction: _forward, ...clear } = m
+          return clear
+        }
+        return m
+      })
+    const { media: _, ...surface } = plan.base
+    plan.base = transmission && media.length ? { ...surface, media } : surface
+  }
   const active = [...plan.merged, ...plan.layers]
   const live = new Set(active.flatMap(l => (l.mask ? [l.mask.texture] : [])))
   const frames = [plan.base, ...active.map(l => (l.kind === 'mix' ? l.surface : l))]
@@ -401,7 +474,7 @@ export function inspectBsdfProgram(input: unknown, options: BsdfOptions = {}): B
     if (f.normalMap) live.add(f.normalMap.texture)
     if (f.tangentMap) live.add(f.tangentMap.texture)
   }
-  const variantBase = { ...plan.base }
+  const variantBase = { ...plan.base, media: plan.base.media?.map(({ id: _, ...medium }) => medium) }
   if (!transmission) {
     for (const field of bsdfGlassFields) delete variantBase[field]
   } else if (variantBase.dispersion === 0) delete variantBase.dispersion
@@ -434,6 +507,21 @@ export function inspectBsdfProgram(input: unknown, options: BsdfOptions = {}): B
     ],
     canonical,
   )
+  // Count explicit reads after sharing packed channels and identical UV transforms.
+  const reads = new Set<string>()
+  for (const l of active) if (l.mask) reads.add(frameRead(l.mask.texture))
+  for (const f of frames)
+    for (const map of [f.normalMap, f.tangentMap]) if (map) reads.add(frameRead(map.texture, map.uv))
+  for (const op of instructions)
+    if ('sample' in op) {
+      const uv = op.uv.value
+      const direct =
+        !op.level && !op.uv.channels && typeof uv === 'object' && 'input' in uv && uv.input === 'uv'
+      reads.add(direct ? frameRead(op.sample) : JSON.stringify(op))
+    }
+  const sceneColor = transmission
+    ? (plan.base.dispersion ? 3 : 1) * (hasForwardScatter(plan.base.media) ? 2 : 1)
+    : 0
   const spec: MaterialProgramSpec = {
     id: name,
     family: 'LayeredBsdfMaterial@1',
@@ -445,6 +533,7 @@ export function inspectBsdfProgram(input: unknown, options: BsdfOptions = {}): B
     requirements: {
       outputs: ['sprite', 'stretched', 'mesh'],
       semantics,
+      sampling: { vertex: 0, fragment: reads.size, sceneColor, sceneDepth: 0 },
       // Instanced volume thickness uses the lengths of the three world axes.
       ...(transmission && constant(plan.base.thickness ?? 0) !== 0 && { customVaryings: 1 }),
       // The standard Three normal/roughness setup can request geometry derivatives.

@@ -4,19 +4,19 @@ import { planSimulationStages, type SimulationStage, type StageResource } from '
 import { scalar, validatedLibrary } from './validate.ts'
 import type {
   BehaviorBudget,
+  BehaviorGraph,
   BehaviorLibraryPlan,
   BehaviorLibrarySource,
   BehaviorProgramPlan,
   SwarmModule,
 } from './types.ts'
 
-function programPlan(library: BehaviorLibrarySource, key: string): BehaviorProgramPlan {
+function programPlan(library: BehaviorLibrarySource, key: string, graph: BehaviorGraph): BehaviorProgramPlan {
   const source = library.programs[key]
   const { capacity } = source
   const anchors = new Set<string>()
   let swarm: SwarmModule | undefined
-  for (const entry of source.use) {
-    const module = library.modules[typeof entry === 'string' ? entry : entry.module]
+  for (const { module } of graph.steps) {
     if (module.kind === 'swarm') swarm = module
     const points =
       'from' in module
@@ -71,6 +71,7 @@ function programPlan(library: BehaviorLibrarySource, key: string): BehaviorProgr
   }, 0)
   return {
     source,
+    graph,
     anchors: [...anchors],
     ...(swarm ? { swarm } : {}),
     candidates,
@@ -88,10 +89,10 @@ function programPlan(library: BehaviorLibrarySource, key: string): BehaviorProgr
 
 /** Resolve the serializable document without importing a GPU library. */
 export function planBehaviorLibrary(
-  input: BehaviorLibrarySource | string,
+  input: BehaviorLibrarySource,
   budget: BehaviorBudget = {},
 ): BehaviorLibraryPlan {
-  const source = validatedLibrary(input)
+  const { source, graphs } = validatedLibrary(input)
   record(budget as unknown, '/budget', [
     'copies',
     'maxBytes',
@@ -104,7 +105,7 @@ export function planBehaviorLibrary(
   const programs: Record<string, BehaviorProgramPlan> = Object.create(null)
   const cost = { bytes: 0, dispatches: 0, comparisons: 0, invocations: 0, anchorBytes: 0 }
   for (const key of Object.keys(source.programs)) {
-    const program = programPlan(source, key)
+    const program = programPlan(source, key, graphs[key])
     programs[key] = program
     for (const name of Object.keys(cost) as (keyof typeof cost)[]) cost[name] += copies * program.cost[name]
   }

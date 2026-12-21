@@ -9,7 +9,7 @@ import {
   createBsdfProgram,
   createBsdfMeshMaterial,
   prepareBsdfReference,
-} from '@threert/materials'
+} from '@threert/materials/programs'
 import { bytes, discarded, errors, eye, materials, samples, texels } from './cases.ts'
 
 const wet = JSON.parse(readFileSync(new URL('../bsdf/WetMetal.library.json', import.meta.url))).materials

@@ -13,7 +13,7 @@ import {
   createBsdfMeshMaterial,
   inspectBsdfProgram as inspect,
   prepareBsdfReference,
-} from '@threert/materials'
+} from '@threert/materials/programs'
 import { sample, tiles } from './maps.ts'
 
 const doc = JSON.parse(readFileSync(new URL('Lacquer.library.json', import.meta.url), 'utf8'))

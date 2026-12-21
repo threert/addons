@@ -1,4 +1,3 @@
-import { generatedPresetSchema } from './preset-schema.generated.ts'
 import { catalog } from './catalog-data.ts'
 export { catalog }
 export * from './instances.ts'
@@ -129,15 +128,6 @@ export function validatePreset(raw: unknown, attributes?: readonly string[]): Pr
     )
   if (attributes) checkGeometry(desc.id, attributes)
   return { type: desc.id, inputs: resolveOptions(desc.parameters, raw.inputs) }
-}
-
-/** A fresh JSON Schema 2020-12 snapshot. All validation rules come from the
- * same Zod authoring schema as the published preset document. */
-export function presetSchema(id?: string) {
-  const family = id === undefined ? undefined : describe(id).id
-  const schema = generatedPresetSchema()
-  if (family) schema.oneOf = schema.oneOf.filter(branch => branch.properties.type.const === family)
-  return schema
 }
 
 export {

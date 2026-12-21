@@ -17,7 +17,8 @@ import {
   withMaterialSpecs,
 } from '../../src/index.ts'
 import { linkMaterialInputs } from '../../src/materials.ts'
-import { createMaterialPool, createProgramResources } from '../../src/webgpu/index.ts'
+import { createMaterialPool } from '@threert/vfx/webgpu/runtime'
+import { createProgramResources } from '@threert/vfx/webgpu'
 import { effect, inst, meshOutput, program, streams } from './fixture.ts'
 
 const Ajv = createRequire(import.meta.url)('ajv/dist/2020.js').default

@@ -1,10 +1,6 @@
-import {
-  createMaterialLibrary,
-  type MaterialRenderOptions,
-  type CatalogTextureBindings,
-  type MaterialTextures,
-  type CompositionAssets,
-} from '@threert/materials'
+import { createMaterialLibrary, type CompositionAssets } from '@threert/materials/programs'
+import { type MaterialRenderOptions, type MaterialTextures } from '@threert/materials'
+import { type CatalogTextureBindings } from '@threert/materials/catalog'
 import {
   ParameterCollection,
   prepareVariantBuild,

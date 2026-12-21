@@ -18,7 +18,8 @@ interface Displacement<T> {
 export interface CompositionVertex {
   readonly displacement?: Displacement<CompositionValue>
   readonly varyings?: Outputs<{
-    readonly type: CompositionValueType
+    /** Omit to infer the type from the vertex expression, or assert its expected width. */
+    readonly type?: CompositionValueType
     readonly interpolation?: Interpolation
     readonly value: CompositionValue
   }>
@@ -77,8 +78,8 @@ function readDisplacement(raw: unknown, read: ReadValue): Displacement<Operand> 
   return { space, limit, value }
 }
 
-/** Collect signatures before graph traversal. A varying can only read the
- * vertex graph, and the corresponding reference belongs to the fragment. */
+/** Resolve varying signatures from the vertex graph before reading any
+ * fragment roots. A vertex expression cannot refer to another varying. */
 export function vertexDeclarations(raw: Record<string, unknown>) {
   const streams = readStreams(raw.streams)
   const vertex =
@@ -100,14 +101,14 @@ export function vertexDeclarations(raw: Record<string, unknown>) {
     .map(name => {
       const path = '/vertex/varyings/' + name
       const entry = object(fields[name], path, ['type', 'interpolation', 'value'])
-      const type = choice(entry.type, valueTypes, path + '/type')
+      const type = entry.type === undefined ? undefined : choice(entry.type, valueTypes, path + '/type')
       const interpolation =
         entry.interpolation === undefined
           ? ('perspective' as const)
           : choice(entry.interpolation, interpolationModes, path + '/interpolation')
       return { name, type, interpolation, input: entry.value, at: path + '/value' }
     })
-  const varyings = Object.fromEntries(declarations.map(({ name, type }) => [name, type]))
+  const varyings: Record<string, CompositionValueType> = {}
   return {
     streams,
     varyings,
@@ -115,10 +116,12 @@ export function vertexDeclarations(raw: Record<string, unknown>) {
       if (!vertex) return
       const displacement = readDisplacement(vertex.displacement, read)
       const outputs = Object.fromEntries(
-        declarations.map(({ name, type, interpolation, input, at }) => [
-          name,
-          { type, interpolation, value: expect(read(input, at, 'vertex'), at, type) },
-        ]),
+        declarations.map(({ name, type, interpolation, input, at }) => {
+          const value = read(input, at, 'vertex')
+          if (type) expect(value, at, type)
+          varyings[name] = value.type
+          return [name, { type: value.type, interpolation, value }]
+        }),
       )
       return { ...(displacement && { displacement }), varyings: outputs }
     },

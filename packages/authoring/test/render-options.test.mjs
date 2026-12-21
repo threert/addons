@@ -1,15 +1,15 @@
+import { project } from './projection.mjs'
+import * as schemas from '@threert/authoring'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import Ajv2020 from 'ajv/dist/2020.js'
 import { blendStates, librarySchema, materialRenderOptionsSchema } from '@threert/authoring'
 import { link, report } from '@threert/authoring/link'
 import { checkRenderOptions as checkCatalog } from '@threert/materials/authoring'
 import { checkRenderOptions as checkRuntime } from '@threert/vfx/authoring'
 
-const read = path => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'))
-const accepts = new Ajv2020({ strict: true }).compile(read('../schemas/library.schema.json'))
-const foundry = read('../../../examples/foundry/foundry.library.json')
+const accepts = new Ajv2020({ strict: true }).compile(project(schemas.librarySchema))
+import foundry from '../../../examples/foundry/library.ts'
 function document(options = {}) {
   const doc = structuredClone(foundry)
   doc.materials.plasma = { source: doc.materials.plasma.source, ...options }

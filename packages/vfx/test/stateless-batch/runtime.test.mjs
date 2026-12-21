@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { compileEffect, VfxPlayer } from '../../src/index.ts'
+import { PerspectiveCamera } from 'three/webgpu'
+import { blendStates, compileEffect, VfxPlayer } from '../../src/index.ts'
 import { checkedCapabilities } from '../../src/execution/index.ts'
 import { planPools } from '../../src/execution/pool.ts'
 import { QualityFrame } from '../../src/quality/index.ts'
@@ -8,7 +9,7 @@ import { createProgramResources } from '../../src/webgpu/program.ts'
 import { createStatelessPass } from '../../src/webgpu/stateless/runtime.ts'
 import { embers, ink } from '../stateless/fixture.ts'
 
-function setup(t) {
+function setup(t, options = {}) {
   const storage = new Map(),
     writes = []
   const limits = checkedCapabilities({ webgpu: true, compute: true })
@@ -33,8 +34,12 @@ function setup(t) {
   }
   const source = embers(64, true)
   const emitter = source.layers.fire
-  emitter.settings.outputs = { halo: { ...emitter.settings.output } }
-  const assets = createProgramResources([ink()]),
+  const material = ink()
+  if (options.transparent)
+    material.spec = { ...material.spec, render: { ...material.spec.render, blend: blendStates.straight } }
+  else emitter.settings.outputs = { halo: { ...emitter.settings.output } }
+  if (options.mixed) source.timeline.extra = { kind: 'burst', layer: 'fire', count: 13 }
+  const assets = createProgramResources([material]),
     program = compileEffect(source, assets.resources)
   const pool = { mode: 'auto', batching: true },
     plans = planPools([program], { maxPlays: 5, pool, capabilities: limits })
@@ -50,8 +55,8 @@ function setup(t) {
     assets.dispose()
     assert.equal(storage.size, 0)
   })
-  function play(id, value, qualityGroup) {
-    const handle = player.play(program, { origin: [value, 1, 2], parameters: { power: value } })
+  function play(id, value, qualityGroup, z = 2) {
+    const handle = player.play(program, { origin: [value, 1, z], parameters: { power: value } })
     handles.push(handle)
     return {
       id,
@@ -156,4 +161,60 @@ test('disjoint table writes skip unchanged slots and a failed physical upload re
   assert.equal(pass.root.children[0].geometry.instanceCount, 9)
   assert.equal(draw(list).uploadedBytes, 0)
   assert.equal(writes.length, 2)
+})
+
+test('transparent play depth follows the camera and equal depths keep their allocated slot order', t => {
+  const { pass, play, draw, player } = setup(t, { transparent: true })
+  const list = [
+    play('near', 0.3, undefined, -2),
+    play('far', 0.7, undefined, -6),
+    play('tied', 0.2, undefined, -2),
+  ]
+  const camera = new PerspectiveCamera()
+  player.update(0.04)
+  const first = draw(list, { sortCamera: camera })
+  assert.equal(first.calls, 3)
+  assert.equal(first.batching.savedCalls, 0)
+  const [near, far, tied] = pass.root.children
+  const order = () => [near.renderOrder, far.renderOrder, tied.renderOrder]
+  assert.ok(far.renderOrder < near.renderOrder && near.renderOrder < tied.renderOrder)
+  const original = order()
+  assert.equal(draw(list.toReversed(), { sortCamera: camera }).uploadedBytes, 0)
+  assert.deepEqual(order(), original)
+  camera.rotation.y = Math.PI
+  draw(list, { sortCamera: camera })
+  assert.ok(near.renderOrder < tied.renderOrder && tied.renderOrder < far.renderOrder)
+  draw(list)
+  assert.deepEqual(order(), [2000, 2000, 2000])
+})
+
+test('all shared widths publish together and a failed second table retries both uploads', t => {
+  const { pass, play, draw, player, handles, writes, queue, storage } = setup(t, { mixed: true })
+  const list = [play('north', 0.25), play('south', 0.75)]
+  player.update(0.04)
+  const initial = draw(list)
+  assert.equal(storage.size, 2)
+  assert.deepEqual(initial.batching, { groups: 4, logicalCalls: 8, savedCalls: 4, uniformBytes: 640 })
+  assert.equal(initial.particles, 154)
+  const counts = () => pass.root.children.map(m => m.geometry.instanceCount)
+  const previous = counts()
+  assert.deepEqual(previous, [128, 128, 26, 26])
+  handles[0].setParameter('power', 0.5)
+  player.update(0)
+  writes.length = 0
+  const write = queue.writeBuffer
+  queue.writeBuffer = (...args) => {
+    if (writes.length === 1) throw Error('interrupted second table')
+    write(...args)
+  }
+  assert.throws(() => draw(list, { budget: 12 }), /second table/)
+  assert.deepEqual(counts(), previous)
+  queue.writeBuffer = write
+  writes.length = 0
+  const limited = draw(list, { budget: 12 })
+  assert.equal(writes.length, 2)
+  assert.equal(limited.uploadedBytes, 256)
+  assert.equal(limited.particles, 12)
+  assert.deepEqual(counts(), [10, 10, 2, 2])
+  assert.equal(draw(list, { budget: 12 }).uploadedBytes, 0)
 })

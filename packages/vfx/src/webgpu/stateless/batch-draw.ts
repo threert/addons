@@ -1,4 +1,5 @@
 import type * as T from 'three/webgpu'
+import { selectionBytes } from '../../stateless/batch.ts'
 import { outputsOf } from '../../renderers/index.ts'
 import type { StatelessLayer } from '../../stateless/plan.ts'
 import type { EffectProgram } from '../../types.ts'
@@ -28,6 +29,7 @@ export function createSharedDraw(
   program: EffectProgram,
   layer: StatelessLayer,
   slots: number,
+  widths: number,
   assets: StaticResources,
   backend: Backend,
   options: Options,
@@ -46,7 +48,7 @@ export function createSharedDraw(
   try {
     for (const [name, output] of outputsOf(layer.emitter.settings)) {
       if (output.visible === false) continue
-      const selection = sharedSelection(slots, layer.particles)
+      const selection = sharedSelection(slots, layer.particles, widths > 1)
       const reserved = controls?.mesh(program, 0, layer, name)
       const draw = buildDraw(
         layer,
@@ -81,14 +83,15 @@ export function createSharedDraw(
       dirty = false
       return calls
     }
-    function assign(index: number, total: number, grant: number, now: number, enabled?: ReadonlySet<string>) {
+    function assign(index: number, change?: Change) {
       for (const { name, selection } of outputs) {
         const row = selection.ranges[index]
-        const count = grant && enabled?.has(name) ? grant : 0
+        const count = change?.enabled?.has(name) ? change.instances : 0
         if (row.y !== count) dirty = true
         row.y = count
-        row.z = total
-        row.w = now >>> 0
+        row.z = change?.total ?? 0
+        row.w = (change?.now ?? 0) >>> 0
+        if (change) selection.cuts?.[index].set(change.total, change.grant, change.rank, change.base)
       }
     }
     // Only adjacent dirty rows are merged. Disjoint changes never force a
@@ -99,6 +102,9 @@ export function createSharedDraw(
       end: number
       total: number
       grant: number
+      instances: number
+      rank: number
+      base: number
       now: number
       enabled?: ReadonlySet<string>
     }
@@ -107,6 +113,9 @@ export function createSharedDraw(
       end: 0,
       total: 0,
       grant: 0,
+      instances: 0,
+      rank: 0,
+      base: 0,
       now: 0,
     }))
     let left = slots,
@@ -118,16 +127,27 @@ export function createSharedDraw(
         change.end = end
         return (end - first) * layer.stride * 16
       }
-      function update(total: number, grant: number, now: number, enabled: ReadonlySet<string>) {
+      function update(
+        total: number,
+        grant: number,
+        rank: number,
+        base: number,
+        instances: number,
+        now: number,
+        enabled: ReadonlySet<string>,
+      ) {
         left = Math.min(left, index)
         right = Math.max(right, index + 1)
         change.total = total
         change.grant = grant
+        change.rank = rank
+        change.base = base
+        change.instances = instances
         change.now = now
         change.enabled = enabled
       }
       function hide() {
-        assign(index, 0, 0, 0)
+        assign(index)
       }
       return { rows, radius, offset: index * layer.bursts, upload, update, hide }
     }
@@ -135,7 +155,7 @@ export function createSharedDraw(
     function finish(commit: boolean) {
       for (let i = left; i < right; i++) {
         const row = changes[i]
-        if (commit && row.enabled) assign(i, row.total, row.grant, row.now, row.enabled)
+        if (commit && row.enabled) assign(i, row)
         if (!commit && row.end) rows.data.fill(NaN, row.first * layer.stride * 4, row.end * layer.stride * 4)
         row.first = row.end = 0
         row.enabled = undefined
@@ -156,12 +176,8 @@ export function createSharedDraw(
         end = row.end
       }
       if (end) rows.upload(first, end)
-      finish(true)
     }
-    function abort() {
-      finish(false)
-    }
-    return { lease, present, flush, abort, dispose, slots }
+    return { lease, present, flush, finish, dispose, uniformBytes: selectionBytes(widths) * slots }
   } catch (error) {
     return releaseDrawResources([dispose], error)
   }

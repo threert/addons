@@ -4,6 +4,8 @@ import { checkBehaviorCapacity } from './plan.ts'
 import { resolveAnchors, scalar, vector } from './validate.ts'
 import type {
   BehaviorAnchors,
+  BehaviorInput,
+  BehaviorLeaf,
   BehaviorLibraryPlan,
   BehaviorModule,
   BehaviorParticle,
@@ -68,7 +70,7 @@ function avoidance(p: Vec3, v: Vec3, from: Vec3, to: Vec3, m: Extract<BehaviorMo
 }
 
 function influence(
-  m: Exclude<BehaviorModule, SwarmModule>,
+  m: Exclude<BehaviorLeaf, SwarmModule>,
   particle: BehaviorParticle,
   point: (p: BehaviorPoint) => Vec3,
 ): Vec3 {
@@ -183,7 +185,15 @@ export function evaluateBehavior(
     vector(row?.velocity, path + '/velocity')
   }
   const query = program.swarm ? neighborhood(program.swarm, particles, program.candidates) : undefined
-  const { maxSpeed, maxAcceleration, use } = program.source
+  const { maxSpeed, maxAcceleration } = program.source
+  const { graph } = program
+  // Slots are overwritten in dependency order for each particle.
+  const values: Vec3[] = []
+  function combine(inputs: readonly BehaviorInput[]) {
+    let sum = ZERO
+    for (const { slot, weight } of inputs) sum = add(sum, scale(values[slot], weight))
+    return sum
+  }
   return particles.map((row, i) => {
     const { force, examined, neighbors, truncated } = query?.(i) ?? {
       force: ZERO,
@@ -191,13 +201,14 @@ export function evaluateBehavior(
       neighbors: 0,
       truncated: false,
     }
-    let result = ZERO
-    for (const entry of use) {
-      const module = plan.source.modules[typeof entry === 'string' ? entry : entry.module]
-      const amount = typeof entry === 'string' ? 1 : entry.weight
-      result = add(result, scale(module.kind === 'swarm' ? force : influence(module, row, point), amount))
+    for (const [slot, step] of graph.steps.entries()) {
+      const m = step.module
+      if (m.kind === 'stack') {
+        const value = combine(step.inputs)
+        values[slot] = m.maxAcceleration === undefined ? value : limit(value, m.maxAcceleration)
+      } else values[slot] = m.kind === 'swarm' ? force : influence(m, row, point)
     }
-    const acceleration = limit(result, maxAcceleration)
+    const acceleration = limit(combine(graph.output), maxAcceleration)
     const velocity = dt === 0 ? row.velocity : limit(add(row.velocity, scale(acceleration, dt)), maxSpeed)
     return { position: row.position, velocity, acceleration, examined, neighbors, truncated }
   })

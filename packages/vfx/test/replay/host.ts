@@ -1,5 +1,6 @@
 import type { EventInfo, Vec3 } from '../../src/index.ts'
-import type { VfxRuntime, DrawFrame } from '../../src/webgpu/index.ts'
+import type { VfxRuntime } from '@threert/vfx/webgpu'
+import type { DrawFrame } from '@threert/vfx/webgpu/runtime'
 
 type Pose = Record<'leftHilt' | 'leftEdge' | 'rightHilt' | 'rightEdge' | 'hand', Vec3>
 export interface Tick {

@@ -1,4 +1,4 @@
-import type { DiffusionProfile } from '@threert/materials'
+import type { DiffusionProfile } from '@threert/materials/programs'
 
 type Tap = { x: number; y: number; weights: number[] }
 // Independent CDF inversion in double precision. Integrate the probability

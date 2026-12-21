@@ -1,4 +1,5 @@
 import { advance, jacobiWeight, momentum, planFluid, type FluidStep } from './plan.ts'
+import { createConfinement } from './vorticity.ts'
 import type { CpuFluid, FluidOptions, FluidSource } from './types.ts'
 
 function strength(source: FluidSource, x: number, y: number, z: number) {
@@ -37,6 +38,9 @@ export function createCpuFluid(options: FluidOptions): CpuFluid {
     const j = neighbour(i, k, -1)
     return 0.5 * ((neighbour(i, k, 1) < 0 ? 0 : state[8 * i + k]) + (j < 0 ? 0 : state[8 * j + k]))
   }
+  const confinement = plan.vorticityConfinement ? createConfinement(plan, neighbour, centred) : undefined
+  const reaction = plan.combustion
+  const ignition = Math.fround(reaction?.ignitionTemperature ?? 0)
   function offset(speed: number, k: number, dt: number) {
     // One-cell solid barriers may never be skipped, even for large impulses.
     return Math.max(-0.95, Math.min(0.95, (-dt * speed) / h[k]))
@@ -83,6 +87,7 @@ export function createCpuFluid(options: FluidOptions): CpuFluid {
             temp[a + 7] = 1
             continue
           }
+          confinement?.capture(i)
           const px = min[0] + (x + 0.5) * h[0],
             py = min[1] + (y + 0.5) * h[1],
             pz = min[2] + (z + 0.5) * h[2]
@@ -94,16 +99,27 @@ export function createCpuFluid(options: FluidOptions): CpuFluid {
             dz = offset(w, 2, dt)
           let density = 0,
             temperature = 0,
-            emission = 0
+            emission = 0,
+            fuelRate = 0
           for (const s of sources) {
             const m = strength(s, px, py, pz)
             density += (s.density ?? 0) * m
             temperature += (s.temperature ?? 0) * m
             emission += (s.emission ?? 0) * m
+            if (reaction) fuelRate += (s.fuel ?? 0) * m
           }
           temp[a + 4] = Math.min(65504, sample(i, 4, dx, dy, dz) * decay[1] + density * dt)
           temp[a + 5] = Math.min(65504, sample(i, 5, dx, dy, dz) * decay[2] + temperature * dt)
           temp[a + 6] = Math.min(65504, sample(i, 6, dx, dy, dz) * decay[3] + emission * dt)
+          if (reaction) {
+            const fuel = Math.min(65504, sample(i, 3, dx, dy, dz) * input.fuelDecay + fuelRate * dt)
+            const activity = ignition ? Math.min(1, Math.max(0, (temp[a + 5] - ignition) / ignition)) : 1
+            const consumed = fuel * input.burn * activity
+            temp[a + 3] = Math.max(0, fuel - consumed)
+            temp[a + 4] = Math.min(65504, temp[a + 4] + consumed * reaction.smokeYield)
+            temp[a + 5] = Math.min(65504, temp[a + 5] + consumed * reaction.heatYield)
+            temp[a + 6] = Math.min(65504, temp[a + 6] + consumed * reaction.emissionYield)
+          }
           for (let k = 0; k < 3; k++) {
             const j = neighbour(i, k, 1)
             if (j < 0) continue
@@ -197,6 +213,7 @@ export function createCpuFluid(options: FluidOptions): CpuFluid {
       const job = advance(plan, frame, dt, inputs)
       for (let n = 0; n < job.substeps; n++) {
         advect(job)
+        confinement?.apply(job.step, solid, temp)
         project()
       }
       if (job.substeps) frame++

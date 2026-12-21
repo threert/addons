@@ -1,3 +1,4 @@
+import { project } from './projection.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -16,7 +17,7 @@ import {
 } from '@threert/vfx'
 
 const file = path => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'))
-const validate = new Ajv2020({ strict: true }).compile(file('../schemas/variant-profile.schema.json'))
+const validate = new Ajv2020({ strict: true }).compile(project(variantProfileSchema))
 const pairs = names => Object.fromEntries(names.map((key, i) => [key, i]))
 test('one device limit list and budget vocabulary reach Zod, JSON and the WebGPU player', () => {
   assert.deepEqual(executionLimitKeys, limits)

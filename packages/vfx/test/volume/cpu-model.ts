@@ -1,4 +1,4 @@
-import type { VolumeProfile, VolumeBounds, VolumeVector } from '@threert/materials'
+import type { VolumeProfile, VolumeBounds, VolumeVector } from '@threert/materials/programs'
 
 export type V = VolumeVector
 export type RGBA = readonly [number, number, number, number]

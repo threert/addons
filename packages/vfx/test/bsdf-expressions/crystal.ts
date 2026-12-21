@@ -1,8 +1,8 @@
 import * as T from 'three/webgpu'
 import { uniform } from 'three/tsl'
-import { createBsdfProgram, createBsdfMeshMaterial, type BsdfProgram } from '@threert/materials'
+import { createBsdfProgram, createBsdfMeshMaterial, type BsdfProgram } from '@threert/materials/programs'
 import { MaterialTextures } from '@threert/materials'
-import type { ScenePipeline } from '../../src/webgpu/index.ts'
+import type { ScenePipeline } from '@threert/vfx/webgpu/runtime'
 import { tiles } from '../bsdf-layers/maps.ts'
 import { sectorMap, shieldGeometry, type Tier } from '../bsdf-glass/shield.ts'
 

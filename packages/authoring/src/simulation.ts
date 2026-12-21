@@ -219,14 +219,22 @@ const spawn = z.strictObject({
   offset: scalar.optional(),
   align: flag,
 })
-const contact = z.strictObject({
+const receiver = {
   surface: id,
   response: z.enum(['bounce', 'slide', 'kill', 'rest']),
   restitution: ratio.optional(),
   friction: ratio.optional(),
   once: flag,
   signal: id.optional(),
-})
+}
+const contact = z.union([
+  z.strictObject({ ...receiver, continuous: z.literal(false).optional(), maxSurfaceSpeed: absent }),
+  z.strictObject({
+    ...receiver,
+    continuous: z.literal(true).describe('Sweep both fixed-step snapshots of a dynamic host surface.'),
+    maxSurfaceSpeed: positive.optional().describe('Release contacts above this speed in metres per second.'),
+  }),
+])
 const common = {
   hz: z.int().min(1).max(1000).optional().describe('Fixed simulation frequency in Hz. Defaults to 120.'),
   behaviors: z

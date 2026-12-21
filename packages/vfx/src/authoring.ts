@@ -1,3 +1,5 @@
+export { validateBehaviorLibrary } from './behaviors/validate.ts'
+export { EffectError } from './error.ts'
 export { linkMaterialInputs } from './materials.ts'
 export { explainPlannedEffect } from './diagnostics/explain.ts'
 export { checkRenderOptions } from './render-check.generated.ts'

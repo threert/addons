@@ -6,7 +6,7 @@ import { float, vec2, vec3, vec4 } from 'three/tsl'
 import { materialBsdfSchema } from '@threert/authoring'
 import { link } from '@threert/authoring/link'
 import { MaterialTextures } from '@threert/materials'
-import { MaterialProgramCache } from '@threert/materials'
+import { MaterialProgramCache } from '@threert/materials/programs'
 import {
   BSDF_FORMAT,
   createBsdfMeshMaterial,
@@ -14,7 +14,7 @@ import {
   inspectBsdfProgram as inspect,
   prepareBsdfReference,
   prepareBsdfTransmission,
-} from '@threert/materials'
+} from '@threert/materials/programs'
 
 const doc = JSON.parse(readFileSync(new URL('Prism.library.json', import.meta.url), 'utf8'))
 const source = doc.materials.Prism.source

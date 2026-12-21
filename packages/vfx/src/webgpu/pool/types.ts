@@ -1,5 +1,6 @@
 import type * as T from 'three/webgpu'
-import type { EmitterProfile, SurfaceBuffer, Vec3 } from '../../types.ts'
+import type { EmitterProfile, SurfaceBuffer, SurfaceRuntime, Vec3 } from '../../types.ts'
+import type { MovingLayout } from '../../surfaces/device.ts'
 import type { authored, LaunchFrame } from '../lifecycle/launch.ts'
 import type { channelDelivery } from '../channels/step.ts'
 import type { frameStep, FrameStep } from './frame.ts'
@@ -59,6 +60,7 @@ export interface GpuParticlePlane
   readonly offset?: number
 }
 export type GpuParticleDepth = Pick<ParticleContact, 'response' | 'restitution' | 'friction' | 'once'>
+export interface GpuParticleMovingSurface extends MovingLayout, GpuParticleDepth {}
 /** A borrowed single-sample WebGPU depth attachment and its matching camera.
  * The texture remains owned by the caller. Sample positions use a top-left origin. */
 export interface GpuParticleDepthFrame {
@@ -97,6 +99,8 @@ export interface GpuParticlePoolOptions {
   readonly commandCapacity?: number
   readonly behaviors?: readonly Behavior[]
   readonly plane?: GpuParticlePlane
+  /** An analytic receiver moving linearly between fixed ticks. Supply inputs.surfaces when stepping. */
+  readonly movingSurface?: GpuParticleMovingSurface
   readonly [hostPlane]?: GpuParticleDepth
   readonly sdf?: GpuParticleSdf
   readonly spawn?: GpuParticleSpawn
@@ -131,6 +135,8 @@ export interface GpuParticleBurst {
   readonly gain?: number
 }
 export interface GpuParticleInputs {
+  /** Borrowed for this submission. The caller owns the surface runtime. */
+  readonly surfaces?: SurfaceRuntime
   readonly [inputSnapshot]?: AuthoredSnapshot
   readonly [hostPlane]?: PlaneValues
   readonly [attachment]?: SpaceFrame

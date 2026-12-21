@@ -118,6 +118,7 @@ function emit(
   velocity: Vec3,
   normal?: Vec3,
   surface?: string,
+  surfaceVelocity?: Vec3,
 ) {
   if (!signal && kind !== 'contact' && !(kind === 'death' && out.deathChannels.has(burst.layer))) return
   const length = Math.hypot(...velocity)
@@ -152,6 +153,7 @@ function emit(
       burst: source,
       ...(signal && { signal }),
       ...(surface && { surface }),
+      ...(surfaceVelocity && { surfaceVelocity }),
     }),
   )
 }
@@ -245,7 +247,19 @@ function impact(
     if (hit.entry) {
       out.contacts++
       if (++p.contacts === 1 || c.once === false) {
-        emit(out, 'contact', c.signal, burst, p, hit.age, hit.position, hit.incoming, hit.normal, c.surface)
+        emit(
+          out,
+          'contact',
+          c.signal,
+          burst,
+          p,
+          hit.age,
+          hit.position,
+          hit.incoming,
+          hit.normal,
+          c.surface,
+          hit.surfaceVelocity,
+        )
       }
     }
     if (c.response === 'kill') {
@@ -261,6 +275,7 @@ function impact(
         hit.incoming,
         hit.normal,
         c.surface,
+        hit.surfaceVelocity,
       )
       return true
     }
@@ -309,7 +324,7 @@ function advanceGroup(
           continue
         }
         current = p.state = direct(engine, group, p, age, out)
-      } else if (!p.state.resting && age > p.state.age) {
+      } else if ((!p.state.resting || p.state.attachment) && age > p.state.age) {
         let step = p.pending
         if (!step) {
           check(
@@ -351,7 +366,7 @@ function advanceGroup(
       if (observe && !partial && age === next) {
         // Analytical and sleeping bodies also consume work when a module
         // requests every tick. Do not charge for an uncommitted preview.
-        if (!simulated || p.state.resting)
+        if (!simulated || (p.state.resting && !p.state.attachment))
           check(
             ++out.steps + out.referenceSteps <= stepLimit,
             pathFor(burst.layer),
@@ -362,7 +377,7 @@ function advanceGroup(
         if (age >= target) poses[l.index] = value
       } else if (partial || age >= target) poses[l.index] = pose(l, current, target, basis.stretchX)
       live[keep++] = p
-      if (!p.state.resting || observe) active = true
+      if (!p.state.resting || p.state.attachment || observe) active = true
     }
     live.length = keep
     if (partial) break

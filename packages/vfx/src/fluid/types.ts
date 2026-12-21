@@ -11,6 +11,25 @@ export interface FluidSource {
   readonly density?: number
   readonly temperature?: number
   readonly emission?: number
+  /** Unburnt fuel per second. Requires a combustion configuration. */
+  readonly fuel?: number
+}
+
+/** Local conversion of advected fuel into smoke, heat and light. */
+export interface FluidCombustion {
+  /** First-order fuel consumption rate in inverse seconds. Default 3. */
+  readonly burnRate?: number
+  /** Burn starts above this temperature and reaches full rate at twice it.
+   * Zero ignites fuel immediately, even in a cold cell. Default 0.2. */
+  readonly ignitionTemperature?: number
+  /** Exponential fuel loss per second before combustion. Default 0. */
+  readonly fuelDissipation?: number
+  /** Added temperature per unit of fuel consumed. Default 1. */
+  readonly heatYield?: number
+  /** Added density per unit of fuel consumed. Default 0.5. */
+  readonly smokeYield?: number
+  /** Added emission per unit of fuel consumed. Default 2. */
+  readonly emissionYield?: number
 }
 export interface FluidBox {
   readonly min: FluidVector
@@ -41,10 +60,15 @@ export interface FluidOptions extends FluidBox, FluidInputs {
   /** Y acceleration = temperature * buoyancy - density * weight. */
   readonly buoyancy?: number
   readonly weight?: number
+  /** Vortex amplification in inverse seconds. Zero skips the curl grid and force pass. */
+  readonly vorticityConfinement?: number
+  /** Optional fuel reaction. Reuses the fourth velocity component. */
+  readonly combustion?: FluidCombustion
   /** Component limit in world units/s applied before projection. */
   readonly maxVelocity?: number
 }
-export interface FluidPlan extends Required<FluidOptions> {
+export interface FluidPlan extends Required<Omit<FluidOptions, 'combustion'>> {
+  readonly combustion?: Required<FluidCombustion>
   readonly cells: number
   readonly spacing: FluidVector
   /** Shared simulation-stage dependency and allocation plan. */
@@ -63,7 +87,7 @@ export interface FluidSubmission {
 export interface FluidSnapshot {
   readonly frame: number
   /** X is fastest. Each cell is two vec4s. Positive-face velocities XYZ,
-   * zero padding, then cell-centred density, temperature, emission, solid. */
+   * cell-centred fuel (zero when disabled), then cell-centred density, temperature, emission, solid. */
   readonly state: Float32Array
   /** Before the last pressure solve. */
   readonly divergence: Float32Array

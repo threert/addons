@@ -8,7 +8,7 @@ From the workspace root after `npm ci`, run the CPU example.
 npm run example
 ```
 
-[The example](run.mjs) links the [library](foundry.library.json) and plays `HeatedPair` for one second. The heat source moves from left to right halfway through. The first particle keeps its stored heat.
+[The example](run.mjs) links the [library](library.ts) and plays `HeatedPair` for one second. The heat source moves from left to right halfway through. The first particle keeps its stored heat.
 
 | Time in seconds | Left gain | Right gain |
 | --- | --- | --- |

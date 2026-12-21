@@ -14,7 +14,7 @@ import {
   prepareBsdfReference,
   prepareBsdfEmission,
   prepareBsdfTransmission,
-} from '@threert/materials'
+} from '@threert/materials/programs'
 
 const doc = JSON.parse(readFileSync(new URL('Enamel.library.json', import.meta.url), 'utf8'))
 const enamel = doc.materials.Enamel.source

@@ -21,7 +21,6 @@ const invoke: Record<CompositionFunctionName, Invoke> = {
   heatRamp: ([heat], p) => functions.heatRamp(heat as Scalar, p),
   polarUV: ([uv], p) => functions.polarUV(uv as TexCoord, p),
   swirlUV: ([uv], p) => functions.swirlUV(uv as TexCoord, p),
-  flowUV: ([uv], p) => functions.flowUV(uv as TexCoord, p),
   dissolveEdge: ([field], p) => functions.dissolveEdge(field as Scalar, p),
   fresnelMask: ([normal, view], p) => functions.fresnelMask(normal as Vector, view as Vector, p),
   ribbonMask: ([uv], p) => functions.ribbonMask(uv as TexCoord, p),

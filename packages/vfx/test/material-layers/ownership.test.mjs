@@ -3,13 +3,13 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { DataTexture, MeshStandardMaterial, SRGBColorSpace } from 'three/webgpu'
 import { float, uniform, vec2, vec3, vec4 } from 'three/tsl'
+import { COMPOSITION_FORMAT } from '@threert/materials/authoring'
 import {
-  COMPOSITION_FORMAT,
-  MaterialTextures,
   createCompositionProgram,
   createCompositionStack,
-  createMaterialProgramCache,
-} from '@threert/materials'
+  MaterialProgramCache,
+} from '@threert/materials/programs'
+import { MaterialTextures } from '@threert/materials'
 
 const doc = JSON.parse(readFileSync(new URL('Coatings.library.json', import.meta.url), 'utf8'))
 const asset = (id = 'Inlay') => structuredClone(doc.materials[id].source)
@@ -67,7 +67,7 @@ test('Program cache keys include scopes, resource references and defaults while 
   const { Weave, Motif, table } = resources()
   const other = new MaterialTextures({ Weave, Motif })
   const ctx = context(),
-    cache = createMaterialProgramCache()
+    cache = new MaterialProgramCache()
   const src = asset()
   const tint = uniform(0.5)
   ctx.inputs.coverage = tint

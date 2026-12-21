@@ -32,6 +32,7 @@ import type { BsdfBackdropSampler } from './transmission-tsl.ts'
 import { simplifyBsdfNodes } from './simplify-tsl.ts'
 import {
   bsdfBudget,
+  hasForwardScatter,
   inspectBsdfProgram,
   type BsdfOptions,
   type BsdfPlan,
@@ -50,6 +51,7 @@ export {
   type BsdfLayer,
   type BsdfLocalFrame,
   type BsdfMask,
+  type BsdfMedium,
   type BsdfOptions,
   type BsdfParameter,
   type BsdfPlan,
@@ -94,7 +96,11 @@ function sharedSampler(lease: MaterialSampler): MaterialSampler {
 function build(plan: BsdfPlan, context: MaterialContext, lease?: MaterialSampler): ScatteringStack {
   const sampler = lease && sharedSampler(lease)
   const evaluate = evaluateExpressions(plan.instructions, plan.spec, context, sampler)
-  const { scalar, vector: rgb } = bsdfControls<Node<'float'>, Node<'vec3'>>(plan, {
+  const {
+    scalar,
+    vector: rgb,
+    medium,
+  } = bsdfControls<Node<'float'>, Node<'vec3'>>(plan, {
     constant: v => float(v),
     constantRGB: v => vec3(...v),
     scalar: (v, lo, hi) => (evaluate(v) as Node<'float'>).clamp(lo, hi),
@@ -158,6 +164,8 @@ function build(plan: BsdfPlan, context: MaterialContext, lease?: MaterialSampler
       merged,
       position: context.position,
       amount,
+      media: plan.base.media?.map(medium),
+      scatter: hasForwardScatter(plan.base.media),
       thickness: scalar(thickness ?? 0, 'thickness'),
       attenuationColor: rgb(attenuationColor ?? [1, 1, 1]),
       attenuationDistance: scalar(attenuationDistance ?? 0, 'attenuationDistance'),
