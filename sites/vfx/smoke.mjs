@@ -6,7 +6,7 @@ import { model } from './model.mjs'
 
 const origin = process.argv[2] || 'https://vfx.threert.dev'
 const sample = model[0]
-const path = '/vfx/' + sample.name.toLowerCase().replaceAll(' ', '-')
+const path = sample.path
 const cover = 'covers/' + sample.id + '.webp'
 async function get(page) {
   const r = await fetch(origin + page, { redirect: 'error', signal: AbortSignal.timeout(15000) })
@@ -27,7 +27,7 @@ async function smoke() {
       .digest('hex'),
     files[cover].sha256,
   )
-  for (const name of ['/design.css', '/renderer.js', '/library.js']) {
+  for (const name of ['/design.css', '/renderer.js', '/library.js', '/effects/' + sample.slug + '.js']) {
     const response = await get(name)
     assert.match(response.headers.get('Content-Type'), name.endsWith('.css') ? /css/ : /javascript/)
     await response.body.cancel()

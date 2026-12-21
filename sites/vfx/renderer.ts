@@ -1,24 +1,35 @@
 import { createStudio } from './neutral.ts'
 import { createEffectPlayer, defineEffect } from '@threert/vfx/webgpu'
-import { createSkill as s01 } from './studies/s01.ts'
-import { createSkill as s02 } from './studies/call-lightning.ts'
-import { createSkill as s03 } from './studies/s03.ts'
-import { createSkill as s04 } from './studies/s04.ts'
-import { createSkill as s05 } from './studies/s05.ts'
-import { createSkill as s06 } from './studies/s06.ts'
-import { createSkill as s07 } from './studies/s07.ts'
-import { createSkill as s08 } from './studies/s08.ts'
-import { createSkill as s09 } from './studies/s09.ts'
-import { createSkill as s10 } from './studies/s10.ts'
-import { createSkill as s11 } from './studies/s11.ts'
-import { createSkill as s12 } from './studies/s12.ts'
-import { createSkill as s13 } from './studies/meteor-tide.ts'
-import { createSkill as s14 } from './studies/s14.ts'
-import { createSkill as s15 } from './studies/s15.ts'
-const factories = { s01, s02, s03, s04, s05, s06, s07, s08, s09, s10, s11, s12, s13, s14, s15 }
-import { bindPort } from './ports.ts'
+import type { Factory } from './stage/cast.ts'
 import { retarget, playground } from './arena.ts'
-async function bind(h) {
+function bindCast(h) {
+  let skill: Awaited<ReturnType<Factory>> | undefined,
+    signature = ''
+  const aim = { at: h.at, yaw: 0, custom: false }
+  const base = h.base
+  async function dispose() {
+    if (!skill) return
+    const previous = skill
+    skill = undefined
+    previous.dispose()
+    h.root.clear()
+    h.root.userData = {}
+  }
+  async function select(a, point, _reset, values = {}) {
+    aim.yaw = point ? Math.atan2(point.x, point.z) - Math.atan2(base.x, base.z) : 0
+    const params = Object.fromEntries(
+      a.parameters.filter(p => !p.live).map(p => [p.id, values[p.id] ?? p.value]),
+    )
+    const next = JSON.stringify(params)
+    if (skill && signature === next) return
+    await dispose()
+    skill = await a.create({ ...h, params })
+    signature = next
+  }
+  return { select, draw: frame => skill.draw(frame), aim: () => aim, dispose }
+}
+
+async function bindPlayer(h) {
   let target = retarget(h, null)
   const host = {
     scene: h.scene,
@@ -33,6 +44,7 @@ async function bind(h) {
   let player: Player | undefined,
     handle: ReturnType<Player['play']>,
     id: string,
+    tint: number[] | undefined,
     previous = 0
   async function select(a, point, reset = false, settings: Record<string, number> = {}) {
     if (a.id === id && !reset && !target.custom && !a.parameters.length) return
@@ -43,10 +55,12 @@ async function bind(h) {
     target = retarget(h, point, settings.height)
     host.seed = settings.seed ?? 73
     host.at = target.at
-    const factory = factories[a.id]
-    const definition = a.rt
-      ? factory(host, settings)
-      : defineEffect({ duration: h.duration, create: () => factory(host, settings) })
+    const factory = a.create
+    tint = a.tint
+    const definition =
+      a.playback === 'player'
+        ? factory(host, settings)
+        : defineEffect({ duration: h.duration, create: () => factory(host, settings) })
     player = await createEffectPlayer(definition, { scene: h.scene, renderer: h.renderer, camera: h.camera })
     h.root.add(player.root)
     previous = 0
@@ -68,16 +82,14 @@ async function bind(h) {
     player = undefined
     if (old) await old.dispose()
   }
-  return { select, draw, dispose: release, aim: () => target, id: () => id }
+  return { select, draw, dispose: release, aim: () => target, tint: () => tint }
 }
-export async function mount(key) {
+export async function mount(key, scene, fixed) {
   if (!navigator.gpu) throw Error('WebGPU is not available')
-  const original = key.startsWith('game-'),
-    scene = original ? key.slice(5) : key
 
   const canvas = document.createElement('canvas')
   canvas.className = 'surface'
-  const s = await createStudio(canvas, scene, original ? bindPort : bind, original)
+  const s = await createStudio(canvas, scene, fixed ? bindCast : bindPlayer, fixed)
   const { device, renderer } = s
   const play = playground(s)
   let released = false,

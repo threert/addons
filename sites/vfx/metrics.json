@@ -4,119 +4,104 @@
     "gpu": 10.433,
     "draws": 2,
     "tris": 54948,
-    "mb": 2.39,
-    "rt": true
+    "mb": 2.39
   },
   "s01": {
     "base": 9.633,
     "gpu": 10.208,
     "draws": 6,
     "tris": 70580,
-    "mb": 5.28,
-    "rt": false
+    "mb": 5.28
   },
   "s02": {
     "base": 9.633,
     "gpu": 9.663,
     "draws": 4,
     "tris": 59436,
-    "mb": 2.02,
-    "rt": true
+    "mb": 2.02
   },
   "s05": {
     "base": 9.503,
     "gpu": 9.611,
     "draws": 8,
     "tris": 24724,
-    "mb": 1.26,
-    "rt": true
+    "mb": 1.26
   },
   "s04": {
     "base": 9.503,
     "gpu": 10.006,
     "draws": 16,
     "tris": 53480,
-    "mb": 2.02,
-    "rt": false
+    "mb": 2.02
   },
   "s06": {
     "base": 9.503,
     "gpu": 9.757,
     "draws": 152,
     "tris": 680312,
-    "mb": 2.93,
-    "rt": true
+    "mb": 2.93
   },
   "s08": {
     "base": 9.44,
     "gpu": 9.538,
     "draws": 8,
     "tris": 83560,
-    "mb": 3.19,
-    "rt": true
+    "mb": 3.19
   },
   "s07": {
     "base": 9.44,
     "gpu": 9.468,
     "draws": 6,
     "tris": 41720,
-    "mb": 1.14,
-    "rt": true
+    "mb": 1.14
   },
   "s09": {
     "base": 9.44,
     "gpu": 9.633,
     "draws": 5,
     "tris": 75912,
-    "mb": 2.35,
-    "rt": false
+    "mb": 2.35
   },
   "s10": {
     "base": 9.709,
     "gpu": 9.464,
     "draws": 6,
     "tris": 33696,
-    "mb": 1.32,
-    "rt": true
+    "mb": 1.32
   },
   "s12": {
     "base": 9.709,
     "gpu": 10.903,
     "draws": 28,
     "tris": 33752,
-    "mb": 7.33,
-    "rt": true
+    "mb": 7.33
   },
   "s11": {
     "base": 9.709,
     "gpu": 9.808,
     "draws": 70,
     "tris": 206432,
-    "mb": 2.72,
-    "rt": false
+    "mb": 2.72
   },
   "s13": {
     "base": 9.08,
     "gpu": 9.411,
     "draws": 6,
     "tris": 50212,
-    "mb": 2.39,
-    "rt": false
+    "mb": 2.39
   },
   "s15": {
     "base": 9.08,
     "gpu": 9.523,
     "draws": 6,
     "tris": 107940,
-    "mb": 3.39,
-    "rt": true
+    "mb": 3.39
   },
   "s14": {
     "base": 9.08,
     "gpu": 9.023,
     "draws": 6,
     "tris": 48592,
-    "mb": 2.12,
-    "rt": true
+    "mb": 2.12
   }
 }

@@ -35,7 +35,9 @@ async function handle(req) {
       ? 'index.html'
       : /^\/vfx(?:\/[a-z0-9-]+)?$/.test(path)
         ? path.slice(1) + '.html'
-        : /^\/(?:renderer\.js|library\.js|design\.css)$/.test(path)
+        : /^\/(?:renderer\.js|library\.js|design\.css|effects\/[a-z0-9-]+\.js|chunks\/[a-zA-Z0-9_-]+\.js)$/.test(
+              path,
+            )
           ? path.slice(1)
           : null
   if (!file) return new Response(null, { status: 404 })

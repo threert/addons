@@ -2,7 +2,9 @@ import assert from 'node:assert/strict'
 import { readFile, readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { model } from './model.mjs'
+import { mkdirSync, mkdtempDisposableSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { discover, model } from './model.mjs'
 import { files, prefix, objectKey } from './media.mjs'
 import { checkAccount, syncMedia } from './setup.mjs'
 import worker from './worker.mjs'
@@ -11,22 +13,60 @@ import config from './wrangler.json' with { type: 'json' }
 const origin = 'https://vfx.threert.dev'
 const dist = join(import.meta.dirname, 'dist')
 const read = file => readFile(join(dist, file), 'utf8')
+test('a new folder is discoverable without running its renderer or registering the display name', async () => {
+  const temp = mkdtempDisposableSync(join(tmpdir(), 'vfx-discovery-'))
+  try {
+    const folder = join(temp.path, 'test-arc')
+    writeFileSync(join(temp.path, 'package.json'), JSON.stringify({ type: 'module' }))
+    mkdirSync(folder)
+    writeFileSync(
+      join(folder, 'meta.ts'),
+      "export default {name:'Lightning Arc',description:'A brief flash.',scene:'thunder',type:['Beams'],element:['Lightning'],style:['Stylized']}",
+    )
+    writeFileSync(join(folder, 'index.ts'), "throw Error('Rendering code should stay out of discovery')")
+    const entries = await discover(temp.path)
+    assert.equal(entries.length, 1)
+    assert.equal(entries[0].id, 'test-arc')
+    assert.equal(entries[0].path, '/vfx/test-arc')
+    assert.equal(entries[0].name, 'Lightning Arc')
+  } finally {
+    temp.remove()
+  }
+})
 test('every effect has an English, direct, agent-readable detail page', async () => {
   const home = await read('index.html')
   assert.ok(home.includes('<base href="' + prefix + '">'))
   assert.ok(home.includes('href="/design.css"'))
-  assert.ok(home.includes('src="/renderer.js"'))
+  assert.ok(home.includes('src="/library.js"'))
+  assert.doesNotMatch(home, /(?:src|href)="\/(?:renderer\.js|chunks\/|effects\/)/)
+  assert.ok(!home.includes('"parameters":'))
   assert.equal((await readdir(join(dist, 'vfx'))).length, model.length)
   const catalog = JSON.parse(home.match(/<script id="catalog" type="application\/json">(.+?)<\/script>/)[1])
   assert.equal(catalog.length, model.length)
+  assert.deepEqual(
+    catalog.map(d => d.slug),
+    model.map(d => d.slug),
+  )
   for (const d of catalog) {
     const page = await read(d.path.slice(1) + '.html')
     assert.ok(page.includes('href="' + origin + d.path + '"'))
     const text = page.match(/<noscript>([\s\S]+?)<\/noscript>/)[1]
     assert.ok(text.includes(d.name))
     assert.ok(text.includes(d.cover))
-    for (const p of d.parameters) assert.ok(text.includes('(' + p.id + ')'))
+    const { parameters = [] } = await import('./effects/' + d.slug + '/index.ts')
+    for (const p of parameters) assert.ok(text.includes('(' + p.id + ')'))
     assert.ok(home.includes('href="' + d.path + '"'))
+  }
+})
+test('each effect is a separate browser entry sharing the renderer on demand', async () => {
+  const entries = await readdir(join(dist, 'effects'))
+  assert.deepEqual(entries.sort(), model.map(d => d.slug + '.js').sort())
+  const renderer = await read('renderer.js')
+  assert.ok(!renderer.includes('/effects/'))
+  for (const { slug } of model) {
+    const script = await read('effects/' + slug + '.js')
+    assert.ok(script.length > 0)
+    assert.doesNotMatch(script, /from\s*["']\.\/[a-z0-9-]+\.js["']/)
   }
 })
 test('media paths stay inside the release and contain no arbitrary keys', async () => {

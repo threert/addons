@@ -66,7 +66,7 @@ const elements = {
   Nature: '#99df9b',
   Ice: '#a4ddff',
 }
-const tint = e => '<i class="tint" style="--tint:' + elements[e] + '"></i>'
+const tint = e => '<i class="tint" style="--tint:' + (elements[e] ?? '#97a7bb') + '"></i>'
 function absolute(path) {
   return new URL(path, location.origin).href
 }
@@ -94,15 +94,23 @@ async function release() {
     await old.dispose()
   }
 }
+async function loadEffect(item) {
+  const [renderer, effect] = await Promise.all([
+    import('/renderer.js'),
+    import('/effects/' + item.slug + '.js'),
+  ])
+  const { create, parameters = [], playback, tint } = effect
+  return { ...item, create, parameters, playback, tint, fixed: !playback, mount: renderer.mount }
+}
 async function attach(ticket, d, container, size, initial) {
   clearTimeout(idle)
   owner = ticket
   return serialized(async () => {
     if (owner !== ticket) return
-    const key = d.original ? d.id : d.scene
+    const key = d.fixed ? d.id : 'player:' + d.scene
     if (cached?.key !== key) await release()
     if (owner !== ticket) return
-    if (!cached) cached = await VfxStage.mount(key)
+    if (!cached) cached = await d.mount(key, d.scene, d.fixed)
     if (owner !== ticket) return
     const s = cached
     await s.select(d, null, !!initial.game, initial.settings)
@@ -135,8 +143,8 @@ window.addEventListener('pagehide', () => {
   if (!owner) serialized(release)
 })
 function pose(d) {
-  if (d.original && d.scene === 'blade') return { orbit: 0.095, tilt: 0.19, zoom: 0.64 }
-  if (d.original && !['thunder', 'hole', 'blade', 'field', 'qi'].includes(d.scene))
+  if (d.fixed && d.scene === 'blade') return { orbit: 0.095, tilt: 0.19, zoom: 0.64 }
+  if (d.fixed && !['thunder', 'hole', 'blade', 'field', 'qi'].includes(d.scene))
     return { orbit: 0, tilt: 0, zoom: 1 }
   return {
     orbit: { thunder: 0.24, hole: 0.35, blade: 0.29, field: 0.36, qi: 0.68 }[d.scene],
@@ -226,11 +234,11 @@ function tags(d, brief = false) {
   )
 }
 const names = { type: 'Effect type', element: 'Element', style: 'Style' }
-const keys = {
-  type: Object.keys(types),
-  element: Object.keys(elements),
-  style: [...new Set(data.flatMap(d => d.style))],
+function tagsFor(key, preferred = {}) {
+  const tags = new Set(data.flatMap(d => d[key]))
+  return [...Object.keys(preferred).filter(tag => tags.delete(tag)), ...tags]
 }
+const keys = { type: tagsFor('type', types), element: tagsFor('element', elements), style: tagsFor('style') }
 const dimensionFor = t => dimensions.find(k => keys[k].includes(t))
 const countLabel = n => n + ' effect' + (n === 1 ? '' : 's')
 function navBar() {
@@ -262,7 +270,7 @@ function navBar() {
               entry(
                 t,
                 t,
-                k === 'type' ? icon(types[t]) : k === 'element' ? tint(t) : '',
+                k === 'type' ? icon(types[t] ?? 'all') : k === 'element' ? tint(t) : '',
                 null,
                 picks[k].has(t),
               ),
@@ -336,18 +344,21 @@ function stopHover() {
   hovering?.()
   hovering = null
 }
-function showHover(card, d) {
+function showHover(card, item) {
   stopHover()
   if (prefersReduced || !navigator.gpu) return
   const ticket = {},
     surface = card.querySelector('.screen'),
     badge = document.createElement('span')
   let raf = 0
+  let cancelled = false
   const wait = setTimeout(async () => {
     badge.className = 'hoverStatus'
     badge.textContent = 'Loading 3D…'
     surface.append(badge)
     try {
+      const d = await loadEffect(item)
+      if (cancelled) return
       const s = await attach(ticket, d, surface, 576, { t: 0, ...pose(d) })
       if (!s || ticket !== owner) return
       surface.classList.add('rendered')
@@ -371,13 +382,14 @@ function showHover(card, d) {
       }
       raf = requestAnimationFrame(tick)
     } catch (e) {
-      if (owner === ticket) {
+      if (!cancelled) {
         console.warn(e.message)
         badge.textContent = 'Static preview'
       }
     }
   }, 300)
   hovering = () => {
+    cancelled = true
     clearTimeout(wait)
     cancelAnimationFrame(raf)
     surface.classList.remove('rendered')

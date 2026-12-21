@@ -177,23 +177,6 @@ function neutralStage(scene: T.Scene, state: ReturnType<typeof timeUniforms>) {
 
 // Tint the existing character and floor materials from the same two local emitters.
 // Intensities are authored against the release and hit beats of the preview motion.
-const lightColors: Record<string, number[]> = {
-  s01: [0.16, 0.49, 1],
-  s02: [0.55, 0.27, 1],
-  s03: [0.22, 0.63, 1],
-  s04: [1, 0.28, 0.067],
-  s05: [0.65, 0.14, 1],
-  s06: [1, 0.49, 0.105],
-  s07: [1, 0.52, 0.14],
-  s08: [1, 0.18, 0.077],
-  s09: [1, 0.35, 0.081],
-  s10: [0.12, 0.57, 1],
-  s11: [1, 0.18, 0.035],
-  s12: [0.075, 0.86, 1],
-  s13: [0.23, 0.55, 1],
-  s14: [0.65, 0.21, 1],
-  s15: [0.14, 0.76, 1],
-}
 function studioLights(state: ReturnType<typeof timeUniforms>, key: string, release: number) {
   const smooth = T.MathUtils.smoothstep
   const pos = state.lamps.value.elements
@@ -214,7 +197,7 @@ function studioLights(state: ReturnType<typeof timeUniforms>, key: string, relea
     state.charge.value = 0
     pos.fill(0)
     if (off) return
-    const tint = lightColors[skill.id()]
+    const tint = skill.tint()
     if (!tint) return
     const motion = skill.aim()
     const sample = motion.at(t)

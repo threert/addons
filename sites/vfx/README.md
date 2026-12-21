@@ -48,4 +48,12 @@ npm run dev:vfx
 
 Open [the local library](http://127.0.0.1:4173) in a WebGPU browser. The preview reads `sites/vfx/.cache/media` first and fetches missing media from production. Before the first deployment, place the extracted media at that path. The build and tests can run without downloads or credentials.
 
-Edit the catalog and parameter definitions in `model.mjs` and `ports/*/params.mjs`. The renderer is bundled from the site and workspace packages. Each effect has a direct URL with an HTML description and parameter ranges. Demo media, browser captures, credentials and generated site bundles stay out of Git.
+## Add an effect
+
+Create `effects/<slug>/` and use lowercase words separated by hyphens. The folder name determines the permanent URL `/vfx/<slug>`. The build discovers the directory automatically. The website loads the renderer and that effect's JavaScript only when a visitor hovers over its card or opens its page.
+
+- **`meta.ts`** exports plain gallery data as its default export. Include `name`, `description`, `scene`, and the three tag arrays `type`, `element`, `style`. Choose a motion track from [timing.json](timing.json) for the character pose, duration and release point. Optional fields include `bind` for scene inputs, `words` for search and `order` for placement. The stable ID defaults to the slug. Keep existing IDs for saved effects and covers.
+- **`index.ts`** exports `create(host)` and an optional `parameters` array. The default [cast host](stage/cast.ts) provides the scene, root, camera, motion samples and parameter values. Return `draw(frame)` and `dispose()`. Keep browser access and GPU allocation inside `create`. The build imports the module to include parameter ranges in the HTML for agents. Split larger effects into additional local files as needed.
+- **Media** lives in R2. Include `covers/<id>.webp` and any new textures or geometry in the shared [media manifest](media.json). Each entry holds the byte count and SHA-256 digest. The revision is the first 16 hex characters of the SHA-256 digest of `JSON.stringify(files)`. Upload the matching media before merging. Keep captures, secrets and generated bundles out of Git.
+
+See [Thunder Strike](effects/thunder-strike/index.ts) for a cast with configurable controls. [Call Lightning](effects/call-lightning/index.ts) uses the effect player with a movable target. Run `npm run test:vfx` and `npm run dev:vfx` from the repository root after editing.

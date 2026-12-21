@@ -29,7 +29,7 @@ function parameterPanel(d) {
     '</summary><div class="tuning">' +
     rows.join('') +
     '<div class="tunefoot"><span>' +
-    (d.original
+    (d.fixed
       ? 'Release to preview'
       : d.parameters.every(p => p.live)
         ? 'Updates live'
@@ -133,10 +133,13 @@ function detail(d) {
   view = startView()
   function syncDetails() {
     const a = d
-    if (d.original) {
+    if (d.fixed || d.draws == null) {
       $('.overview summary').textContent = 'Scene inputs'
       $('.facts').innerHTML =
-        '<p>' + d.bind + '</p><p class="fine">Fixed choreography · Aim to change the cast direction.</p>'
+        '<p>' +
+        d.bind +
+        '</p>' +
+        (d.fixed ? '<p class="fine">Fixed choreography · Aim to change the cast direction.</p>' : '')
       return
     }
     $('.facts').innerHTML =
@@ -467,6 +470,33 @@ async function copyPrompt(d, settings) {
     dialog.querySelector('textarea').select()
   }
 }
+async function openDetail(item) {
+  let cancelled = false
+  stop = () => {
+    cancelled = true
+  }
+  tools.replaceChildren()
+  crumb.textContent = item.name
+  main.innerHTML =
+    '<div class="detailhead"><h1></h1></div><div class="arena"><div class="stage"></div><div class="arena-top"><span class="pill" role="status">Loading effect…</span></div></div>'
+  $('h1').textContent = item.name
+  const poster = document.createElement('img')
+  poster.src = item.cover
+  poster.alt = ''
+  poster.className = 'surface'
+  $('.stage').append(poster)
+  try {
+    const effect = await loadEffect(item)
+    if (!cancelled) detail(effect)
+  } catch (error) {
+    if (cancelled) return
+    console.error(error)
+    $('.pill').textContent = 'Could not load this effect.'
+    tools.innerHTML = '<button class="btn">Retry</button><button class="btn">Library</button>'
+    tools.children[0].onclick = () => route()
+    tools.children[1].onclick = library
+  }
+}
 function route() {
   stopHover()
   stop()
@@ -476,7 +506,7 @@ function route() {
   const path = currentPath().replace(/\/$/, '')
   active = data.find(d => d.path === path)
   navBar()
-  if (active) detail(active)
+  if (active) openDetail(active)
   else browse()
   document.title = active ? active.name + ' | ThreeRT VFX' : 'Effect library · ThreeRT VFX'
   window.scrollTo(0, active ? 0 : place)

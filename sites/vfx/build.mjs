@@ -1,11 +1,10 @@
 import { createHash } from 'node:crypto'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync, readdirSync, unlinkSync } from 'node:fs'
 import { join } from 'node:path'
 import { build, transform } from 'esbuild'
-import { model, scenes } from './model.mjs'
+import { model } from './model.mjs'
 import { files, prefix, revision } from './media.mjs'
 import metrics from './metrics.json' with { type: 'json' }
-import timing from './timing.json' with { type: 'json' }
 
 const dir = import.meta.dirname
 const dist = join(dir, 'dist')
@@ -14,48 +13,40 @@ const write = (name, body) => writeFileSync(join(dist, name), body)
 mkdirSync(join(dist, 'vfx'), { recursive: true })
 if (createHash('sha256').update(JSON.stringify(files)).digest('hex').slice(0, 16) !== revision)
   throw Error('Media revision does not match the manifest')
-const paths = new Set()
 const data = model.map(effect => {
-  const { id, name, scene, description, parameters = [] } = effect
-  const { bind, words } = effect.original ? effect : scenes[scene]
-  const { duration, release } = timing[scene]
-  const path = '/vfx/' + name.toLowerCase().replaceAll(' ', '-')
+  const { id, scene } = effect
   const cover = 'covers/' + id + '.webp'
-  if (
-    !description?.trim() ||
-    !/^\/vfx\/[a-z0-9-]+$/.test(path) ||
-    paths.has(path) ||
-    (!metrics[id] && !effect.original)
-  )
-    throw Error('Invalid effect ' + id)
-  paths.add(path)
   for (const file of [
     cover,
     'motion/' + scene + '.json',
     'motion/' + scene + '.marks.gz',
     'motion/' + scene + '.bin.gz',
-  ])
+  ]) {
     if (!files[file]) throw Error('Missing ' + file)
+  }
+  return { ...effect, cover: prefix + cover, ...metrics[id] }
+})
+// Keep the catalog light. Only the corresponding detail page needs parameter descriptions.
+async function controls(d) {
+  const { create, parameters = [], playback } = await import('./effects/' + d.slug + '/index.ts')
+  if (typeof create !== 'function') throw Error('Missing create() in ' + d.slug)
+  if (playback !== undefined && !['player', 'frame'].includes(playback))
+    throw Error('Unknown playback in ' + d.slug)
   const seen = new Set()
   for (const p of parameters) {
-    if (effect.original && !p.live && !(p.previewAt >= 0 && p.previewAt < duration))
-      throw Error('Missing preview time for ' + id + ' ' + p.id)
-    if (seen.has(p.id) || !p.id || !p.label || !(p.min <= p.value && p.value <= p.max && p.step > 0))
-      throw Error('Bad parameter in ' + id + ' ' + JSON.stringify(p))
+    if (p.previewAt !== undefined && !(p.previewAt >= 0 && p.previewAt < d.duration))
+      throw Error('Bad preview time for ' + d.id + ' ' + p.id)
+    if (
+      seen.has(p.id) ||
+      !/^[A-Za-z][A-Za-z0-9_-]*$/.test(p.id) ||
+      !p.label ||
+      !(p.min <= p.value && p.value <= p.max && p.step > 0)
+    )
+      throw Error('Bad parameter in ' + d.id + ' ' + JSON.stringify(p))
     seen.add(p.id)
   }
-  return {
-    ...effect,
-    parameters,
-    path,
-    bind,
-    words,
-    duration,
-    release,
-    cover: prefix + cover,
-    ...metrics[id],
-  }
-})
+  return parameters
+}
 const html = read('view.html')
   .replace('<base href="/">', '<base href="' + prefix + '">')
   .replace('/*DATA*/', () => JSON.stringify(data).replaceAll('<', '\\u003c'))
@@ -82,7 +73,7 @@ const gallery = page(
 write('index.html', gallery)
 write('vfx.html', gallery)
 for (const d of data) {
-  const rows = d.parameters
+  const rows = (await controls(d))
     .map(
       p =>
         '<li>' +
@@ -127,16 +118,33 @@ write(
     })
   ).code,
 )
-await build({
-  entryPoints: [join(dir, 'renderer.ts')],
+const entries = { renderer: join(dir, 'renderer.ts') }
+for (const { slug } of data) entries['effects/' + slug] = join(dir, 'effects', slug, 'index.ts')
+const { outputFiles } = await build({
+  entryPoints: entries,
   bundle: true,
-  format: 'iife',
-  globalName: 'VfxStage',
+  format: 'esm',
+  splitting: true,
+  chunkNames: 'chunks/[name]-[hash]',
   minify: true,
   target: 'es2023',
   platform: 'browser',
-  outfile: join(dist, 'renderer.js'),
+  outdir: dist,
+  write: false,
 })
+const current = new Set(data.map(d => join(dist, 'vfx', d.slug + '.html')))
+for (const folder of ['effects', 'chunks']) mkdirSync(join(dist, folder), { recursive: true })
+for (const output of outputFiles) {
+  writeFileSync(output.path, output.contents)
+  current.add(output.path)
+}
+// Drop obsolete entry points after an effect is removed or a shared chunk changes.
+for (const folder of ['effects', 'chunks', 'vfx']) {
+  for (const name of readdirSync(join(dist, folder))) {
+    const file = join(dist, folder, name)
+    if (/^[\w-]+\.(js|html)$/.test(name) && !current.has(file)) unlinkSync(file)
+  }
+}
 write(
   '_headers',
   '/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  Cache-Control: public, max-age=0, must-revalidate\n',
