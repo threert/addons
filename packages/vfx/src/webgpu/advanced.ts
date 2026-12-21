@@ -1,3 +1,4 @@
+export { distribution as profileDistribution } from './performance/probe.ts'
 export { loadResources, type StaticResources, type Library } from './assets.ts'
 export { shareGpuResources, type GpuResourceLease, type SharedGpuResources } from './sharing.ts'
 export { prewarmRenderer, type WarmupOptions, type WarmupReport } from './prewarm.ts'

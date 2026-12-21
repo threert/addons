@@ -66,9 +66,24 @@ export async function run() {
     return { pixels, stats: { drawCalls, triangles, ...coverage(pixels) } }
   }
 
-  async function cycle() {
+  async function cycle(probe = false) {
     const player = await createEffectPlayer(orbit, { scene, camera, renderer, maxPlays: 2 })
     try {
+      if (probe) {
+        renderer.setRenderTarget(target)
+        try {
+          await player.warmup({ seed: 73 })
+          const report = await player.profile({ seed: 73 })
+          check(
+            report.frames === 120 && report.draws.peak >= 4 && report.triangles.peak >= 7 * 56 * 8 * 2,
+            'Missing profile samples',
+          )
+          check(player.active === 0, 'Probe kept an active play')
+          check((await draw()).stats.drawCalls === 0, 'Probe left stale draws')
+        } finally {
+          renderer.setRenderTarget(null)
+        }
+      }
       player.play({ seed: 73, origin: [0, 0, 0] })
       // Exactly representable steps also give the trail a history between readbacks.
       let tick = 0
@@ -113,7 +128,7 @@ export async function run() {
     check(isFallbackAdapter === false, 'Hardware adapter required')
     device.onuncapturederror = e => console.error(e.error.message)
     const first = await cycle()
-    const again = await cycle()
+    const again = await cycle(true)
     check(
       again.north.pixels.every((v, i) => v === first.north.pixels[i]),
       'Seeded replay differed after cleanup',

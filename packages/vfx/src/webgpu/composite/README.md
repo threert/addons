@@ -143,6 +143,33 @@ export default defineEffect({
 })
 ```
 
+## Warm up and profile
+
+Use an idle player with an initialized WebGPU renderer and camera. Run during loading with the canvas hidden or a matching offscreen target bound. Both methods draw the scene on the current target. Pause other rendering until they finish.
+
+```ts
+await player.warmup()
+const report = await player.profile() // Optional development check
+console.log(report.cpuMs.p95, report.gpuMs?.p95, report.draws.peak)
+player.play()
+```
+
+Each call borrows prepared resources for one temporary play and releases it on exit. Pass the same seed, inputs and parameters as for play. Holds are skipped. Manual effects default to three seconds. Set `duration` to limit the interval or `render` to run your own passes.
+
+Warmup draws six poses across the timeline. Use `player.warmup({ times: [0, 0.35, 0.8] })` for short-lived materials, in increasing seconds before the end. Unseen variants and resources recreated on each play can still incur startup work.
+
+Profile advances at 60 Hz and resets renderer counters per sample. It reports average, P95 and peak CPU submission time, GPU timeline time, draws and triangles for the whole scene. GPU timestamps include raw WebGPU submissions and idle gaps between markers. Without the device feature `timestamp-query`, GPU time is null. Run this measurement outside the live frame loop.
+
+For a custom effect import `warmupEffect` or `profileEffect` from `@threert/vfx/webgpu`. Supply a fresh playback for each call and dispose it afterwards. Both functions advance that playback using synchronous callbacks.
+
+```ts
+const report = await profileEffect({
+  renderer, duration: skill.duration,
+  update: dt => skill.update(dt),
+  render: () => renderer.render(scene, camera),
+})
+```
+
 ## Preview measurements
 
 Run the following command from the workspace root with a WebGPU browser. Supply a TypeScript file with a default effect or a single named effect export. The command launches the effect with a seed only. If it needs live scene inputs, supply a preview definition with concrete defaults. Use `--high-performance` to request the dedicated adapter.

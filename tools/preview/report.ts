@@ -1,3 +1,5 @@
+import { profileDistribution as distribution } from '@threert/vfx/webgpu/runtime'
+export { distribution }
 export type Counts = { draws: number; triangles: number }
 export type LayerSample = Counts & { updateMs?: number }
 export type Sample = Counts & {
@@ -5,16 +7,6 @@ export type Sample = Counts & {
   renderMs: number
   gpuMs: number | null
   layers?: Record<string, LayerSample>
-}
-
-export function distribution(values: readonly number[]) {
-  if (!values.length || values.some(x => !Number.isFinite(x) || x < 0)) throw Error('Invalid preview sample')
-  const sorted = [...values].sort((a, b) => a - b)
-  return {
-    avg: values.reduce((a, b) => a + b, 0) / values.length,
-    p95: sorted[Math.ceil(values.length * 0.95) - 1],
-    peak: sorted[sorted.length - 1],
-  }
 }
 
 export function summarize(frames: Sample[]) {
