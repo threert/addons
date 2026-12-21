@@ -24,9 +24,9 @@ export function groundBatch(root: T.Group, shape: Shape, capacity: number) {
   const perPage = Math.min(64, capacity)
   function allocate() {
     const data = new Float32Array(perPage * vertices * stride)
-    const stream = new T.InterleavedBuffer(data, stride).setUsage(T.DynamicDrawUsage)
+    const stream = new T.InterleavedBuffer(data, stride).setUsage(T.StreamDrawUsage)
     const indices = new Uint32Array(perPage * triangles.count)
-    const index = new T.BufferAttribute(indices, 1).setUsage(T.DynamicDrawUsage)
+    const index = new T.BufferAttribute(indices, 1).setUsage(T.StreamDrawUsage)
     const g = new T.BufferGeometry()
     g.setAttribute('position', new T.InterleavedBufferAttribute(stream, 3, 0))
     g.setAttribute('uv', new T.InterleavedBufferAttribute(stream, 2, 3))

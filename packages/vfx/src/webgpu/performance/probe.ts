@@ -145,6 +145,11 @@ export async function profileEffect(
   const timer = new PerformanceTimer(device, { capacity: 1 })
   try {
     info.autoReset = false
+    if (pass) {
+      // r188 lazily allocates its query pool. Exclude that one-time cost from frame zero.
+      pass.begin()
+      await pass.end()
+    }
     for (let i = 0; i < frames; i++) {
       info.reset()
       timer.begin(i + 1)

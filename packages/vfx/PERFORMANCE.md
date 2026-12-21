@@ -57,6 +57,8 @@ const report = await profileEffect({
 | Expensive postprocessing | Disable one pass and compare the same image | Limit bloom coverage, reuse targets, or downsample a pass with a visual check. |
 | First-use hitch or growing memory | Compare first play, warm replay and repeated disposal | Prepare costly variants, pool recurring resources, release owned buffers and textures. |
 
+For geometry shared across views, mark changed buffers with `needsUpdate` and limit uploads to dirty ranges. Three.js r188 treats `DynamicDrawUsage` as a request to upload on every draw pass. With explicit version updates, prefer `StreamDrawUsage` and check that rendering the same pose twice adds no vertex or index writes.
+
 Resolution is an experiment and an artistic choice. Keep silhouettes, timing, trails, highlights and gameplay cues readable. A lower-resolution experiment alone cannot identify the specific slow shader.
 
 ## Verify and report

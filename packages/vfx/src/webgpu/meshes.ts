@@ -25,7 +25,7 @@ export function geometryBatch(
 ) {
   const stride = names.length * 4
   const data = new Float32Array(capacity * stride)
-  const stream = new T.InstancedInterleavedBuffer(data, stride).setUsage(T.DynamicDrawUsage)
+  const stream = new T.InstancedInterleavedBuffer(data, stride).setUsage(T.StreamDrawUsage)
   const geometry = new T.InstancedBufferGeometry()
   geometry.setIndex(source.index)
   let staticBytes = source.index?.array.byteLength ?? 0
