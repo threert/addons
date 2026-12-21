@@ -84,3 +84,5 @@ The player supports [loops and graceful stops](packages/vfx/src/webgpu/composite
 The hardware suite requires an installed Chromium browser with hardware WebGPU. It uses Microsoft Edge on Windows and Google Chrome elsewhere. Set `WEBGPU_BROWSER_CHANNEL` to select a Playwright channel or `WEBGPU_BROWSER_PATH` to supply a browser executable. The suite runs offline after dependency installation.
 
 See [the contributor guide](AGENTS.md) for package boundaries and file ownership.
+
+See the [VFX workspace guide](packages/vfx/WORKSPACE.md) for integration examples and npm packaging.

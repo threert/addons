@@ -9,6 +9,7 @@
     "node": ">=24.12.0"
   },
   "scripts": {
+    "build:vfx": "node tools/build-vfx.mjs",
     "format": "biome format --write .",
     "format:check": "biome format .",
     "lint": "biome lint --diagnostic-level=warn --error-on-warnings .",
