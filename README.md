@@ -47,11 +47,15 @@ player.play({ seed: 73 })
 // Call await player.dispose() when the scene closes.
 ```
 
-Run `node tools/preview.mjs examples/pulse/pulse.ts` for frame timings, draw counts and triangles. Add `--layers` for per-layer measurements.
+Run `node tools/preview.mjs examples/pulse/pulse.ts` for frame timings, draw counts and triangles. Add `--layers` for per-layer measurements or `--profile` to compare 1, 10 and 50 overlapping plays.
 
-## Use a preset
+## Effect library
 
-[Browse the 20 preset sources](examples/presets) or run `node tools/preview.mjs --list fire` to find preset sources by name, family or tags. Run `node tools/preview.mjs --preset fireball --still fireball.png` to measure a playback and write a still. The [concurrency benchmark](tools/concurrency) compares the same source in a plain Three.js loop, separate plays and a shared draw.
+The [effect library](library/vfx) contains only effects reviewed in a game scene. Technical examples and benchmark fixtures stay separate. Run `node tools/gallery.mjs` to build the [offline viewer](tools/gallery).
+
+## Playback and measurement
+
+See [shared setup and mounting](packages/vfx/src/webgpu/composite/README.md#prepare-once-per-player) for ownership and transforms. The [concurrency benchmark](tools/concurrency) compares direct rendering, separate plays and a shared draw.
 
 The player supports [loops and graceful stops](packages/vfx/src/webgpu/composite/lifecycle.md), [live references](packages/vfx/src/webgpu/composite/README.md#live-scene-inputs), [scene color and depth](packages/vfx/src/webgpu/composite/scene.md) and [shared GPU resources](packages/vfx/src/webgpu/sharing.md).
 
@@ -61,7 +65,7 @@ The player supports [loops and graceful stops](packages/vfx/src/webgpu/composite
 | --- | --- |
 | [Play a native effect or compose layers](packages/vfx/src/webgpu/composite/README.md) | `@threert/vfx/webgpu` |
 | [Write a shader or layer an existing surface](packages/materials) | `@threert/materials` |
-| [Attach a particle simulation to moving geometry](examples/orbit) | `simulation()` from `@threert/vfx/webgpu` |
+| Attach a particle simulation to moving geometry | `simulation()` from `@threert/vfx/webgpu` |
 | Manage device pools, buffers and rendering passes directly | `@threert/vfx/webgpu/runtime` |
 | Build optical media, material libraries and rendering passes | `@threert/materials/programs` |
 | [Compile and sample particles without a renderer](examples/foundry) | `@threert/vfx` |

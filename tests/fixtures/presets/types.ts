@@ -16,7 +16,7 @@ export interface Instance<F = Frame> {
   dispose(): void
 }
 
-/** Gallery metadata. Factories themselves use only Three.js and plain inputs. */
+/** Test fixture metadata. Factories themselves use only Three.js and plain inputs. */
 export interface Preset {
   readonly id: string
   readonly tags: readonly string[]

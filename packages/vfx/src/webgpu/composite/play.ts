@@ -1,4 +1,5 @@
-import { Group, type Object3D, type Mesh } from 'three/webgpu'
+import { checkTransform } from '../transform.ts'
+import { Group, Matrix4, Vector3, Quaternion, type Object3D, type Mesh } from 'three/webgpu'
 import { check, child } from '../../error.ts'
 import { id, record } from '../../source.ts'
 import type { Vec3, EventInfo } from '../../types.ts'
@@ -14,6 +15,10 @@ import type { PreparedSimulation, SimulationPlay } from './simulation.ts'
 export type EffectStart<I extends EffectInputs = EffectInputs, R extends keyof I = never> = {
   seed?: number
   origin?: Vec3
+  /** Launch transform in the parent's local coordinates. */
+  parent?: Object3D
+  quaternion?: readonly [number, number, number, number]
+  scale?: number
   params?: Readonly<Record<string, number>>
   teleportDistance?: number
 } & ([R] extends [never] ? { inputs?: Readonly<Partial<I>> } : { inputs: Readonly<Partial<I> & Pick<I, R>> })
@@ -62,6 +67,23 @@ function snapshotData(data: NonNullable<EventInfo['data']>) {
   return Object.freeze({ ...values })
 }
 
+// Particle simulations live outside the play hierarchy. Snapshot the world pose at
+// each emission cycle. Moving emitters follow live world-space anchors.
+function simulationPose(root: Group) {
+  root.updateWorldMatrix(true, false)
+  const p = new Vector3(),
+    q = new Quaternion(),
+    s = new Vector3()
+  root.matrixWorld.decompose(p, q, s)
+  const uniform = new Matrix4().compose(p, q, new Vector3().setScalar(s.x))
+  check(
+    s.x > 0 && uniform.elements.every((v, i) => Math.abs(v - root.matrixWorld.elements[i]) <= 1e-5 * s.x),
+    '/parent',
+    'simulation requires a positive uniform world scale without shear',
+  )
+  return { origin: p.toArray(), quaternion: q.toArray(), scale: s.x }
+}
+
 export function startPlay(
   effect: AuthoredEffect,
   host: Group,
@@ -69,12 +91,18 @@ export function startPlay(
   simulation: PreparedSimulation | undefined,
   options: EffectStart,
   onStop: () => void,
-  view: Pick<EffectContext, 'renderer' | 'camera' | 'pipeline'>,
+  view: Pick<EffectContext, 'renderer' | 'camera' | 'pipeline' | 'resources'>,
 ) {
   const seed = options.seed ?? 0,
     origin = options.origin ?? ([0, 0, 0] as const)
   check(Number.isInteger(seed) && seed >= 0 && seed <= 0xffffffff, '/seed', 'expected an unsigned seed')
-  check(origin.length === 3 && origin.every(Number.isFinite), '/origin', 'expected a finite position')
+  checkTransform({ scale: options.scale, quaternion: options.quaternion })
+  check(options.parent === undefined || options.parent?.isObject3D, '/parent', 'expected a Three.js parent')
+  check(
+    Array.isArray(origin) && origin.length === 3 && origin.every(Number.isFinite),
+    '/origin',
+    'expected a finite position',
+  )
   const params = { ...effect.params }
   // Only copy the bindings. Values remain live, host-owned references.
   const inputs = { ...effect.inputs }
@@ -105,7 +133,9 @@ export function startPlay(
   for (const [k, v] of Object.entries(options.params ?? {})) setParameter(k, v)
   const root = new Group()
   root.name = effect.id
-  root.position.set(...origin)
+  root.position.fromArray(origin)
+  if (options.quaternion) root.quaternion.fromArray(options.quaternion)
+  if (options.scale !== undefined) root.scale.setScalar(options.scale)
   const anchors = createAnchorRuntime({ teleportDistance: options.teleportDistance })
   const windows = new Map<string, LayerWindow>()
   const signals = new Map<string, { time: number; data?: EventInfo['data'] }>()
@@ -214,7 +244,8 @@ export function startPlay(
     return values
   }
   try {
-    host.add(root)
+    const parent = options.parent ?? host
+    parent.add(root)
     const context = { ...view, seed, params, inputs }
     for (const plan of effect.order) {
       const { layer, id: name, dependsOn } = plan
@@ -264,7 +295,7 @@ export function startPlay(
     function begin() {
       const parameters = tick(0)
       if (simulation && !sim && !disposed) {
-        sim = simulation.play({ seed, origin, bindings, parameters })
+        sim = simulation.play({ seed, ...simulationPose(root), bindings, parameters })
         for (const [name, info] of launchEvents) sim.sendEvent(name, info)
         launchEvents.length = 0
       }

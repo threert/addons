@@ -96,3 +96,10 @@ test('Explicit preset batches preserve pixels with moving inputs and multiple pa
     )
   }
 })
+
+test('Tidal Iris shares compute across views and samples live opaque color and depth', {
+  timeout: 120000,
+}, async t => {
+  const { data } = await runBrowser(new URL('./iris.ts', import.meta.url))
+  t.diagnostic(JSON.stringify(data))
+})

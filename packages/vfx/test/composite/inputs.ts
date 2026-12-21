@@ -103,3 +103,31 @@ export async function checkPlayBindings() {
   dynamic.play({ inputs: {} })
   dynamic.play({ inputs: { target } }).setInput('target', target)
 }
+
+export async function checkPreparationTypes() {
+  const effect = defineEffect({
+    duration: 1,
+    inputs: { target: requiredInput<Object3D>() },
+    async prepare({ scene, signal }) {
+      signal?.throwIfAborted()
+      return { node: scene.clone(), dispose() {} }
+    },
+    create({ resources, inputs }) {
+      const object = resources.node.clone()
+      // @ts-expect-error Prepared objects keep the return type.
+      resources.unknown()
+      object.position.copy(inputs.target.position)
+      return { object, dispose() {} }
+    },
+  })
+  const player = await createEffectPlayer(effect, { scene: new Scene() })
+  // @ts-expect-error Preparing resources does not supply required inputs.
+  player.play()
+  player.play({
+    inputs: { target: new Object3D() },
+    parent: new Object3D(),
+    scale: 2,
+    quaternion: [0, 0, 0, 1],
+  })
+  await player.dispose()
+}

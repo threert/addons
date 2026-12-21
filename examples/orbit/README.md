@@ -1,5 +1,7 @@
 # Orbit
 
+This technical example tests simulation anchors, coordinate spaces and timed signals.
+
 [Orbit](orbit.ts) spins seven copies of a shared Three.js plane reshaped into a vane around a golden disc. Each vane uses a [TSL shader](materials.ts). The first tip supplies one world position to the green ribbon and the [pink emitter](flare.ts). A flare signal fires at 0.5 and 1.5 seconds. Change `space` from `local` to `world` to leave each burst where it started.
 
 Use an initialized WebGPU renderer and an orthographic camera looking down the Z axis with bounds of ±1. The player adds the effect to your scene.

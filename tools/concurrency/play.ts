@@ -1,6 +1,6 @@
 import { Group, type Scene } from 'three/webgpu'
 import { createEffectPlayer, defineEffect } from '@threert/vfx/webgpu'
-import type { Preset } from '../../examples/presets/types.ts'
+import type { Preset } from '../../tests/fixtures/presets/types.ts'
 
 export const modes = ['raw', 'native', 'batch'] as const
 export type Mode = (typeof modes)[number]

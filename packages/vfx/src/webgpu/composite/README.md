@@ -29,6 +29,45 @@ export default defineEffect({
 })
 ```
 
+## Prepare once per player
+
+A single native effect can prepare shared assets before its first play. The player awaits `prepare` once, even if the factory returns synchronously. Each `create` receives the same typed resource object. A second player prepares its own resources.
+
+```ts
+import { Mesh, MeshBasicMaterial, PlaneGeometry, TextureLoader } from 'three/webgpu'
+import { defineEffect } from '@threert/vfx/webgpu'
+
+const flash = defineEffect({
+  duration: 0.6,
+  async prepare() {
+    const map = await new TextureLoader().loadAsync('/assets/flash.png')
+    const geometry = new PlaneGeometry()
+    return {
+      map, geometry,
+      dispose() { map.dispose(); geometry.dispose() },
+    }
+  },
+  create({ resources }) {
+    const material = new MeshBasicMaterial({ map: resources.map, transparent: true })
+    return {
+      object: new Mesh(resources.geometry, material),
+      update({ time }) { material.opacity = Math.max(0, 1 - time / 0.6) },
+      dispose() { material.dispose() },
+    }
+  },
+})
+```
+
+The preparation context provides the scene and any supplied renderer, camera, pipeline and abort signal. Dispose partial allocations if your loader throws. After a successful return, the player owns the result and awaits its disposal after the plays stop, including during rollback if setup is cancelled. Stopping the last play keeps the resources available for reuse until `await player.dispose()`. For layered effects, pass host-owned shared resources as inputs.
+
+To attach a play to a hand or a socket, pass a Three.js object as `parent`. The optional `origin`, unit `quaternion` in XYZW order and positive uniform `scale` apply in that parent's local space before the time-zero update.
+
+```ts
+const h = player.play({ parent: hand, origin: [0, 0.02, 0], quaternion: [0, 0, 0, 1], scale: 0.7 })
+```
+
+The play root is a child of the supplied parent until retirement. The host owns the parent and its scene membership. Without an explicit parent the root remains under `player.root`. A particle simulation snapshots the initial world pose at each launch and requires a positive uniform world scale without shear. Use anchors for emitters that should follow later motion.
+
 ## Plays with live inputs and a hold point
 
 Supply per-play objects directly at launch. A generic type on `defineEffect` makes the inputs required by TypeScript without constructing defaults. For validation at runtime as well, declare individual keys with `requiredInput<T>()`. Plain values in the same table are defaults.
@@ -111,10 +150,18 @@ Run the following command from the workspace root with a WebGPU browser. Supply 
 ```sh
 node tools/preview.mjs examples/orbit/orbit.ts
 node tools/preview.mjs examples/orbit/orbit.ts --layers
+node tools/preview.mjs examples/iris/iris.ts --side --still iris.png
+node tools/preview.mjs examples/pulse/pulse.ts --profile
+node tools/preview.mjs examples/pulse/pulse.ts --copies 1,8,32 --json
 ```
+
+Use `--profile` for 1, 10 and 50 overlapping plays or `--copies` for specific counts. Each count uses a fresh renderer, a fixed camera and consecutive seeds at the same origin. The player starts all copies together. This stresses overdraw. For spaced workloads and explicit batches, see the [concurrency benchmark](../../../../../tools/concurrency).
 
 The preview warms up, then measures a fresh playback at 60 steps per second, 1920 × 1080, 4× MSAA. The table shows the average, nearest-rank P95 and maximum over all frames.
 
+- Player start includes preparation and synchronous launches. First completed frame measures wall time from the same start through GPU completion, including initial shader work. A host-only draw precedes both measurements.
+- Peak extra bytes and the signed delta after disposal use the renderer's resource counter relative to a warmed host after the first playback. Drivers, shader caches and untracked allocations are outside this estimate. Extra scene roots fail the preview.
+- `--side` rotates the camera about 38 degrees. Export `previewPipeline = true` from a source module to enable opaque capture and scene sampling. An optional numeric `previewExtent` sets the half-height of the orthographic frame.
 - CPU update measures the playback step. CPU render covers scene and postprocessing submission. Image encoding, file writes and timestamp readback are outside the timings.
 - GPU time sums timestamped renderer passes including postprocessing. It shows `n/a` without timestamp support. CPU and GPU workloads can overlap.
 - Draw calls and triangles use scene renderer counters with the empty background subtracted. They exclude postprocessing.
@@ -135,7 +182,7 @@ renderer.render(scene, camera)
 await player.dispose()
 ```
 
-The player attaches its root to the scene, advances all copies once per update and retires each after its terminal update. See [playback and release](lifecycle.md) for loops, repeated triggers and graceful stops. Parameters are per-play floats. The seed is unsigned. Scene-space origins assume the player root is left at identity.
+The player attaches its root to the scene, advances all copies once per update and retires each after its terminal update. See [playback and release](lifecycle.md) for loops, repeated triggers and graceful stops. Parameters are per-play floats. The seed is unsigned. An identity parent makes local origins coincide with world coordinates.
 
 ## Live scene inputs
 

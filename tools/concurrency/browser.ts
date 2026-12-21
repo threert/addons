@@ -1,5 +1,5 @@
 import { OrthographicCamera, RenderTarget, REVISION, Scene, WebGPURenderer } from 'three/webgpu'
-import { workloads } from '../../examples/presets/index.ts'
+import { workloads } from '../../tests/fixtures/presets/index.ts'
 import { gpuTime } from '../preview/measure.ts'
 import { summarize, type Sample } from '../preview/report.ts'
 import { stress } from './stress.ts'

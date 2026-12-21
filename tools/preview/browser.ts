@@ -1,3 +1,4 @@
+import { createScenePipeline } from '@threert/vfx/webgpu/runtime'
 import * as T from 'three/webgpu'
 import { vec2, vec3, vec4, screenUV, texture, smoothstep } from 'three/tsl'
 import { bloom } from 'three/addons/tsl/display/BloomNode.js'
@@ -13,6 +14,9 @@ export interface Settings {
   quality: number
   layers?: boolean
   profile?: boolean
+  copies?: number
+  orbit?: number
+  pipeline?: boolean
 }
 export interface Context {
   scene: T.Scene
@@ -20,6 +24,7 @@ export interface Context {
   renderer: T.WebGPURenderer
   seed: number
   target: T.RenderTarget
+  pipeline?: ReturnType<typeof createScenePipeline>
 }
 type Start = (context: Context, layers?: ByLayer) => Promise<Playback> | Playback
 
@@ -47,7 +52,9 @@ export async function preview(
     0.05,
     48,
   )
-  camera.position.set(0, 0, 12)
+  const angle = settings.orbit ?? 0
+  camera.position.set(12 * Math.sin(angle), 0, 12 * Math.cos(angle))
+  camera.lookAt(0, 0, 0)
   camera.coordinateSystem = T.WebGPUCoordinateSystem
   camera.updateProjectionMatrix()
   camera.updateMatrixWorld()
@@ -70,10 +77,11 @@ export async function preview(
     colorSpace: T.LinearSRGBColorSpace,
     samples: 4,
   })
-  const context = { scene, camera, renderer, seed: 73, target }
+  const context: Context = { scene, camera, renderer, seed: 73, target }
   let play: Playback | undefined
   try {
     await renderer.init()
+    if (settings.pipeline) context.pipeline = createScenePipeline(renderer)
     renderer.setSize(width, side, false)
     renderer.toneMapping = T.NeutralToneMapping
     renderer.toneMappingExposure = exposure
@@ -83,22 +91,45 @@ export async function preview(
     const glowPass = bloom(base, glow, 0.64, 0.52)
     present.outputNode = vec4(base.rgb.add(glowPass.rgb).max(vec3(0)), 1)
     const draw = () => {
+      if (context.pipeline) {
+        context.pipeline.render({ scene, camera, target })
+        return
+      }
       renderer.setRenderTarget(target)
       renderer.render(scene, camera)
       renderer.setRenderTarget(null)
     }
     const rows: { f: number; draws: number; triangles: number }[] = []
     try {
-      // Capture the requested stills first. The timed playback gets a fresh instance.
+      // Warm the host alone. First play includes preparation and the first completed GPU frame.
+      const children = scene.children.length
+      if (profile) {
+        renderer.info.reset()
+        draw()
+        present.render()
+        await gpuTime(renderer, timestamps)
+        await device.queue.onSubmittedWorkDone()
+      }
+      const firstStart = performance.now()
       play = await start(context)
+      const startMs = performance.now() - firstStart
+      let firstFrameMs = 0
       const last = Math.max(...steps)
       for (let f = 0; f <= last; f++) {
         await play.update(f / 60, f ? 1 / 60 : 0)
-        if (!steps.includes(f)) continue
+        if (!steps.includes(f) && !(profile && f === 0)) continue
         renderer.info.reset()
         draw()
         const { drawCalls: draws, triangles } = renderer.info.render
         present.render()
+        if (f === 0 && profile) {
+          await device.queue.onSubmittedWorkDone()
+          firstFrameMs = performance.now() - firstStart
+        }
+        if (!steps.includes(f)) {
+          await gpuTime(renderer, timestamps)
+          continue
+        }
         if (capture)
           await capture(f, renderer.domElement.toDataURL(quality ? 'image/jpeg' : 'image/png', quality || 1))
         await gpuTime(renderer, timestamps)
@@ -109,22 +140,29 @@ export async function preview(
       const previous = play
       play = undefined
       await previous.dispose()
-      let stats: (Awaited<ReturnType<typeof measure>> & { width: number; height: number }) | undefined
+      const warmRoots = scene.children.length - children
+      let stats:
+        | (Awaited<ReturnType<typeof measure>> & {
+            copies: number
+            width: number
+            height: number
+            startMs: number
+            firstFrameMs: number
+            retainedBytes: number
+            warmRoots: number
+            remainingRoots: number
+          })
+        | undefined
       if (profile) {
-        const width = 1920,
-          height = 1080
-        renderer.setSize(width, height, false)
-        target.setSize(width, height)
-        camera.left = (-extent * width) / height
-        camera.right = (extent * width) / height
-        camera.updateProjectionMatrix()
-        backdrop(width / height)
+        const height = settings.side
         // Measure the host background rather than assuming a particular sky mesh.
         renderer.info.reset()
         draw()
         const { drawCalls: draws, triangles } = renderer.info.render
         present.render()
         await gpuTime(renderer, timestamps)
+        await device.queue.onSubmittedWorkDone()
+        const bytes = renderer.info.memory.total
         const layers: ByLayer | undefined = settings.layers ? new Map() : undefined
         play = await start(context, layers)
         await device.queue.onSubmittedWorkDone()
@@ -134,11 +172,27 @@ export async function preview(
           play,
           draw,
           () => present.render(),
-          { draws, triangles },
+          { draws, triangles, bytes },
           Math.ceil(duration * 60),
           layers,
+          !!context.pipeline,
         )
-        stats = { width, height, ...sample }
+        const measured = play
+        play = undefined
+        await measured.dispose()
+        await device.queue.onSubmittedWorkDone()
+        stats = {
+          width,
+          height,
+          ...sample,
+          copies: settings.copies ?? 1,
+          startMs,
+          firstFrameMs,
+          retainedBytes: renderer.info.memory.total - bytes,
+          warmRoots,
+          remainingRoots: scene.children.length - children,
+        }
+        if (warmRoots || stats.remainingRoots) throw Error('Preview left scene roots after disposal')
       }
       const error = await device.popErrorScope()
       if (error) errors.push(error.message)
@@ -165,6 +219,7 @@ export async function preview(
       }
     }
   } finally {
+    context.pipeline?.dispose()
     target.dispose()
     renderer.dispose()
     device.destroy()

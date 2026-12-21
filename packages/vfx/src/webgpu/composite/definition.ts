@@ -38,7 +38,19 @@ export interface NativeComponent<I extends EffectInputs = EffectInputs> {
   dispose(): void
 }
 type Links = { readonly dependsOn?: readonly (string | LayerAnchor)[] }
+export interface EffectPreparation {
+  readonly scene: T.Scene
+  readonly renderer?: T.WebGPURenderer
+  readonly camera?: T.Camera
+  readonly pipeline?: ScenePipeline
+  readonly signal?: AbortSignal
+}
+export interface EffectResources {
+  dispose(): void | Promise<void>
+}
+type Prepare<R extends EffectResources> = (context: EffectPreparation) => R | Promise<R>
 export interface EffectContext<I extends EffectInputs = EffectInputs> {
+  readonly resources?: EffectResources
   readonly inputs: Readonly<I>
   readonly seed: number
   readonly renderer?: T.WebGPURenderer
@@ -87,16 +99,29 @@ export interface LayerPlan {
 }
 export interface AuthoredEffect<I extends EffectInputs = EffectInputs> extends EffectTiming {
   readonly inputs?: Readonly<I>
+  readonly prepare?: Prepare<EffectResources>
   readonly order: readonly LayerPlan[]
   readonly simulation?: SimulationModule
 }
-export type EffectSource<I extends EffectInputs = EffectInputs> = Omit<EffectTiming, 'id' | 'duration'> & {
+export type EffectSource<
+  I extends EffectInputs = EffectInputs,
+  R extends EffectResources = EffectResources,
+> = Omit<EffectTiming, 'id' | 'duration'> & {
   readonly duration: number | 'manual'
   readonly id?: string
   readonly inputs?: I
 } & (
     | {
+        readonly prepare?: never
         readonly create: NativeLayer<InputValues<I>>['create']
+        readonly layers?: never
+        readonly simulation?: never
+      }
+    | {
+        readonly prepare: Prepare<R>
+        create(
+          context: EffectContext<InputValues<I>> & { readonly resources: R },
+        ): NativeComponent<InputValues<I>>
         readonly layers?: never
         readonly simulation?: never
       }
@@ -104,6 +129,7 @@ export type EffectSource<I extends EffectInputs = EffectInputs> = Omit<EffectTim
         readonly layers: Readonly<Record<string, EffectLayer<InputValues<I>>>>
         readonly simulation?: SimulationModule<InputValues<I>>
         readonly create?: never
+        readonly prepare?: never
       }
   )
 type MeshOptions<I extends EffectInputs> = Omit<MeshLayer<I>, 'kind' | 'count'>
@@ -124,19 +150,36 @@ export function ribbon(options: Omit<RibbonLayer, 'kind'>): RibbonLayer {
   return { ...options, kind: 'ribbon' }
 }
 
+type PreparedSource<I extends EffectInputs, R extends EffectResources> = Extract<
+  EffectSource<I, R>,
+  { prepare: Prepare<R> }
+>
+type PlainSource<I extends EffectInputs> = Exclude<EffectSource<I>, { prepare: Prepare<EffectResources> }>
+export function defineEffect<
+  I extends EffectInputs = EffectInputs,
+  R extends EffectResources = EffectResources,
+>(source: PreparedSource<I, R> & { readonly inputs?: never }): AuthoredEffect<PlayOnly<I>>
+export function defineEffect<
+  I extends EffectInputs = EffectInputs,
+  R extends EffectResources = EffectResources,
+>(source: PreparedSource<I, R>): AuthoredEffect<I>
 export function defineEffect<I extends EffectInputs = EffectInputs>(
-  source: EffectSource<I> & { readonly inputs?: never },
+  source: PlainSource<I> & { readonly inputs?: never },
 ): AuthoredEffect<PlayOnly<I>>
-export function defineEffect<I extends EffectInputs = EffectInputs>(
-  source: EffectSource<I>,
-): AuthoredEffect<I>
+export function defineEffect<I extends EffectInputs = EffectInputs>(source: PlainSource<I>): AuthoredEffect<I>
 export function defineEffect(source: EffectSource): AuthoredEffect {
-  const { simulation, create, id = 'effect' } = source
+  const { simulation, create, prepare, id = 'effect' } = source
   check(
     !('create' in source) || (!('layers' in source) && !('simulation' in source)),
     '/create',
     'choose create or layers',
   )
+  if (prepare !== undefined)
+    check(
+      typeof prepare === 'function' && typeof create === 'function',
+      '/prepare',
+      'prepare requires a native create callback',
+    )
   if (source.inputs !== undefined) {
     record(source.inputs, '/inputs')
     for (const key of Object.keys(source.inputs)) inputName(key, child('/inputs', key))
@@ -229,5 +272,5 @@ export function defineEffect(source: EffectSource): AuthoredEffect {
         'missing simulation binding',
       )
   }
-  return Object.freeze({ ...clock, inputs, order: Object.freeze([...order]), simulation })
+  return Object.freeze({ ...clock, inputs, prepare, order: Object.freeze([...order]), simulation })
 }

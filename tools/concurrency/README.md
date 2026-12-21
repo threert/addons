@@ -7,7 +7,7 @@ node tools/concurrency/run.mjs
 node tools/concurrency/run.mjs --only fireball --frames 12 --json
 ```
 
-The default run measures 60 frames for each workload in [the presets](../../examples/presets/index.ts). Use `--frames` for 6 to 600 samples and `--high-performance` to request the dedicated adapter.
+The default run measures 60 frames for each workload in [the benchmark fixtures](../../tests/fixtures/presets/index.ts). Use `--frames` for 6 to 600 samples and `--high-performance` to request the dedicated adapter.
 
 Each workload uses the same seeded grid, preset parameters, clock and orthographic view for all three paths.
 

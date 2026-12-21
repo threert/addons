@@ -1,6 +1,6 @@
 import * as T from 'three/webgpu'
 import { createEffectPlayer, defineEffect } from '@threert/vfx/webgpu'
-import { presets } from '../../examples/presets/index.ts'
+import { presets } from '../fixtures/presets/index.ts'
 
 export async function run({ capture = false } = {}) {
   const adapter = await navigator.gpu.requestAdapter()

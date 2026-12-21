@@ -1,7 +1,7 @@
 import type { Group, WebGPURenderer } from 'three/webgpu'
 import type { EffectDefinition, EffectInstance, PlayOptions } from '../../index.ts'
 import { check } from '../../error.ts'
-import type { RendererOptions } from '../contracts.ts'
+import type { RendererOptions, RenderPlay } from '../contracts.ts'
 import type { ScenePipeline } from '../passes/scene-pipeline.ts'
 import type { WarmupReport } from '../prewarm.ts'
 import type { DrawStats } from '../renderer.ts'
@@ -40,7 +40,9 @@ export interface PreparedSimulation<D extends EffectDefinition = EffectDefinitio
   readonly root: Group
   readonly warmup: WarmupReport
   /** Named binding callbacks supply world poses whenever the runtime samples a play. */
-  play(options: Omit<PlayOptions<D>, 'createOutput'>): SimulationPlay<D>
+  play(
+    options: Omit<PlayOptions<D>, 'createOutput'> & Pick<RenderPlay, 'quaternion' | 'scale'>,
+  ): SimulationPlay<D>
   /** Advance all plays once after updating the procedural anchors. */
   update(dt: number): DrawStats
   dispose(): Promise<void>

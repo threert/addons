@@ -179,7 +179,7 @@ const bladeColors: Ink[] = [ice, [0.02, 0.19, 1], ice, pearl, violet, brass]
 const bladeOffsets = [0, -0.012, -0.11, 0.053, -0.18, 0.1]
 const swordArc = trail(
   'swordArc',
-  ['sword', 'crescent', 'ice', 'melee'],
+  ['sword', 'crescent', 'ice', 'melee', 'tapered ribbon', 'slash'],
   { speed: 1, width: 1 },
   560,
   (pen, time, seed, { speed, width }) => {
@@ -230,7 +230,7 @@ const swordArc = trail(
 // The two ends stay pinned even while the central filaments jitter.
 const plasmaFork = trail(
   'plasmaFork',
-  ['lightning', 'chain', 'strike', 'plasma'],
+  ['lightning', 'chain', 'strike', 'plasma', 'branching ribbon'],
   { speed: 1, spread: 1 },
   600,
   (pen, time, seed, { speed, spread }) => {
@@ -296,7 +296,7 @@ const plasmaFork = trail(
 // corona, with moving knots of light at the head of each orbit.
 const solarWeave = trail(
   'solarWeave',
-  ['gold', 'orbit', 'celestial', 'sigil'],
+  ['gold', 'orbit', 'celestial', 'sigil', 'spiral ribbon'],
   { speed: 1, tilt: 0.35 },
   680,
   (pen, time, seed, { speed, tilt }) => {
@@ -366,7 +366,7 @@ const solarWeave = trail(
 // while a second, counter-rotating flower opens inside the first.
 const jadeBloom = trail(
   'jadeBloom',
-  ['silk', 'bloom', 'healing', 'nature'],
+  ['silk', 'bloom', 'healing', 'nature', 'ribbon'],
   { speed: 1, opening: 1 },
   800,
   (pen, time, seed, { speed, opening }) => {

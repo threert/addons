@@ -1,3 +1,4 @@
+import type { Object3D } from 'three/webgpu'
 import { createEffectPlayer, type AuthoredEffect, type LayerFrame } from '@threert/vfx/webgpu'
 import { preview, type Settings } from './browser.ts'
 import type { ByLayer } from './measure.ts'
@@ -22,7 +23,7 @@ function observe(effect: AuthoredEffect, layers: ByLayer): AuthoredEffect {
             update(frame: LayerFrame) {
               const start = performance.now()
               instance.update?.(frame)
-              sample.updateMs = performance.now() - start
+              sample.updateMs = (sample.updateMs ?? 0) + performance.now() - start
             },
           }
         },
@@ -40,18 +41,23 @@ export function previewEffect(
   return preview(
     settings,
     Number.isFinite(effect.duration) ? effect.duration : 3,
-    async ({ scene, renderer, camera, target, seed }, layers) => {
+    async ({ scene, renderer, camera, target, seed, pipeline }, layers) => {
       // Preview the full authored timeline without waiting for an external resume.
       const continuous = effect.holdAt === undefined ? effect : { ...effect, holdAt: undefined }
       const player = await createEffectPlayer(layers ? observe(continuous, layers) : continuous, {
         scene,
         renderer,
         camera,
+        pipeline,
+        maxPlays: settings.copies ?? 1,
         targets: [target],
       })
       try {
-        const handle = player.play({ seed })
-        const roots = layers ? new Map(effect.order.map(({ id }) => [handle.layer(id), id])) : undefined
+        const roots = layers ? new Map<Object3D, string>() : undefined
+        for (let index = 0; index < (settings.copies ?? 1); index++) {
+          const handle = player.play({ seed: seed + index })
+          if (roots) for (const { id } of effect.order) roots.set(handle.layer(id), id)
+        }
         if (effect.simulation && layers && roots) {
           layers.set('@simulation', { draws: 0, triangles: 0 })
           roots.set(player.root, '@simulation')

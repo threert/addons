@@ -30,7 +30,8 @@ import { type MaterialProgram } from './program.ts'
 import type { StaticResources } from './assets.ts'
 import type { DrawFrame, RenderPlay, RendererOptions } from './contracts.ts'
 import { prewarmRenderer, type WarmupOptions } from './prewarm.ts'
-import { createRuntimeRenderer, checkTransform, type VfxRenderer } from './renderer.ts'
+import { checkTransform } from './transform.ts'
+import { createRuntimeRenderer, type VfxRenderer } from './renderer.ts'
 
 export type Playback = Omit<PlayOptions, 'createOutput'> &
   Pick<RenderPlay, 'priority' | 'seed' | 'quaternion' | 'scale'>

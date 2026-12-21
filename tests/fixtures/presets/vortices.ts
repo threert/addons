@@ -34,7 +34,7 @@ fn gauss(distance: f32, radius: f32) -> f32 {
 export const vortices = [
   quad({
     id: 'blackHole',
-    tags: ['gravity', 'space', 'accretion disk', 'lensing'],
+    tags: ['gravity', 'space', 'accretion disk', 'lensing', 'spiral', 'vortex'],
     duration: 5,
     params: { spin: 1, tilt: 0.27, heat: 1 },
     shader: `

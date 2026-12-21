@@ -4,7 +4,7 @@ import { check } from '../../error.ts'
 import { createGeometryCache } from '../geometry/index.ts'
 import { detachGroup, releaseDrawResources } from '../release.ts'
 import type { PreparedSimulation } from './simulation.ts'
-import type { AuthoredEffect, EffectInputs } from './definition.ts'
+import type { AuthoredEffect, EffectInputs, EffectResources } from './definition.ts'
 import type { InputValues, RequiredKeys } from './inputs.ts'
 import { startPlay, type EffectStart, type EffectHandle } from './play.ts'
 import type { DrawStats } from '../renderer.ts'
@@ -43,6 +43,7 @@ export async function createEffectPlayer(
   check(!pipeline?.disposed, '/pipeline', 'pipeline disposed')
   check(Number.isSafeInteger(maxPlays) && maxPlays >= 1, '/maxPlays', 'expected a positive integer')
   const view = { renderer, camera, pipeline }
+  let resources: EffectResources | undefined
   const root = new Group(),
     cache = createGeometryCache()
   const plays = new Set<ReturnType<typeof startPlay>>()
@@ -53,7 +54,30 @@ export async function createEffectPlayer(
     check(!disposed, '/player', 'disposed')
     check(!busy, '/player', 'reentrant playback')
   }
+  async function close(...errors: unknown[]) {
+    try {
+      releaseDrawResources([...Array.from(plays, p => p.handle), cache, () => detachGroup(root)])
+    } catch (error) {
+      errors.push(error)
+    }
+    for (const owner of [simulation, resources]) {
+      try {
+        await owner?.dispose()
+      } catch (error) {
+        errors.push(error)
+      }
+    }
+    resources = undefined
+    simulation = undefined
+    if (errors.length === 1) throw errors[0]
+    if (errors.length) throw new AggregateError(errors, 'Failed to release effect player')
+  }
   try {
+    if (effect.prepare) {
+      const prepared = await effect.prepare({ ...view, scene, signal })
+      check(typeof prepared?.dispose === 'function', '/prepare', 'expected disposable resources')
+      resources = prepared
+    }
     if (effect.simulation) {
       check(renderer && camera, '/simulation', 'renderer and camera required')
       simulation = await effect.simulation.prepare(effect.simulation, {
@@ -67,10 +91,12 @@ export async function createEffectPlayer(
       })
       root.add(simulation.root)
     }
+    signal?.throwIfAborted()
+    check(!pipeline?.disposed, '/pipeline', 'pipeline disposed')
     scene.add(root)
   } catch (error) {
-    await simulation?.dispose()
-    releaseDrawResources([cache, () => detachGroup(root)], error)
+    await close(error)
+    throw error
   }
   return {
     root,
@@ -89,7 +115,10 @@ export async function createEffectPlayer(
       busy = true
       try {
         let play: ReturnType<typeof startPlay>
-        play = startPlay(effect, root, cache, simulation, options, () => plays.delete(play), view)
+        play = startPlay(effect, root, cache, simulation, options, () => plays.delete(play), {
+          ...view,
+          resources,
+        })
         plays.add(play)
         return play.handle
       } finally {
@@ -147,11 +176,7 @@ export async function createEffectPlayer(
       if (disposed) return
       available()
       disposed = true
-      try {
-        releaseDrawResources([...Array.from(plays, p => p.handle), cache, () => detachGroup(root)])
-      } finally {
-        await simulation?.dispose()
-      }
+      await close()
     },
   }
 }

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ThreeRT · Effect library</title>
+  <style>/* STYLE */</style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="brand"><svg width="33" height="33" aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.55"><ellipse cx="16" cy="16" rx="14" ry="6"/><ellipse cx="16" cy="16" rx="14" ry="6" transform="rotate(60 16 16)"/><ellipse cx="16" cy="16" rx="14" ry="6" transform="rotate(120 16 16)"/><circle cx="16" cy="16" r="2" fill="currentColor"/></svg>ThreeRT <span>Effects</span></div>
+      <label class="filter"><svg width="17" height="17" aria-hidden="true" viewBox="0 0 20 20" stroke="currentColor" fill="none" stroke-width="1.6"><circle cx="8" cy="8" r="6"/><path d="M12 12l6 6"/></svg><input id="filter" type="search" aria-label="Filter effects" placeholder="Filter by name or tag"><kbd>/</kbd></label>
+    </header>
+    <section id="unpublished" hidden>
+      <h1>No published effects yet</h1>
+      <p>Effects appear here after visual review in a game scene.</p>
+    </section>
+    <section class="tools">
+      <nav aria-label="Effect family"></nav>
+      <div class="buttons"><button id="angle" aria-pressed="false">Side view</button><button id="all">Play all</button></div>
+    </section>
+    <div class="caption"><span id="count" aria-live="polite"></span><span id="machine"></span></div>
+    <div id="grid"></div>
+    <p id="empty" hidden>No matching effects. <button id="reset">Clear filters</button></p>
+    <footer>WebGPU captures · Peak extra draws and triangles · GPU includes the preview scene and bloom</footer>
+  </main>
+  <dialog aria-labelledby="title">
+    <div class="top"><h1 id="title"></h1><button id="close" aria-label="Close">×</button></div>
+    <div class="details">
+      <section>
+        <div id="stage" class="preview"></div>
+        <div class="transport"><button id="play">Pause</button><input type="range" min="0" step="1" id="seek" aria-label="Frame"><output id="time"></output><button id="turn" aria-pressed="false">Side view</button></div>
+      </section>
+      <section class="right">
+        <div id="tags"></div>
+        <div id="numbers"></div>
+        <div id="params"></div>
+        <div class="files"><select id="file" aria-label="TypeScript file"></select><button id="copy">Copy source</button></div>
+        <pre tabindex="0"><code id="source"></code></pre>
+      </section>
+    </div>
+  </dialog>
+  <script type="application/json" id="data">/* ASSETS */</script>
+  <script type="module">/* SCRIPT */</script>
+</body>
+</html>
