@@ -1,18 +1,18 @@
 import * as T from 'three/webgpu'
-import type { EffectLayer, NativeComponent } from './definition.ts'
+import type { EffectContext, EffectLayer, NativeComponent } from './definition.ts'
 import type { GeometryCache } from '../geometry/index.ts'
+import { check } from '../../error.ts'
 import { createAnchorRibbon } from '../links/index.ts'
 import { releaseDrawResources } from '../release.ts'
 
 export function createComponent(
   layer: EffectLayer,
   cache: GeometryCache,
-  seed: number,
-  params: Readonly<Record<string, number>>,
-  renderer?: T.WebGPURenderer,
-  camera?: T.Camera,
+  context: EffectContext,
 ): NativeComponent {
-  if (layer.kind === 'native') return layer.create({ seed, params, renderer, camera })
+  const { seed, params, pipeline } = context
+  check(!pipeline?.disposed, '/pipeline', 'pipeline disposed')
+  if (layer.kind === 'native') return layer.create(context)
   if (layer.kind === 'ribbon') {
     const { source, kind: _, ...options } = layer
     const trail = createAnchorRibbon(source, options)
@@ -26,11 +26,16 @@ export function createComponent(
       },
     }
   }
-  const owned: { dispose(): void }[] = []
+  const owned: ({ dispose(): void } | (() => void))[] = []
   try {
     const geometry = cache.resolve(layer.geometry, { time: 0, delta: 0, seed })
     owned.push(geometry)
-    const program = 'createMeshMaterial' in layer.material ? layer.material.createMeshMaterial() : undefined
+    const factory = 'createMeshMaterial' in layer.material ? layer.material : undefined
+    const needs = factory?.spec?.requirements
+    const readsScene = needs?.sceneColor || needs?.sceneDepth
+    check(!readsScene || pipeline, '/pipeline', 'provide a scene pipeline for a scene-reading material')
+    const source = readsScene ? pipeline : undefined
+    const program = factory?.createMeshMaterial(source?.inputs)
     if (program) owned.push(program)
     const material = program?.material ?? (layer.material as T.Material)
     const object =
@@ -42,6 +47,8 @@ export function createComponent(
     object.frustumCulled = layer.frustumCulled ?? !(program || layer.motion || geometry.dynamic)
     const motion = layer.motion?.bind(object, { seed, params })
     if (motion) owned.push(motion)
+    // A deferred shader may keep the sampler hidden until node compilation.
+    if (source) owned.push(source.route(object, 'effects'))
     return {
       object,
       update(frame) {

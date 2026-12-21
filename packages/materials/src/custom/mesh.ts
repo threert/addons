@@ -86,6 +86,11 @@ export function meshBinding<P extends CustomParameters>(
   for (const s of spec.requirements.streams ?? []) streams[s.attribute] = attribute(s.attribute, s.type)
   const context: MaterialContext = {
     ...scene,
+    sceneDepth:
+      scene.sceneDepth ??
+      (spec.requirements.sceneDepth && typeof scene.sampleSceneDepth === 'function'
+        ? scene.sampleSceneDepth(screenUV)
+        : undefined),
     streams,
     inputs: nodes,
     time: clock,

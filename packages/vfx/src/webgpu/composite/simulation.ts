@@ -2,13 +2,16 @@ import type { Group, WebGPURenderer } from 'three/webgpu'
 import type { EffectDefinition, EffectInstance, PlayOptions } from '../../index.ts'
 import { check } from '../../error.ts'
 import type { RendererOptions } from '../contracts.ts'
+import type { ScenePipeline } from '../passes/scene-pipeline.ts'
 import type { WarmupReport } from '../prewarm.ts'
 import type { DrawStats } from '../renderer.ts'
 import { VfxRuntime, type LoadOptions } from '../runtime.ts'
-import type { SimulationModule } from './definition.ts'
+import type { EffectInputs, SimulationModule } from './definition.ts'
 
 /** Only effects using this helper retain the particle runtime. */
-export function simulation(options: Omit<SimulationModule, 'prepare'>): SimulationModule {
+export function simulation<I extends EffectInputs = EffectInputs>(
+  options: Omit<SimulationModule<I>, 'prepare'>,
+): SimulationModule<I> {
   return Object.freeze({ ...options, prepare: prepareSimulation })
 }
 
@@ -23,6 +26,7 @@ export interface CompositeSimulation<D extends EffectDefinition = EffectDefiniti
 
 type Preparation = Pick<LoadOptions, 'camera' | 'scene' | 'targets' | 'signal'> & {
   readonly renderer: WebGPURenderer
+  readonly pipeline?: ScenePipeline
   readonly maxPlays: number
 }
 
@@ -45,11 +49,11 @@ export interface PreparedSimulation<D extends EffectDefinition = EffectDefinitio
 /** Prepare one shared renderer and timeline owner for the composite player. */
 export async function prepareSimulation<const D extends EffectDefinition>(
   simulation: CompositeSimulation<D>,
-  { renderer, camera, scene, maxPlays, targets, signal }: Preparation,
+  { renderer, camera, scene, pipeline, maxPlays, targets, signal }: Preparation,
 ): Promise<PreparedSimulation<D>> {
   check(Number.isSafeInteger(maxPlays) && maxPlays > 0, '/maxPlays', 'expected a positive integer')
   const { definition, parts = [], assets, programs, fields, globals } = simulation
-  const runtime = new VfxRuntime(renderer, { ...simulation.runtime, maxPlays })
+  const runtime = new VfxRuntime(renderer, { ...pipeline?.inputs, ...simulation.runtime, maxPlays })
   try {
     const id = definition.id
     const { warmup } = await runtime.replace([definition, ...parts], {

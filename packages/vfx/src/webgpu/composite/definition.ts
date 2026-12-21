@@ -1,9 +1,12 @@
 import type * as T from 'three/webgpu'
+import { record, id as inputName } from '../../source.ts'
 import { check, child } from '../../error.ts'
 import { timing, type EffectTiming } from './timeline.ts'
 import type { EventInfo, Value } from '../../types.ts'
 import type { GeometrySource } from '../geometry/index.ts'
 import type { MotionDefinition } from '../motion/index.ts'
+import type { ScenePipeline } from '../passes/scene-pipeline.ts'
+import type { MaterialContext, MaterialProgram } from '../program.ts'
 import {
   orderLinkedLayers,
   type LayerAnchor,
@@ -11,10 +14,14 @@ import {
   type AnchorRibbonOptions,
 } from '../links/index.ts'
 import type { CompositeSimulation, prepareSimulation } from './simulation.ts'
-export interface LayerFrame {
+export type EffectInputs = Readonly<Record<string, unknown>>
+export interface LayerFrame<I extends EffectInputs = EffectInputs> {
   readonly time: number
   readonly dt: number
   readonly elapsed: number
+  readonly release: number
+  readonly inputs: Readonly<I>
+  signalData(name: string): EventInfo['data']
   readonly seed: number
   readonly params: Readonly<Record<string, number>>
   /** Send a named occurrence from this play. Later dependents see it in the same tick. */
@@ -22,20 +29,23 @@ export interface LayerFrame {
   since(signal: string): number
   sample(anchor: LayerAnchor): AnchorSample
 }
-export interface NativeComponent {
+export interface NativeComponent<I extends EffectInputs = EffectInputs> {
   readonly object: T.Object3D
-  update?(frame: LayerFrame): void
+  update?(frame: LayerFrame<I>): void
   dispose(): void
 }
 type Links = { readonly dependsOn?: readonly (string | LayerAnchor)[] }
-export interface NativeLayer extends Links {
+export interface EffectContext<I extends EffectInputs = EffectInputs> {
+  readonly inputs: Readonly<I>
+  readonly seed: number
+  readonly renderer?: T.WebGPURenderer
+  readonly camera?: T.Camera
+  readonly pipeline?: ScenePipeline
+  readonly params: Readonly<Record<string, number>>
+}
+export interface NativeLayer<I extends EffectInputs = EffectInputs> extends Links {
   readonly kind: 'native'
-  create(context: {
-    readonly seed: number
-    readonly renderer?: T.WebGPURenderer
-    readonly camera?: T.Camera
-    readonly params: Readonly<Record<string, number>>
-  }): NativeComponent
+  create(context: EffectContext<I>): NativeComponent<I>
 }
 export interface RibbonLayer extends AnchorRibbonOptions {
   readonly kind: 'ribbon'
@@ -43,27 +53,28 @@ export interface RibbonLayer extends AnchorRibbonOptions {
 }
 export type MeshInputs = Readonly<Record<string, number | readonly number[]>>
 export interface MeshProgram {
-  createMeshMaterial(): {
+  readonly spec?: MaterialProgram['spec']
+  createMeshMaterial(options?: Pick<MaterialContext, 'sceneColor' | 'sampleSceneDepth' | 'sceneDepth'>): {
     readonly material: T.Material
     update(time: number, inputs?: MeshInputs): void
     dispose(): void
   }
 }
-export interface MeshLayer extends Links {
+export interface MeshLayer<I extends EffectInputs = EffectInputs> extends Links {
   readonly kind: 'mesh' | 'instances'
   readonly geometry: GeometrySource
   readonly material: T.Material | MeshProgram
   readonly motion?: MotionDefinition
   readonly count: number
-  readonly inputs?: (frame: LayerFrame) => MeshInputs
+  inputs?(frame: LayerFrame<I>): MeshInputs
   readonly renderOrder?: number
   readonly frustumCulled?: boolean
 }
-export type EffectLayer = MeshLayer | RibbonLayer | NativeLayer
-export interface SimulationModule extends CompositeSimulation {
+export type EffectLayer<I extends EffectInputs = EffectInputs> = MeshLayer<I> | RibbonLayer | NativeLayer<I>
+export interface SimulationModule<I extends EffectInputs = EffectInputs> extends CompositeSimulation {
   readonly prepare: typeof prepareSimulation
   readonly anchors?: Readonly<Record<string, LayerAnchor>>
-  readonly parameters?: (frame: LayerFrame) => Record<string, Value>
+  parameters?(frame: LayerFrame<I>): Record<string, Value>
 }
 export interface LayerPlan {
   readonly id: string
@@ -71,32 +82,43 @@ export interface LayerPlan {
   readonly dependsOn: readonly (LayerAnchor | string)[]
   readonly instances: number | null
 }
-export interface AuthoredEffect extends EffectTiming {
+export interface AuthoredEffect<I extends EffectInputs = EffectInputs> extends EffectTiming {
+  readonly inputs?: Readonly<I>
   readonly order: readonly LayerPlan[]
   readonly simulation?: SimulationModule
 }
-export type EffectSource = Omit<EffectTiming, 'id'> & { readonly id?: string } & (
-    | { readonly create: NativeLayer['create']; readonly layers?: never; readonly simulation?: never }
+export type EffectSource<I extends EffectInputs = EffectInputs> = Omit<EffectTiming, 'id'> & {
+  readonly id?: string
+} & (EffectInputs extends I ? { readonly inputs?: I } : { readonly inputs: I }) &
+  (
+    | { readonly create: NativeLayer<I>['create']; readonly layers?: never; readonly simulation?: never }
     | {
-        readonly layers: Readonly<Record<string, EffectLayer>>
-        readonly simulation?: SimulationModule
+        readonly layers: Readonly<Record<string, EffectLayer<I>>>
+        readonly simulation?: SimulationModule<I>
         readonly create?: never
       }
   )
-type MeshOptions = Omit<MeshLayer, 'kind' | 'count'>
-export function mesh(options: MeshOptions): MeshLayer {
+type MeshOptions<I extends EffectInputs> = Omit<MeshLayer<I>, 'kind' | 'count'>
+export function mesh<I extends EffectInputs = EffectInputs>(options: MeshOptions<I>): MeshLayer<I> {
   return { ...options, kind: 'mesh', count: 1 }
 }
-export function instances(options: MeshOptions & { count: number }): MeshLayer {
+export function instances<I extends EffectInputs = EffectInputs>(
+  options: MeshOptions<I> & { count: number },
+): MeshLayer<I> {
   return { ...options, kind: 'instances' }
 }
-export function native(options: Omit<NativeLayer, 'kind'>): NativeLayer {
+export function native<I extends EffectInputs = EffectInputs>(
+  options: Omit<NativeLayer<I>, 'kind'>,
+): NativeLayer<I> {
   return { ...options, kind: 'native' }
 }
 export function ribbon(options: Omit<RibbonLayer, 'kind'>): RibbonLayer {
   return { ...options, kind: 'ribbon' }
 }
 
+export function defineEffect<I extends EffectInputs = EffectInputs>(
+  source: EffectSource<I>,
+): AuthoredEffect<I>
 export function defineEffect(source: EffectSource): AuthoredEffect {
   const { simulation, create, id = 'effect' } = source
   check(
@@ -104,6 +126,11 @@ export function defineEffect(source: EffectSource): AuthoredEffect {
     '/create',
     'choose create or layers',
   )
+  if (source.inputs !== undefined) {
+    record(source.inputs, '/inputs')
+    for (const key of Object.keys(source.inputs)) inputName(key, child('/inputs', key))
+  }
+  const inputs = source.inputs && Object.freeze({ ...source.inputs })
   const layers = create === undefined ? source.layers : { main: native({ create }) }
   if (simulation)
     check(
@@ -112,7 +139,7 @@ export function defineEffect(source: EffectSource): AuthoredEffect {
       'use simulation() to attach a particle simulation',
     )
   const clock = timing(
-    { id, duration: source.duration, params: source.params, timeline: source.timeline },
+    { id, duration: source.duration, loop: source.loop, params: source.params, timeline: source.timeline },
     layers,
     !!simulation,
   )
@@ -184,5 +211,5 @@ export function defineEffect(source: EffectSource): AuthoredEffect {
         'missing simulation binding',
       )
   }
-  return Object.freeze({ ...clock, order: Object.freeze([...order]), simulation })
+  return Object.freeze({ ...clock, inputs, order: Object.freeze([...order]), simulation })
 }

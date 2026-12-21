@@ -58,3 +58,41 @@ test('WebGPU preview measures the full playback separately from its still frames
     assert.ok(metric.avg >= 0 && metric.avg <= metric.peak && metric.p95 <= metric.peak)
   }
 })
+
+test('Managed layers sample scene color and depth after the opaque pass', { timeout: 90000 }, async t => {
+  const { data } = await runBrowser(new URL('./scene.ts', import.meta.url))
+  t.diagnostic(JSON.stringify(data))
+})
+
+test('All presets animate on WebGPU and release their scene roots', { timeout: 90000 }, async t => {
+  const { data } = await runBrowser(new URL('./presets.ts', import.meta.url))
+  assert.equal(new Set(data.ids).size, 20)
+  t.diagnostic(JSON.stringify({ adapter: data.adapter, presets: data.ids.length }))
+})
+
+test('Explicit preset batches preserve pixels with moving inputs and multiple passes', {
+  timeout: 120000,
+}, async t => {
+  const { data } = await runBrowser(new URL('../../tools/concurrency/browser.ts', import.meta.url), {
+    input: { frames: 12, stress: true },
+  })
+  const raw = data.results.filter(row => row.mode === 'raw')
+  assert.equal(raw.length, 5)
+  for (const baseline of raw) {
+    const native = data.results.find(row => row.id === baseline.id && row.mode === 'native')
+    const shared = data.results.find(row => row.id === baseline.id && row.mode === 'batch')
+    assert.equal(native.draws.peak, baseline.draws.peak)
+    assert.ok(shared.draws.peak < baseline.draws.peak)
+    for (const row of [native, shared]) {
+      assert.deepEqual(row.triangles, baseline.triangles)
+      assert.equal(row.changedPixels, 0, row.id + ' ' + row.mode)
+    }
+    t.diagnostic(
+      JSON.stringify({
+        id: baseline.id,
+        draws: [baseline.draws.peak, native.draws.peak, shared.draws.peak],
+        delta: shared.maxDelta,
+      }),
+    )
+  }
+})

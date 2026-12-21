@@ -1,9 +1,10 @@
 import { Group, type Camera, type WebGPURenderer, type Scene, type RenderTarget } from 'three/webgpu'
+import type { ScenePipeline } from '../passes/scene-pipeline.ts'
 import { check } from '../../error.ts'
 import { createGeometryCache } from '../geometry/index.ts'
 import { detachGroup, releaseDrawResources } from '../release.ts'
 import type { PreparedSimulation } from './simulation.ts'
-import type { AuthoredEffect } from './definition.ts'
+import type { AuthoredEffect, EffectInputs } from './definition.ts'
 import { startPlay, type EffectStart, type EffectHandle } from './play.ts'
 import type { DrawStats } from '../renderer.ts'
 export type { EffectHandle, EffectStart } from './play.ts'
@@ -12,26 +13,33 @@ export interface EffectPlayerOptions {
   readonly scene: Scene
   readonly camera?: Camera
   readonly renderer?: WebGPURenderer
+  readonly pipeline?: ScenePipeline
   readonly maxPlays?: number
   readonly targets?: readonly (RenderTarget | null)[]
   readonly signal?: AbortSignal
 }
-export interface EffectPlayer {
+export interface EffectPlayer<I extends EffectInputs = EffectInputs> {
   readonly root: Group
   readonly active: number
   readonly sharedGeometries: number
   readonly disposed: boolean
-  play(options?: EffectStart): EffectHandle
+  play(options?: EffectStart<I>): EffectHandle<I>
   update(dt: number): DrawStats | undefined
   dispose(): Promise<void>
 }
+export function createEffectPlayer<I extends EffectInputs>(
+  effect: AuthoredEffect<I>,
+  options: EffectPlayerOptions,
+): Promise<EffectPlayer<I>>
 export async function createEffectPlayer(
   effect: AuthoredEffect,
   options: EffectPlayerOptions,
 ): Promise<EffectPlayer> {
-  const { scene, camera, renderer, maxPlays = 1, targets, signal } = options
+  const { scene, camera, renderer, pipeline, maxPlays = 1, targets, signal } = options
   signal?.throwIfAborted()
+  check(!pipeline?.disposed, '/pipeline', 'pipeline disposed')
   check(Number.isSafeInteger(maxPlays) && maxPlays >= 1, '/maxPlays', 'expected a positive integer')
+  const view = { renderer, camera, pipeline }
   const root = new Group(),
     cache = createGeometryCache()
   const plays = new Set<ReturnType<typeof startPlay>>()
@@ -50,6 +58,7 @@ export async function createEffectPlayer(
         camera,
         renderer,
         maxPlays,
+        pipeline,
         targets,
         signal,
       })
@@ -77,7 +86,7 @@ export async function createEffectPlayer(
       busy = true
       try {
         let play: ReturnType<typeof startPlay>
-        play = startPlay(effect, root, cache, simulation, options, () => plays.delete(play), renderer, camera)
+        play = startPlay(effect, root, cache, simulation, options, () => plays.delete(play), view)
         plays.add(play)
         return play.handle
       } finally {
@@ -89,12 +98,44 @@ export async function createEffectPlayer(
       check(Number.isFinite(dt) && dt >= 0, '/dt', 'expected nonnegative seconds')
       busy = true
       try {
-        for (const p of plays) {
-          if (p.handle.elapsed + dt >= effect.duration - Number.EPSILON * effect.duration) {
-            p.handle.dispose()
-          } else p.tick(dt)
-        }
-        return simulation?.update(dt)
+        // All simulations share one clock. Reach the nearest boundary before
+        // releasing its slot or starting another cycle at time zero.
+        if (effect.loop && plays.size)
+          check(dt / effect.duration <= 4096, '/dt', 'too many loops in one update')
+        let left = dt,
+          advanced = 0
+        do {
+          let step = left,
+            scale = dt
+          if (simulation || effect.loop) for (const p of plays) step = Math.min(step, p.remaining)
+          const finished: ReturnType<typeof startPlay>[] = []
+          let stats: DrawStats | undefined
+          try {
+            for (const p of plays) {
+              try {
+                p.tick(step)
+              } finally {
+                if (p.remaining === 0) {
+                  finished.push(p)
+                  scale = Math.max(scale, p.handle.elapsed)
+                }
+              }
+            }
+            stats = simulation?.update(step)
+            for (const p of finished) p.finish()
+          } catch (error) {
+            releaseDrawResources(
+              finished.map(p => p.handle),
+              error,
+            )
+          }
+          if (!finished.length) return stats
+          advanced += step
+          left = dt - advanced
+          // Rounding at a cycle boundary must not produce another time-zero update.
+          if (!plays.size || left <= Number.EPSILON * scale) return simulation?.update(0)
+        } while (left > 0)
+        return undefined
       } finally {
         busy = false
       }

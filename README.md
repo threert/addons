@@ -47,6 +47,12 @@ player.play({ seed: 73 })
 
 Run `node tools/preview.mjs examples/pulse/pulse.ts` for frame timings, draw counts and triangles. Add `--layers` for per-layer measurements.
 
+## Use a preset
+
+[Browse the 20 preset sources](examples/presets) or run `node tools/preview.mjs --list fire` to find a preset by name or tag. Run `node tools/preview.mjs --preset fireball --still fireball.png` to measure a playback and write a still. The [concurrency benchmark](tools/concurrency) compares the same source in a plain Three.js loop, separate plays and a shared draw.
+
+The player supports [loops and graceful stops](packages/vfx/src/webgpu/composite/lifecycle.md), [live references](packages/vfx/src/webgpu/composite/README.md#live-scene-inputs), [scene color and depth](packages/vfx/src/webgpu/composite/scene.md) and [shared GPU resources](packages/vfx/src/webgpu/sharing.md).
+
 ## Choose an entry point
 
 | Task | Entry point |

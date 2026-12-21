@@ -1,7 +1,7 @@
 import { check, child } from '../../error.ts'
 import { id, record } from '../../source.ts'
 
-/** One window per layer. With on, start is a delay from the first matching signal. */
+/** One window per layer. With on, start is a delay from the latest matching signal. */
 export interface LayerWindow {
   readonly layer: string
   readonly start: number
@@ -21,6 +21,8 @@ export type TimelineCue = LayerWindow | SignalCue
 export interface EffectTiming {
   readonly id: string
   readonly duration: number
+  /** Repeat the timeline while preserving native objects and the elapsed clock. */
+  readonly loop?: boolean
   readonly params?: Readonly<Record<string, number>>
   readonly timeline?: readonly TimelineCue[]
 }
@@ -87,6 +89,7 @@ export function timing(
 ): EffectTiming {
   name(data.id, '/id')
   positive(data.duration, '/duration')
+  check(data.loop === undefined || typeof data.loop === 'boolean', '/loop', 'expected a boolean')
   record(layers, '/layers')
   check(
     hasSimulation || Object.keys(layers).length > 0,
@@ -106,6 +109,7 @@ export function timing(
   return Object.freeze({
     id: data.id,
     duration: data.duration,
+    loop: data.loop,
     params: Object.freeze({ ...data.params }),
     timeline: Object.freeze((data.timeline ?? []).map(c => Object.freeze({ ...c }))),
   })

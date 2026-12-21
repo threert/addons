@@ -105,7 +105,41 @@ renderer.render(scene, camera)
 await player.dispose()
 ```
 
-The player attaches its root to the scene, advances all copies once per update and retires each at its duration. Call handle.dispose() for immediate cancellation. Parameters are per-play floats. The seed is unsigned. Scene-space origins assume the player root is left at identity.
+The player attaches its root to the scene, advances all copies once per update and retires each after its terminal update. See [playback and release](lifecycle.md) for loops, repeated triggers and graceful stops. Parameters are per-play floats. The seed is unsigned. Scene-space origins assume the player root is left at identity.
+
+## Live scene inputs
+
+Use `params` for numeric controls. Supply live objects such as textures, vectors, paths or actor roots in `inputs`. A factory can read them immediately and its update callback sees the same per-play table.
+
+```ts
+import { Group, Vector3 } from 'three/webgpu'
+import { createEffectPlayer, defineEffect } from '@threert/vfx/webgpu'
+
+const actor = new Group()
+const follow = defineEffect({
+  duration: 2,
+  inputs: { target: actor, offset: new Vector3(0, 1, 0) },
+  create() {
+    const object = new Group()
+    return {
+      object,
+      update({ inputs }) {
+        inputs.target.getWorldPosition(object.position)
+        object.parent!.worldToLocal(object.position)
+        object.position.add(inputs.offset)
+      },
+      dispose() {},
+    }
+  },
+})
+const player = await createEffectPlayer(follow, { scene })
+const handle = player.play({ inputs: { offset: new Vector3(0, 2, 0) } })
+handle.setInput('target', anotherActor)
+```
+
+Default keys determine which overrides are legal. Without defaults, pass each binding at launch. Replacing a binding affects one play. Mutating a shared vector affects everyone borrowing it. Values are never cloned, frozen or released by the player. Read the table again on update to observe replacements. If a shader captures a specific texture, update the shader binding yourself.
+
+Use the [scene pipeline](scene.md) to sample color and depth across mesh, instance and particle draws. Read [GPU resource sharing](../sharing.md) for storage textures and buffers that must outlive the producer.
 
 ## Layers
 
@@ -136,7 +170,7 @@ const satelliteLight = native({
 
 ## Time, links and particles
 
-Each unscheduled layer runs for the full duration. Use a single window per scheduled layer, for example `{layer:'wake',on:'ignite',start:0.1,duration:1}`. With on, start is the delay after the first matching signal. Otherwise it is an absolute time. Repeat signal cues as needed. A frame exposes local time, dt, effect elapsed time, seed, params, since(name) and sample(anchor). Call frame.emit(name, data) on a transition such as an impact. Downstream layers with a declared dependency on the source see it in the same tick. Elapsed time since a signal is Infinity until its first occurrence. Initial poses are evaluated at launch. Updates are synchronous and may receive a zero delta.
+Each unscheduled layer runs for the full duration. Use a single window per scheduled layer, for example `{layer:'wake',on:'ignite',start:0.1,duration:1}`. With on, start is the delay after the latest matching signal. Otherwise it is an absolute time. Repeat signal cues as needed. A frame exposes local time, dt, effect elapsed time, seed, params, since(name) and sample(anchor). Call frame.emit(name, data) on a transition such as an impact. Downstream layers with a declared dependency on the source see it in the same tick. Elapsed time since a signal is Infinity until its first occurrence. Initial poses are evaluated at launch. Updates are synchronous and may receive a zero delta.
 
 List source layer names or anchor references in dependsOn on consumer layers. Dependencies determine evaluation order. Read world position, velocity, speed, direction and cut from frame.sample(ref). Ribbons declare this edge automatically. A paused or hidden source keeps its last pose.
 

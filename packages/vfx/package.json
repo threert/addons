@@ -20,7 +20,7 @@
   "scripts": {
     "test": "node --test \"test/**/*.test.mjs\"",
     "typecheck": "tsc -p . && tsc -p test/data/tsconfig.json",
-    "test:webgpu": "node test/gpu-pool/webgpu.mjs && node test/behavior-library/webgpu.mjs && node test/fluid/webgpu.mjs && node test/stateless-batch/webgpu.mjs && node test/pool-surfaces/webgpu.mjs && node test/geometry/webgpu.mjs && node test/motion/webgpu.mjs && node test/links/webgpu.mjs"
+    "test:webgpu": "node test/gpu-pool/webgpu.mjs && node test/behavior-library/webgpu.mjs && node test/fluid/webgpu.mjs && node test/stateless-batch/webgpu.mjs && node test/pool-surfaces/webgpu.mjs && node test/geometry/webgpu.mjs && node test/motion/webgpu.mjs && node test/links/webgpu.mjs && node test/sharing/webgpu.mjs"
   },
   "description": "Effect compilation, deterministic playback and WebGPU simulation and rendering.",
   "sideEffects": false
