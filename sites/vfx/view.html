@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#101113"><base href="/"><title>ThreeRT VFX</title><link rel="stylesheet" href="/design.css"><link rel="icon" href="data:,"></head>
+<body>
+<button id="shade" aria-label="Close filters" hidden></button>
+<aside id="rail">
+ <a class="brand" href="/vfx" aria-label="ThreeRT VFX home"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="ThreeRT">
+  <!-- 16-32 px: heavier strokes, the path filled, no glow. -->
+  <path d="M18.89 58.5 L5.77 5.5 L58.23 20.64 Z" fill="none" stroke="#ECE8E1" stroke-width="5.2" stroke-linejoin="round"/>
+  <path d="M12.33 32 L32 13.07 L38.56 39.57 Z" fill="#FF873C" stroke="#FF873C" stroke-width="4.4" stroke-linejoin="round"/>
+</svg><strong>ThreeRT</strong><span>VFX</span></a>
+ <nav id="nav" aria-label="Library"></nav>
+ <div class="foot"><b><i></i>WebGPU</b><span>Interactive effects</span></div>
+</aside>
+<div id="content">
+ <header><button id="menu" aria-label="Open filters"></button><div id="crumb"></div><div class="grow"></div><div id="tools"></div></header>
+ <main id="main"></main>
+</div>
+<dialog id="brief"><div class="sourcehead"></div><textarea readonly aria-label="Agent prompt"></textarea><div class="confirm"></div></dialog>
+<div id="notice" role="status" aria-live="polite"></div>
+<script id="catalog" type="application/json">/*DATA*/</script>
+<script src="/renderer.js"></script><script src="/library.js"></script>
+</body></html>

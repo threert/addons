@@ -1,4 +1,4 @@
-# Working in ThreeRT Systems
+# Working in ThreeRT Addons
 
 Run commands from the workspace root. Install the locked dependencies with `npm ci`. All three packages are private npm workspaces.
 

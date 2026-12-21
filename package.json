@@ -1,5 +1,5 @@
 {
-  "name": "@threert/systems",
+  "name": "@threert/addons",
   "private": true,
   "type": "module",
   "workspaces": [
@@ -20,7 +20,14 @@
     "example": "node examples/foundry/run.mjs",
     "check": "npm run lint && npm run format:check && npm run typecheck && npm run check:contracts && npm test",
     "generate": "npm run generate -w @threert/authoring",
-    "check:declarations": "node tools/check-declarations.mjs"
+    "check:declarations": "node tools/check-declarations.mjs",
+    "build:vfx": "node sites/vfx/build.mjs",
+    "test:vfx": "npm run build:vfx && node --test sites/vfx/site.test.mjs",
+    "dev:vfx": "npm run build:vfx && node sites/vfx/serve.mjs",
+    "setup:vfx": "node --env-file-if-exists=.env.local sites/vfx/setup.mjs --setup",
+    "upload:vfx": "node --env-file-if-exists=.env.local sites/vfx/setup.mjs --upload",
+    "verify:vfx": "node --env-file-if-exists=.env.local sites/vfx/setup.mjs --verify",
+    "verify-local:vfx": "node --env-file-if-exists=.env.local sites/vfx/setup.mjs --local"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",

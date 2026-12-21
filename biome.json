@@ -11,7 +11,10 @@
       "!!**/node_modules",
       "!!**/*.generated.ts",
       "!!packages/vfx/src/compatibility.ts",
-      "!!packages/materials/src/passes/generated.ts"
+      "!!packages/materials/src/passes/generated.ts",
+      "!!sites/vfx/.wrangler",
+      "!!sites/vfx/.cache",
+      "!!sites/vfx/dist"
     ]
   },
   "formatter": {

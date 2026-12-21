@@ -1,0 +1,24 @@
+{
+  "name": "threert-vfx",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-11-01",
+  "account_id": "5e97b4b91f8abaf2de54de9f866bfcae",
+  "assets": {
+    "directory": "./dist",
+    "html_handling": "drop-trailing-slash"
+  },
+  "r2_buckets": [
+    {
+      "binding": "MEDIA",
+      "bucket_name": "threert"
+    }
+  ],
+  "routes": [
+    {
+      "pattern": "vfx.threert.dev",
+      "custom_domain": true
+    }
+  ],
+  "workers_dev": false,
+  "preview_urls": false
+}

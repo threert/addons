@@ -11,3 +11,7 @@ test-results/
 playwright-report/
 .vscode/
 .idea/
+.wrangler/
+.dev.vars*
+sites/vfx/media/
+sites/vfx/vfx-media-*.zip

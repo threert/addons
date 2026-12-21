@@ -1,0 +1,60 @@
+name: VFX website
+
+on:
+  pull_request:
+    paths:
+      - 'sites/vfx/**'
+      - 'packages/**'
+      - 'package*.json'
+      - '.github/workflows/vfx.yml'
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run test:vfx
+      - name: Validate the Worker bundle
+        run: npx --yes wrangler@4.176.0 deploy --dry-run --config sites/vfx/wrangler.json
+  deploy:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: vfx-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build:vfx
+      - name: Verify the domain and R2 objects
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.VFX_CLOUDFLARE_API_TOKEN }}
+        run: node sites/vfx/setup.mjs --verify
+      - name: Publish vfx.threert.dev
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.VFX_CLOUDFLARE_API_TOKEN }}
+        run: npx --yes wrangler@4.176.0 deploy --config sites/vfx/wrangler.json
+      - name: Check the live library, effect page and cover
+        run: node sites/vfx/smoke.mjs

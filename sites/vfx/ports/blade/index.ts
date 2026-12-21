@@ -1,0 +1,87 @@
+import * as T from 'three/webgpu'
+import type { Frame, Host, Skill } from '../contract.ts'
+import { applyFrame, DEG, load } from './data.ts'
+import { feedback } from './feedback.ts'
+import { ground } from './ground.ts'
+import { gale } from './gale.ts'
+import { impacts, strikes } from './impacts.ts'
+import { metal } from './metal.ts'
+import { motes } from './motes.ts'
+import { motion } from './motion.ts'
+import { depthTexture } from './viewport.ts'
+import { washLayer } from './wash.ts'
+import { particles } from './particles.ts'
+
+export async function create(h: Host): Promise<Skill> {
+  const bank = await load()
+  const m = motion(h)
+  const root = new T.Group(),
+    anchor = new T.Group(),
+    spin = new T.Group(),
+    wave = new T.Group()
+  root.name = 'SkillShuriken'
+  anchor.name = 'ShurikenAnchor'
+  spin.name = 'Spin'
+  wave.name = 'FinalSlash'
+  root.add(anchor, wave)
+  anchor.add(spin)
+  applyFrame(wave, m.wave.p, m.wave.q, m.wave.r)
+  // The metal and its trailing sheet share the same tip angle.
+  const bend = 0.125 + T.MathUtils.clamp(h.params.tipBend ?? 0, -40, 45) * DEG
+  const glow = T.MathUtils.clamp(h.params.edgeGlow ?? 1, 0, 2.5)
+  const sweep = T.MathUtils.clamp(h.params.sweepLength ?? 1, 0, 1.6)
+  const lift = T.MathUtils.clamp(h.params.vortexLift ?? 1, 0.1, 2.5)
+  const density = T.MathUtils.clamp(h.params.moteDensity ?? 1, 0, 2.5)
+  const model = metal(spin, bank, bend, glow)
+  const flow = gale(spin, anchor, wave, bank, bend, sweep, lift)
+  const depth = depthTexture()
+  const emitters = particles(root, bank, m, depth.distance)
+  const dots = motes(root, bank, m, density)
+  const pulses = strikes(bank, m)
+  const dust = impacts(root, bank, m, pulses, depth.distance)
+  const feeling = feedback(root, m, h, pulses, depth.distance)
+  const dye = washLayer(root, anchor, m)
+  const bed = ground(root, bank, m)
+  h.root.add(root)
+  return {
+    draw(f: Frame) {
+      const key = h.at(f.t).t
+      if (key !== f.t && Math.abs(f.t - key) < 1e-6) f = { ...f, t: key }
+      const t = f.t
+      const state = m.sample(t)
+      const age = t - m.burst
+      applyFrame(anchor, state.p, state.q, state.r)
+      spin.rotation.y = state.spin
+      anchor.visible = t >= 0 && age < 0.2
+      wave.visible = age >= 0 && age < 0.86
+      model.draw(state.time, state.dissolve, state.glow)
+      flow.draw(
+        state.age,
+        state.blur * (1 - state.dissolve),
+        t - m.launch,
+        t < m.burst ? Math.max(0, t - m.cut) : 0,
+        age,
+      )
+      emitters.draw(f, state)
+      dots.draw(t, state)
+      dust.draw(f)
+      feeling.draw(f, state)
+      dye.draw(f, state)
+      bed.draw(t, state.time)
+    },
+    dispose() {
+      root.removeFromParent()
+      model.dispose()
+      flow.dispose()
+      emitters.dispose()
+      dots.dispose()
+      dust.dispose()
+      feeling.dispose()
+      dye.dispose()
+      bed.dispose()
+      depth.dispose()
+      bank.dispose()
+      root.clear()
+    },
+  }
+}

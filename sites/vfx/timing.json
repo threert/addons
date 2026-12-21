@@ -1,0 +1,54 @@
+{
+  "blade": {
+    "duration": 9.9,
+    "release": 2.65
+  },
+  "blast": {
+    "duration": 14.4,
+    "release": 0.65
+  },
+  "bloom": {
+    "duration": 11.95,
+    "release": 3.5
+  },
+  "court": {
+    "duration": 9.9,
+    "release": 0.094
+  },
+  "ex": {
+    "duration": 10.2,
+    "release": 0.094
+  },
+  "eye": {
+    "duration": 9.3,
+    "release": 0.094
+  },
+  "field": {
+    "duration": 6.3,
+    "release": 0.13
+  },
+  "hole": {
+    "duration": 6.9,
+    "release": 0.7
+  },
+  "qi": {
+    "duration": 6.4,
+    "release": 2.55
+  },
+  "rift": {
+    "duration": 16.2,
+    "release": 1
+  },
+  "scan": {
+    "duration": 7.1,
+    "release": 3
+  },
+  "sword": {
+    "duration": 14.8,
+    "release": 0.1
+  },
+  "thunder": {
+    "duration": 6.4,
+    "release": 0.82
+  }
+}

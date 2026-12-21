@@ -1,8 +1,10 @@
-# ThreeRT Systems
+# ThreeRT Addons
 
 Use Three.js objects, materials and TSL directly. The effect player manages time, signals, per-play state and cleanup. Opt into particle simulation or shared material programs when the effect needs them.
 
 For effects that wait for input, see [required play inputs, hold points and manual playback](packages/vfx/src/webgpu/composite/README.md#plays-with-live-inputs-and-a-hold-point).
+
+The [VFX website](sites/vfx/README.md) includes the interactive WebGPU library, local preview commands and deployment instructions for vfx.threert.dev.
 
 ## Start with one effect
 
