@@ -10,7 +10,7 @@ Create real-time effects with Three.js meshes, materials and shaders. The player
 npm install @threert/vfx three
 ```
 
-This package ships ES modules and TypeScript declarations. For WebGPU, use a browser with hardware WebGPU support and an initialized Three.js WebGPU renderer. The examples were tested with Three.js 0.187.0. TypeScript users should install matching `@types/three` and `@webgpu/types` as dev dependencies. Include `@webgpu/types` in the compiler's `types` list if needed.
+This package ships ES modules and TypeScript declarations. For WebGPU, use a browser with hardware WebGPU support and an initialized Three.js WebGPU renderer. The examples were tested with Three.js 0.188.0. TypeScript users should install `@types/three` and `@webgpu/types` as dev dependencies. Include `@webgpu/types` in the compiler's `types` list if needed.
 
 ## Play a pulse
 
@@ -56,6 +56,8 @@ await player.dispose()
 ```
 
 To profile an idle player during development, call `await player.profile()` before playing. It returns average, P95 and peak CPU time, GPU timeline time, draw calls and triangle counts for the whole scene. GPU timing is null when the device has no timestamp queries. Both profiling and warmup render real frames. Keep the canvas hidden or bind a suitable offscreen target and pause other rendering until they finish.
+
+For optional stage timings use `await player.profile({ stages: true })`. Three.js r188 enables GPU measurements for separate render and compute passes. The [performance guide](PERFORMANCE.md) explains how to isolate bottlenecks, find peak frames and compare visual quality.
 
 For concurrent effects, set `maxPlays` when creating the player. With `loop: true`, each independent play advances through its own end, restart and remaining time in that order. Avoid relying on callback order across different plays. Effects with a shared particle simulation advance together at each boundary so their anchors and emissions stay synchronized.
 

@@ -73,7 +73,13 @@ export async function run() {
         renderer.setRenderTarget(target)
         try {
           await player.warmup({ seed: 73 })
-          const report = await player.profile({ seed: 73 })
+          const report = await player.profile({ seed: 73, stages: true })
+          const stage = report.stages?.render
+          check(stage && stage.draws.peak === report.draws.peak, 'Missing render stage')
+          check(report.stages?.update?.gpuMs === null, 'CPU-only update reported GPU passes')
+          if (report.gpuMs) {
+            check(stage.gpuMs && stage.gpuMs.peak > 0, 'Missing Three.js GPU timer samples')
+          }
           check(
             report.frames === 120 && report.draws.peak >= 4 && report.triangles.peak >= 7 * 56 * 8 * 2,
             'Missing profile samples',

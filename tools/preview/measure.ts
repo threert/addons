@@ -1,3 +1,4 @@
+import { createPassTimer } from '@threert/vfx/webgpu/runtime'
 import type { Object3D, WebGPURenderer } from 'three/webgpu'
 import { summarize, type Counts, type LayerSample, type Sample } from './report.ts'
 
@@ -8,16 +9,6 @@ export interface Playback {
 }
 
 export type ByLayer = Map<string, LayerSample>
-
-export async function gpuTime(renderer: WebGPURenderer, timestamps: boolean) {
-  if (!timestamps) return null
-  const [render, compute] = await Promise.all([
-    renderer.resolveTimestampsAsync('render'),
-    renderer.info.compute.frameCalls ? renderer.resolveTimestampsAsync('compute') : 0,
-  ])
-  if (render === undefined || compute === undefined) return null
-  return render + compute
-}
 
 // Attribute the counts actually submitted for each object, including its children.
 // Run this extra bookkeeping only when the caller requests a layer table.
@@ -70,7 +61,8 @@ export async function measure(
   const samples: Sample[] = []
   let peakBytes = 0
   const restore = layers && play.roots && countLayers(renderer, play.roots, layers, routed)
-  const timestamps = device.features.has('timestamp-query')
+  const timer = createPassTimer(renderer)
+  let active = false
   try {
     for (let f = 0; f < frames; f++) {
       renderer.info.reset()
@@ -79,6 +71,8 @@ export async function measure(
           row.draws = row.triangles = 0
           if (row.updateMs !== undefined) row.updateMs = 0
         }
+      timer?.begin()
+      active = !!timer
       const start = performance.now()
       const pending = play.update(f / 60, f ? 1 / 60 : 0)
       if (pending instanceof Promise) await pending
@@ -90,8 +84,9 @@ export async function measure(
       if (background.bytes !== undefined)
         peakBytes = Math.max(peakBytes, renderer.info.memory.total - background.bytes)
       // Drain outside CPU samples. Queue completion is never reported as GPU execution time.
-      const gpuMs = await gpuTime(renderer, timestamps)
-      if (!timestamps && f % 6 === 5) await device.queue.onSubmittedWorkDone()
+      active = false
+      const gpuMs = (await timer?.end()) ?? null
+      if (!timer && f % 6 === 5) await device.queue.onSubmittedWorkDone()
       samples.push({
         updateMs: updated - start,
         renderMs: end - updated,
@@ -105,5 +100,6 @@ export async function measure(
     return { ...summarize(samples), peakBytes }
   } finally {
     restore?.()
+    if (active) await timer?.end()
   }
 }

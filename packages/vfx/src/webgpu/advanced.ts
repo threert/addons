@@ -1,3 +1,4 @@
+export { createPassTimer } from './performance/pass-timer.ts'
 export { distribution as profileDistribution } from './performance/probe.ts'
 export { loadResources, type StaticResources, type Library } from './assets.ts'
 export { shareGpuResources, type GpuResourceLease, type SharedGpuResources } from './sharing.ts'

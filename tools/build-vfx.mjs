@@ -68,6 +68,6 @@ const manifest = {
   publishConfig: { access: 'public' },
 }
 mkdirSync(out, { recursive: true })
-for (const file of ['LICENSE', 'README.md']) copyFileSync(join(root, file), join(out, file))
+for (const file of ['LICENSE', 'README.md', 'PERFORMANCE.md']) copyFileSync(join(root, file), join(out, file))
 writeFileSync(join(out, 'package.json'), JSON.stringify(manifest, null, 2) + '\n')
 console.log('Built ' + name + '@' + version + ' in packages/vfx/dist')

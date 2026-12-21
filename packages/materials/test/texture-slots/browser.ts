@@ -77,6 +77,7 @@ export async function run() {
   }
   const white = image(T.SRGBColorSpace, 255)
   const gray = image(T.SRGBColorSpace, 128)
+  const black = image(T.SRGBColorSpace, 0)
   const full = image(T.NoColorSpace, 255)
   const zero = image(T.NoColorSpace, 0)
   const split = image(T.NoColorSpace, 127, 128)
@@ -176,9 +177,13 @@ export async function run() {
     const warm = { ...stats.counts }
     check(warm.modules > 0 && warm.pipelines > 0, 'Warm-up was not measured')
 
+    // r188 reflects ambient light on dielectric surfaces. Subtract its specular
+    // contribution at zero albedo before comparing the diffuse transfer curve.
+    maps.set('stone', black)
+    const reflected = sum(await draw(material), 0)
     maps.set('stone', gray)
     const dimmed = await draw(material)
-    const srgb = sum(dimmed, 0) / sum(original, 0)
+    const srgb = (sum(dimmed, 0) - reflected) / (sum(original, 0) - reflected)
     const reference = ((128 / 255 + 0.055) / 1.055) ** 2.4
     check(Math.abs(srgb - reference) < 0.002, 'sRGB decode ratio ' + srgb)
     equal(await draw(baseline.material), original, 'Independent table modified')

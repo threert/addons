@@ -133,7 +133,8 @@ function sampler(nodes: Map<string, Binding>, active: () => void): MaterialSampl
     }
     const base = node.sample(uv)
     const texel = level === undefined ? base : base.level(level.max(0))
-    texel.updateMatrix = false
+    // r188 derives this read-only flag from the explicit UV. Older nodes copy it from the base texture.
+    if (texel.updateMatrix) texel.updateMatrix = false
     return texel
   }
   return Object.freeze({ sample })

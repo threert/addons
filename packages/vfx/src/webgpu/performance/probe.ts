@@ -1,14 +1,17 @@
 import type { WebGPURenderer } from 'three/webgpu'
 import { check } from '../../error.ts'
 import { nativeBackend } from '../backend.ts'
+import { createPassTimer } from './pass-timer.ts'
 import { PerformanceTimer } from './timer.ts'
 
-/** A fresh, caller-owned playback. Both callbacks submit synchronously. */
+/** A fresh, caller-owned playback. All callbacks submit synchronously. */
 export interface EffectProbe {
   renderer: WebGPURenderer
   duration: number
   update(dt: number): unknown
+  compute?(dt: number): unknown
   render(): void
+  postprocess?(): void
 }
 
 function deviceFor({ renderer, duration }: EffectProbe) {
@@ -34,7 +37,9 @@ export async function warmupEffect(probe: EffectProbe, times?: readonly number[]
   let previous = 0
   for (const t of samples) {
     probe.update(t - previous)
+    probe.compute?.(t - previous)
     probe.render()
+    probe.postprocess?.()
     previous = t
   }
   await device.queue.onSubmittedWorkDone()
@@ -50,44 +55,123 @@ export function distribution(values: readonly number[]) {
   }
 }
 
-/** One timeline at 60 Hz. GPU markers include raw device submissions and idle gaps. */
-export async function profileEffect(probe: EffectProbe) {
-  const device = deviceFor(probe)
-  const frames = Math.ceil(probe.duration * 60)
-  check(Number.isSafeInteger(frames), '/probe/duration', 'too many frames')
-  const timer = new PerformanceTimer(device, { capacity: 1 })
-  const { info } = probe.renderer
-  const { autoReset } = info
+export interface ProfileOptions {
+  /** Also measure each explicit synchronous callback. Disabled by default. */
+  stages?: boolean
+}
+
+type Stage = 'update' | 'compute' | 'render' | 'postprocess'
+
+function metric(values: number[]) {
+  const stats = distribution(values)
+  return { ...stats, peakFrame: values.indexOf(stats.peak) }
+}
+
+type Metric = ReturnType<typeof metric>
+interface Measurements {
+  cpuMs: Metric
+  gpuMs: Metric | null
+  draws: Metric
+  triangles: Metric
+}
+
+function samples() {
   const cpu: number[] = [],
     gpu: number[] = [],
     draws: number[] = [],
     triangles: number[] = []
+  return {
+    cpu,
+    gpu,
+    draws,
+    triangles,
+    report() {
+      return {
+        cpuMs: metric(cpu),
+        gpuMs: gpu.length === cpu.length ? metric(gpu) : null,
+        draws: metric(draws),
+        triangles: metric(triangles),
+      }
+    },
+  }
+}
+
+export interface EffectProfile extends Measurements {
+  frames: number
+  stages?: Partial<Record<Stage, Measurements>>
+}
+
+/** One timeline at 60 Hz. GPU markers include raw device submissions and idle gaps. */
+export async function profileEffect(
+  probe: EffectProbe,
+  options: ProfileOptions = {},
+): Promise<EffectProfile> {
+  const device = deviceFor(probe)
+  const frames = Math.ceil(probe.duration * 60)
+  check(Number.isSafeInteger(frames), '/probe/duration', 'too many frames')
+  const { info } = probe.renderer
+  const { autoReset } = info
+  const total = samples()
+  const pass = options.stages ? createPassTimer(probe.renderer) : undefined
+  const stages = new Map<Stage, ReturnType<typeof samples>>()
+  const pending: Promise<void>[] = []
+  function stage(name: Stage, submit: (dt: number) => unknown) {
+    if (!options.stages) return submit
+    const row = samples()
+    stages.set(name, row)
+    return (dt: number) => {
+      const { drawCalls, triangles } = info.render
+      pass?.begin()
+      const start = performance.now()
+      try {
+        submit(dt)
+      } finally {
+        row.cpu.push(performance.now() - start)
+        if (pass)
+          pending.push(
+            pass.end().then(ms => {
+              if (ms !== null) row.gpu.push(ms)
+            }),
+          )
+        row.draws.push(info.render.drawCalls - drawCalls)
+        row.triangles.push(info.render.triangles - triangles)
+      }
+    }
+  }
+  const update = stage('update', dt => probe.update(dt))
+  const compute = probe.compute && stage('compute', dt => probe.compute?.(dt))
+  const render = stage('render', () => probe.render())
+  const postprocess = probe.postprocess && stage('postprocess', () => probe.postprocess?.())
+  const timer = new PerformanceTimer(device, { capacity: 1 })
   try {
     info.autoReset = false
     for (let i = 0; i < frames; i++) {
       info.reset()
       timer.begin(i + 1)
-      probe.update(i ? 1 / 60 : 0)
-      probe.render()
+      const dt = i ? 1 / 60 : 0
+      update(dt)
+      compute?.(dt)
+      render(dt)
+      postprocess?.(dt)
       timer.end()
-      draws.push(info.render.drawCalls)
-      triangles.push(info.render.triangles)
-      await timer.settled()
+      total.draws.push(info.render.drawCalls)
+      total.triangles.push(info.render.triangles)
+      if (pending.length) {
+        await Promise.all([timer.settled(), ...pending])
+        pending.length = 0
+      } else await timer.settled()
       const sample = timer.poll()
       check(sample?.cpuMs !== undefined, '/probe/timer', timer.stats.lastError ?? 'missing timing sample')
-      cpu.push(sample.cpuMs)
-      if (sample.gpuMs !== undefined) gpu.push(sample.gpuMs)
+      total.cpu.push(sample.cpuMs)
+      if (sample.gpuMs !== undefined) total.gpu.push(sample.gpuMs)
     }
-    return {
-      frames,
-      cpuMs: distribution(cpu),
-      gpuMs: gpu.length === frames ? distribution(gpu) : null,
-      draws: distribution(draws),
-      triangles: distribution(triangles),
-    }
+    const report: EffectProfile = { frames, ...total.report() }
+    if (options.stages)
+      report.stages = Object.fromEntries(Array.from(stages, ([name, row]) => [name, row.report()]))
+    return report
   } finally {
     info.autoReset = autoReset
     timer.dispose()
+    if (pending.length) await Promise.allSettled(pending)
   }
 }
-export type EffectProfile = Awaited<ReturnType<typeof profileEffect>>
