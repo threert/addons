@@ -5,7 +5,8 @@ import { trails } from './trails.ts'
 import { vortices } from './vortices.ts'
 import type { Preset } from './types.ts'
 
-export const presets: readonly Preset[] = [...projectiles, ...trails, ...impacts, ...elements, ...vortices]
+export const families = { projectiles, trails, impacts, elements, vortices } as const
+export const presets: readonly Preset[] = Object.values(families).flat()
 
 export const workloads = [
   { id: 'fireball', count: 100 },

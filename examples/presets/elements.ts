@@ -31,7 +31,7 @@ fn border(p: vec2f) -> f32 {
 export const elements = [
   quad({
     id: 'burning',
-    tags: ['fire', 'sustained', 'embers', 'wind'],
+    tags: ['fire', 'sustained', 'embers', 'wind', 'flame', 'continuous'],
     duration: 4,
     params: { rate: 1, wind: 0.13, heat: 1 },
     shader: `fn paint(uv: vec2f, time: f32, seed: f32, controls: vec4f) -> vec4f {
@@ -122,7 +122,7 @@ ${lattice}`,
   }),
   quad({
     id: 'stormTether',
-    tags: ['lightning', 'arc', 'electric', 'link'],
+    tags: ['lightning', 'arc', 'electric', 'link', 'beam', 'continuous', 'electricity'],
     duration: 3,
     params: { rate: 1, arcHeight: 0.23, power: 1 },
     shader: `fn paint(uv: vec2f, time: f32, seed: f32, controls: vec4f) -> vec4f {

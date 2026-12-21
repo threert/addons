@@ -12,11 +12,12 @@ Use these source examples in a Three.js scene or pass one to the effect player. 
 
 ## Find an effect
 
-Run from the repository root. The list command matches a name or tag and prints numeric controls, duration and batch support. The preview command reports measured timings, draws and triangles. `--still` writes a PNG at 40% of the duration to a new file.
+Run from the repository root. The list command matches all search terms across names, families and tags, ignoring case. Exact matches rank first. Each result includes the source path, the family name to import, numeric controls, duration and batch support. The preview command reports measured timings, draws and triangles. `--still` writes a PNG at 40% of the duration to a new file.
 
 ```sh
 node tools/preview.mjs --list
 node tools/preview.mjs --list lightning
+node tools/preview.mjs --list lightning beam
 node tools/preview.mjs --preset fireball --layers --still fireball.png
 ```
 
