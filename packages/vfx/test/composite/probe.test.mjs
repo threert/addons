@@ -128,6 +128,39 @@ test('custom effects use seconds, validate poses before drawing and count multip
   assert.equal(renderer.info.autoReset, true)
 })
 
+test('each offline pose advances automatic Three frame caches and restores the host clock', async () => {
+  const { renderer } = host()
+  let frame = 0
+  renderer.frameAutoUpdate = true
+  renderer.updateFrame = function () {
+    assert.equal(this.frameAutoUpdate, false)
+    frame++
+  }
+  const seen = []
+  const probe = { renderer, duration: 0.05, update() {}, render: () => seen.push(frame) }
+  await warmupEffect(probe, [0, 0.01])
+  assert.equal(renderer.frameAutoUpdate, true)
+  await profileEffect(probe, { stages: true })
+  assert.deepEqual(seen, [1, 2, 3, 4, 5])
+  assert.equal(renderer.frameAutoUpdate, true)
+  const broken = {
+    ...probe,
+    render() {
+      throw Error('aborted')
+    },
+  }
+  await assert.rejects(warmupEffect(broken), /aborted/)
+  assert.equal(renderer.frameAutoUpdate, true)
+  await assert.rejects(profileEffect(broken), /aborted/)
+  assert.equal(renderer.frameAutoUpdate, true)
+  renderer.frameAutoUpdate = false
+  const last = frame
+  await warmupEffect(probe)
+  await profileEffect(probe)
+  assert.equal(frame, last)
+  assert.equal(renderer.frameAutoUpdate, false)
+})
+
 test('stage profiling preserves order, per-callback counters and peak frames without timestamps', async () => {
   const { renderer } = host()
   let frame = -1

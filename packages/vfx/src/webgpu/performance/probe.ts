@@ -25,6 +25,21 @@ function deviceFor({ renderer, duration }: EffectProbe) {
   return backend.device
 }
 
+// In Three r188 scene and bloom nodes run once per frame. Offline probes can
+// submit several poses in one animation tick. Manual hosts own their clock.
+function probeClock(renderer: WebGPURenderer) {
+  const clock = renderer as WebGPURenderer & { frameAutoUpdate?: boolean; updateFrame?(): void }
+  if (!clock.frameAutoUpdate || !clock.updateFrame) return
+  const advance = clock.updateFrame.bind(clock)
+  clock.frameAutoUpdate = false
+  return {
+    advance,
+    restore() {
+      clock.frameAutoUpdate = true
+    },
+  }
+}
+
 /** Draw representative poses on the host destination while it is hidden. */
 export async function warmupEffect(probe: EffectProbe, times?: readonly number[]) {
   const device = deviceFor(probe)
@@ -34,15 +49,21 @@ export async function warmupEffect(probe: EffectProbe, times?: readonly number[]
     '/probe/times',
     'expected increasing times in [0, duration)',
   )
-  let previous = 0
-  for (const t of samples) {
-    probe.update(t - previous)
-    probe.compute?.(t - previous)
-    probe.render()
-    probe.postprocess?.()
-    previous = t
+  const clock = probeClock(probe.renderer)
+  try {
+    let previous = 0
+    for (const t of samples) {
+      clock?.advance()
+      probe.update(t - previous)
+      probe.compute?.(t - previous)
+      probe.render()
+      probe.postprocess?.()
+      previous = t
+    }
+    await device.queue.onSubmittedWorkDone()
+  } finally {
+    clock?.restore()
   }
-  await device.queue.onSubmittedWorkDone()
 }
 
 export function distribution(values: readonly number[]) {
@@ -143,6 +164,7 @@ export async function profileEffect(
   const render = stage('render', () => probe.render())
   const postprocess = probe.postprocess && stage('postprocess', () => probe.postprocess?.())
   const timer = new PerformanceTimer(device, { capacity: 1 })
+  const clock = probeClock(probe.renderer)
   try {
     info.autoReset = false
     if (pass) {
@@ -151,6 +173,7 @@ export async function profileEffect(
       await pass.end()
     }
     for (let i = 0; i < frames; i++) {
+      clock?.advance()
       info.reset()
       timer.begin(i + 1)
       const dt = i ? 1 / 60 : 0
@@ -175,6 +198,7 @@ export async function profileEffect(
       report.stages = Object.fromEntries(Array.from(stages, ([name, row]) => [name, row.report()]))
     return report
   } finally {
+    clock?.restore()
     info.autoReset = autoReset
     timer.dispose()
     if (pending.length) await Promise.allSettled(pending)
