@@ -63,6 +63,8 @@ Run `node tools/preview.mjs examples/pulse/pulse.ts` for frame timings, draw cou
 
 The [effect library](library/vfx) contains only effects reviewed in a game scene. Technical examples and benchmark fixtures stay separate. Run `node tools/gallery.mjs` to build the [offline viewer](tools/gallery).
 
+To create or improve an effect, read [Making effects](AGENTS.md#making-effects). It covers rhythm, shape, light, normals, materials, textures and distortion, and names the usual cause when something looks wrong.
+
 ## Playback and measurement
 
 See [shared setup and mounting](packages/vfx/src/webgpu/composite/README.md#prepare-once-per-player) for ownership and transforms. The [concurrency benchmark](tools/concurrency) compares direct rendering, separate plays and a shared draw.
@@ -93,6 +95,10 @@ The player supports [loops and graceful stops](packages/vfx/src/webgpu/composite
 
 The hardware suite requires an installed Chromium browser with hardware WebGPU. It uses Microsoft Edge on Windows and Google Chrome elsewhere. Set `WEBGPU_BROWSER_CHANNEL` to select a Playwright channel or `WEBGPU_BROWSER_PATH` to supply a browser executable. The suite runs offline after dependency installation.
 
-See [the contributor guide](AGENTS.md) for package boundaries and file ownership.
+See [the contributor guide](AGENTS.md) for package boundaries, file ownership and guidance on making effects.
 
 See the [VFX workspace guide](packages/vfx/WORKSPACE.md) for integration examples and npm packaging.
+
+## Acknowledge
+
+If this helped your project, please star [threert/addons](https://github.com/threert/addons) and [ThreeRT](https://github.com/meshy-dev/ThreeRT).
