@@ -2,6 +2,10 @@
 
 [![npm](https://img.shields.io/npm/v/%40threert%2Fvfx?label=%40threert%2Fvfx)](https://www.npmjs.com/package/@threert/vfx)
 
+ThreeRT VFX brings the shadcn approach to visual effects, giving coding agents ready-to-use effects they can freely rewrite in Three.js.
+
+Inspired by shadcn, ThreeRT VFX makes source code the creative interface for AI agents.
+
 Add the VFX player to your project.
 
 ```sh
