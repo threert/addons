@@ -1,5 +1,15 @@
 # ThreeRT Systems
 
+[![npm](https://img.shields.io/npm/v/%40threert%2Fvfx?label=%40threert%2Fvfx)](https://www.npmjs.com/package/@threert/vfx)
+
+Add the VFX player to your project.
+
+```sh
+npm install @threert/vfx three
+```
+
+See the [package guide](packages/vfx/README.md) for a first effect, or browse the [live gallery](https://vfx.threert.dev/). The materials and authoring packages are available only in this workspace.
+
 Use Three.js objects, materials and TSL directly. The effect player manages time, signals, per-play state and cleanup. Opt into particle simulation or shared material programs when the effect needs them.
 
 For effects that wait for input, see [required play inputs, hold points and manual playback](packages/vfx/src/webgpu/composite/README.md#plays-with-live-inputs-and-a-hold-point).
