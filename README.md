@@ -1,4 +1,4 @@
-# ThreeRT Systems
+# ThreeRT VFX
 
 [![npm](https://img.shields.io/npm/v/%40threert%2Fvfx?label=%40threert%2Fvfx)](https://www.npmjs.com/package/@threert/vfx)
 
