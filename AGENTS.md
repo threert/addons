@@ -69,6 +69,12 @@ Match the scale of a normal to the job the light is doing. Large relief models t
 
 Work out how a material is seen: by absorbing, reflecting, transmitting or emitting light. Shade that property first and animate that property.
 
+Light a hero surface by hand in its material. Carry the normal map through the tangent frame, let roughness set the width and strength of each highlight, light the rim, and give reflections bright shapes with edges to catch. When the camera orbits, the highlights travel over the surface.
+
+Look at the object in plain clay, with the glow off, before anything else. Glow can hide a weak form but cannot repair it.
+
+- **A sticker of metal** has its highlights painted into the color. They stay where they are when the camera moves.
+- **A neon toy** gets all its interest from glow. Let the glow start in grooves, edges or cracks that the form already has, and light what is around them.
 - **Ink like cement** is an absorbing material lit as relief. Ink is density over paper, and only its wet parts shine.
 - **Metal like gray plastic** has nothing to reflect. It needs a dark surrounding and lamps with clear edges.
 - **Hot iron like orange paint** still has its cold reflections. Heat starts where the load is, and scale stays dark.
@@ -79,12 +85,15 @@ Work out how a material is seen: by absorbing, reflecting, transmitting or emitt
 
 Bake what the thing is. Compute what is happening to it. Most subjects need both.
 
-- **Baking** suits a hero that the camera approaches: a blade, a feather, a chain link. Sculpt the form or paint one height field, then derive normal, occlusion, wear and cracks from it, so they agree. This applies to solid things. Ink, smoke and light have no such surface.
+- **Baking** suits a hero that the camera approaches: a blade, a feather, a chain link. Sculpt the form in high resolution, then fit a low mesh over it with clean UVs and tangents. A flat subject can start from one painted height field. Derive normal, occlusion, wear and cracks from that one source, so they agree. This applies to solid things. Ink, smoke and light have no such surface.
 - **Procedural** detail suits flow, burning and anything that differs with every play. Take its normal from the same field as its shape. An unrelated layer of noise will not fit.
 - **Order can be baked too.** Store when each part grows, tears or burns, then drive it with time. A blade of wind leaves stroke by stroke, a wing feather by feather.
 
-Open every map as an image, and keep the script that made it.
+Open every map as an image, and keep the script that made it. Load color maps as sRGB, and normals, roughness and masks as plain data. Give both mipmaps, and anisotropic filtering where they are seen at a low angle.
 
+- **Dents where there should be bumps, or light that breaks at a UV seam**, mean the bake and the mesh disagree about tangents or the direction of green.
+- **Relief that leans one way, or metal with the wrong polish**, is often a data map decoded as color.
+- **Detail that sparkles far away or smears along the ground** is missing mipmaps or anisotropy.
 - **A box of noise, camouflage or mud** uses noise in place of form. Noise can decorate a shape and cannot supply one.
 - **A whole patch that vanishes in one frame** has a flat area in the map that drives it.
 - **Stitched leather** comes from dashed lines, soft bulges and a wavering outline. Hard things need true planes and long clean edges.
@@ -113,7 +122,7 @@ The effect is finished when the picture is in this state. Everything looks like 
 
 For effect creation, optimization or profiling, read [the VFX performance guide](packages/vfx/PERFORMANCE.md). Capture a repeatable baseline, change one variable at a time and report both frame cost and visual impact. Keep quality choices local to the effect.
 
-Large transparent overlap is usually the first cost to look for, then empty space that is still being shaded, then work done more than once. If a saving brings back one of the wrong likenesses above, undo it. When a frame suddenly becomes cheap, check that everything was still drawn.
+Large transparent overlap is usually the first cost to look for, then empty space that is still being shaded, then work done more than once. On the CPU, look for meshes rebuilt and uploaded every frame. A shape that follows time can often move in the vertex shader. If a saving brings back one of the wrong likenesses above, undo it. When a frame suddenly becomes cheap, check that everything was still drawn.
 
 ## Verification
 
