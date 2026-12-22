@@ -1,0 +1,72 @@
+name: Packages
+on:
+  pull_request:
+  push:
+    tags: ['vfx-v*']
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - name: Match the tag to the package version on main
+        if: github.event_name == 'push'
+        run: |
+          test "$GITHUB_REF_NAME" = "vfx-v$(node -p "require('./packages/vfx/package.json').version")"
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+      - run: npm ci
+      - run: npm run check
+      - run: npm run build:vfx
+      - run: npm pack ./packages/vfx/dist
+      - uses: actions/upload-artifact@v7
+        with:
+          name: vfx
+          path: threert-vfx-*.tgz
+          if-no-files-found: error
+
+  publish:
+    if: github.event_name == 'push'
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: vfx
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      # A rerun skips the version if npm already has it.
+      - name: Publish to npm
+        run: |
+          version="${GITHUB_REF_NAME#vfx-v}"
+          if npm view "@threert/vfx@$version" version 2>/dev/null | grep -q .; then
+            echo "@threert/vfx@$version is already on npm"
+          else
+            npm publish "./threert-vfx-$version.tgz"
+          fi
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#vfx-v}"
+          gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 ||
+            gh release create "$GITHUB_REF_NAME" ./*.tgz --repo "$GITHUB_REPOSITORY" --verify-tag \
+              --title "@threert/vfx $version" --generate-notes \
+              --notes "[@threert/vfx $version on npm](https://www.npmjs.com/package/@threert/vfx/v/$version)"
