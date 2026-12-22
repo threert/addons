@@ -59,6 +59,12 @@ const manifest = {
   type,
   sideEffects,
   homepage: 'https://vfx.threert.dev/',
+  repository: {
+    type: 'git',
+    url: 'git+https://github.com/threert/addons.git',
+    directory: 'packages/vfx',
+  },
+  bugs: 'https://github.com/threert/addons/issues',
   keywords: ['three', 'threejs', 'webgpu', 'vfx', 'particles'],
   main: exports['.'].default,
   types: exports['.'].types,
