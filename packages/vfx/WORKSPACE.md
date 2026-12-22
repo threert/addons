@@ -43,4 +43,11 @@ See [workload planning](../authoring#inspect-a-library-in-memory) to size concur
 
 Run `npm run build:vfx` from the workspace root. The workspace package stays private so local imports continue to resolve to TypeScript. Only `packages/vfx/dist` contains the publishable manifest, ES modules, declarations, README and MIT license.
 
-Run `npm pack ./packages/vfx/dist --pack-destination .cache` after creating the local `.cache` directory. Test the resulting archive outside the workspace before publishing that exact file to the `@threert` scope.
+Run `npm pack ./packages/vfx/dist --pack-destination .cache` after creating the local `.cache` directory. Test the resulting archive outside the workspace before a release.
+
+## Release a version
+
+1. In a pull request, raise the version in `packages/vfx/package.json` and the matching dependency in `packages/authoring/package.json`, then run `npm install` to update the lockfile. Run `npm run test:webgpu` on a machine with hardware WebGPU, because the hosted checks have no GPU.
+2. After the merge, tag that commit on main as `vfx-v<version>` and push the tag. The [workflow](../../.github/workflows/publish.yml) runs the checks, publishes the archive to npm and creates the GitHub release.
+
+npm accepts the workflow through a trusted publisher, so the repository holds no npm token. A package maintainer sets it up once in the npm package settings with organization `threert`, repository `addons`, workflow `publish.yml` and direct `npm publish` allowed. npm drops a new publisher that has no successful release within two days, so add it just before a release.
