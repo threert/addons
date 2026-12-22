@@ -61,6 +61,10 @@ For optional stage timings use `await player.profile({ stages: true })`. Three.j
 
 For concurrent effects, set `maxPlays` when creating the player. With `loop: true`, each independent play advances through its own end, restart and remaining time in that order. Avoid relying on callback order across different plays. Effects with a shared particle simulation advance together at each boundary so their anchors and emissions stay synchronized.
 
+## Make it look right
+
+The pulse above shows the API and is not a visual target. [Making effects](https://github.com/threert/addons/blob/main/AGENTS.md#making-effects) covers rhythm, shape, light, normals, materials, textures and distortion. It pairs common wrong likenesses, such as metal like gray plastic, with their usual cause. Coding agents should read it before writing an effect.
+
 ## CPU simulation
 
 For a CPU-only project, install just `@threert/vfx`. A one-shot window at time zero produces one arc.
@@ -96,6 +100,10 @@ try {
 | `@threert/vfx/webgpu` | Native Three.js effects, playback, warmup and profiling |
 | `@threert/vfx/webgpu/runtime` | GPU pools, buffers, passes and performance timers |
 | `@threert/vfx/authoring` | Low-level validation and inspection helpers |
+
+## Acknowledge
+
+If this helped your project, please star [threert/addons](https://github.com/threert/addons) and [ThreeRT](https://github.com/meshy-dev/ThreeRT).
 
 ## License
 
