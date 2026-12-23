@@ -63,7 +63,7 @@ For concurrent effects, set `maxPlays` when creating the player. With `loop: tru
 
 ## Make it look right
 
-The pulse above shows the API and is not a visual target. [Making effects](https://github.com/threert/addons/blob/main/AGENTS.md#making-effects) covers rhythm, shape, light, normals, materials, textures and distortion. It pairs common wrong likenesses, such as metal like gray plastic, with their usual cause. Coding agents should read it before writing an effect.
+The pulse above shows the API and is not a visual target. [Making effects](AGENTS.md) covers rhythm, shape, light, normals, materials, textures and distortion. It pairs common wrong likenesses, such as metal like gray plastic, with their usual cause. Coding agents should read it before writing an effect.
 
 ## CPU simulation
 
