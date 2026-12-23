@@ -1,6 +1,7 @@
 {
   "name": "@threert/systems",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "workspaces": [
     "packages/*"

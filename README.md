@@ -106,3 +106,7 @@ See the [VFX workspace guide](packages/vfx/WORKSPACE.md) for integration example
 ## Acknowledge
 
 If this helped your project, please star [threert/addons](https://github.com/threert/addons) and [ThreeRT](https://github.com/meshy-dev/ThreeRT).
+
+## License
+
+[MIT](LICENSE). It covers the source in this repository. Gallery assets and downloadable effects are distributed separately.

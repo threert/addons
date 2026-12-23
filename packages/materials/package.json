@@ -2,6 +2,7 @@
   "name": "@threert/materials",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "description": "Procedural surfaces, composable material programs and data-only validation for Three.js WebGPU.",
   "sideEffects": false,
