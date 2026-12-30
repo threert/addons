@@ -1,0 +1,380 @@
+:root {
+  --ink: #edeef0;
+  --soft: #a3a7b0;
+  --sheet: #16171bf2;
+  --line: #ffffff1f;
+  --pen: #e6007a;
+  font: 14px/1.45 system-ui, sans-serif;
+  color: var(--ink);
+  color-scheme: dark;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  height: 100vh;
+  overflow: hidden;
+  background: #000;
+}
+iframe {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  z-index: 1;
+}
+[hidden] {
+  display: none !important;
+}
+
+button {
+  font: inherit;
+  color: #fff;
+  background: var(--pen);
+  border: 0;
+  border-radius: 7px;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+button:hover {
+  filter: brightness(1.12);
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+button.quiet {
+  background: none;
+  color: var(--soft);
+  padding: 6px 8px;
+}
+button.quiet:hover {
+  color: var(--ink);
+}
+:focus-visible {
+  outline: 2px solid var(--pen);
+  outline-offset: 2px;
+}
+
+#marks {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  pointer-events: none;
+  visibility: hidden;
+}
+.held #marks {
+  visibility: visible;
+}
+#marks circle {
+  fill: var(--pen);
+  stroke: #fff;
+  stroke-width: 2;
+}
+#marks path {
+  stroke: #fff;
+  stroke-width: 2;
+}
+#marks text {
+  fill: #fff;
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+#pill {
+  position: fixed;
+  top: 14px;
+  right: 14px;
+  z-index: 4;
+  max-width: 420px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: var(--sheet);
+  border: 1px solid var(--line);
+  opacity: 0.6;
+  transition: opacity 0.2s;
+}
+#pill:hover,
+#pill:focus-visible,
+#pill.busy {
+  opacity: 1;
+}
+#pill.asks {
+  opacity: 1;
+  background: var(--pen);
+}
+.held #pill {
+  display: none;
+}
+
+#hands {
+  margin: 0;
+  padding: 8px 14px;
+  font-size: 12px;
+  color: var(--soft);
+  border-bottom: 1px solid var(--line);
+}
+
+#side {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 3;
+  width: 368px;
+  max-width: 92vw;
+  display: flex;
+  flex-direction: column;
+  background: var(--sheet);
+  border-left: 1px solid var(--line);
+  transform: translateX(100%);
+  visibility: hidden;
+  transition:
+    transform 0.18s ease-out,
+    visibility 0.18s;
+}
+.held:not(.folded) #side {
+  transform: none;
+  visibility: visible;
+}
+#fold {
+  position: fixed;
+  right: 14px;
+  bottom: 14px;
+  z-index: 3;
+  display: none;
+}
+.held #fold {
+  display: block;
+}
+.held:not(.folded) #fold {
+  right: 368px;
+  bottom: auto;
+  top: 12px;
+  border-radius: 7px 0 0 7px;
+  background: var(--sheet);
+}
+#side header {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
+}
+#side header strong {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#side header button {
+  white-space: nowrap;
+}
+#side footer {
+  padding: 12px 14px 14px;
+  border-top: 1px solid var(--line);
+}
+#talk {
+  flex: 1;
+  overflow-y: auto;
+  padding: 4px 14px;
+}
+#note {
+  margin: 0;
+  padding: 0 14px;
+  color: #ffd28a;
+}
+#note:not(:empty) {
+  padding: 8px 14px;
+}
+textarea {
+  display: block;
+  width: 100%;
+  min-height: 62px;
+  max-height: 40vh;
+  field-sizing: content;
+  resize: none;
+  font: inherit;
+  color: inherit;
+  background: #ffffff0d;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 9px 11px;
+}
+.row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+}
+#hint,
+.aside {
+  color: var(--soft);
+}
+#hint {
+  align-self: center;
+}
+
+#chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+#chips:not(:empty) {
+  margin-bottom: 8px;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.chip img {
+  width: 40px;
+  height: 40px;
+  object-fit: cover;
+}
+.chip b {
+  color: #ff5cab;
+}
+.chip span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chip button {
+  background: none;
+  color: var(--soft);
+}
+
+.wish {
+  padding: 14px 0;
+}
+.wish + .wish {
+  border-top: 1px solid var(--line);
+}
+.wish.undone .said p {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+.said p {
+  margin: 0 0 8px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.said.creator {
+  font-weight: 600;
+}
+.said img {
+  width: 72px;
+  height: 72px;
+  object-fit: cover;
+  border-radius: 7px;
+  margin: 0 6px 6px 0;
+}
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.doing {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--soft);
+}
+.doing span {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.doing i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--pen);
+  animation: breathe 1.2s ease-in-out infinite alternate;
+}
+@keyframes breathe {
+  to {
+    opacity: 0.25;
+  }
+}
+.ways {
+  white-space: nowrap;
+}
+.ways [aria-pressed='true'] {
+  color: #fff;
+  background: var(--pen);
+}
+details {
+  flex: 1;
+  min-width: 0;
+  color: var(--soft);
+}
+summary {
+  cursor: pointer;
+  padding: 6px 0;
+}
+.path {
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+pre {
+  margin: 4px 0 12px;
+  padding: 8px;
+  max-height: 280px;
+  overflow: auto;
+  background: #0006;
+  border-radius: 7px;
+  font: 12px/1.5 ui-monospace, Menlo, monospace;
+}
+#cover {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  display: none;
+  background: #000 center / 100% 100%;
+}
+.returning #cover {
+  display: block;
+}
+#cover div {
+  position: absolute;
+  left: 50%;
+  bottom: 24px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px 8px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--sheet);
+  transform: translateX(-50%);
+}
+progress {
+  width: 120px;
+  accent-color: var(--pen);
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+#over {
+  margin: 40vh auto 0;
+  text-align: center;
+}

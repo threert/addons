@@ -1,0 +1,23 @@
+{
+  "name": "@threert/editor",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "A layer over any Three.js game: pause it, look around, point at things and change its code by talking to an agent.",
+  "bin": {
+    "threert-editor": "./src/cli.ts"
+  },
+  "exports": {
+    ".": "./src/host/edit.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "test": "node --test --test-timeout=60000 --test-force-exit \"test/*.test.mjs\"",
+    "test:browser": "node test/browser.mjs"
+  },
+  "dependencies": {
+    "esbuild": "0.28.2",
+    "three": "0.188.0"
+  }
+}

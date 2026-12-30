@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Crates</title>
+    <style>
+      body {
+        margin: 0;
+        overflow: hidden;
+      }
+      #score {
+        position: fixed;
+        top: 8px;
+        left: 8px;
+        color: white;
+      }
+      #menu {
+        position: fixed;
+        top: 40px;
+        left: 8px;
+        width: 180px;
+      }
+    </style>
+    <script type="importmap">
+      { "imports": { "three": "./three/THREE_BUILD" } }
+    </script>
+  </head>
+  <body>
+    <div id="score"></div>
+    <div id="menu">
+      <label><input type="checkbox" /> Fog</label>
+      <div>
+        <button><i>1</i><b>Hat</b></button>
+        <button><i>2</i><b>Boots</b></button>
+      </div>
+      <div>
+        <button><b>Level 1</b></button>
+        <button><b>Level 2</b></button>
+        <button><b>Level 3</b></button>
+      </div>
+      <button id="start">Start</button>
+    </div>
+    <div style="opacity: 0"><b>Move with D</b></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

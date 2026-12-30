@@ -12,7 +12,7 @@ Add the VFX player to your project.
 npm install @threert/vfx three
 ```
 
-See the [package guide](packages/vfx/README.md) for a first effect, or browse the [live gallery](https://vfx.threert.dev/). The materials and authoring packages are available only in this workspace.
+See the [package guide](packages/vfx/README.md) for a first effect, or browse the [live gallery](https://vfx.threert.dev/). The materials, authoring and editor packages are available only in this workspace.
 
 Use Three.js objects, materials and TSL directly. The effect player manages time, signals, per-play state and cleanup. Opt into particle simulation or shared material programs when the effect needs them.
 
@@ -86,6 +86,7 @@ The player supports [loops and graceful stops](packages/vfx/src/webgpu/composite
 | Build optical media, material libraries and rendering passes | `@threert/materials/programs` |
 | [Compile and sample particles without a renderer](examples/foundry) | `@threert/vfx` |
 | [Validate shared inputs and inspect a library offline](packages/authoring) | `@threert/authoring` and `@threert/authoring/link` |
+| [Play a game, point at things and have an agent change its code](packages/editor) | `node packages/editor/src/cli.ts <game>` |
 
 ## Verify changes
 
@@ -93,6 +94,7 @@ The player supports [loops and graceful stops](packages/vfx/src/webgpu/composite
 | --- | --- |
 | `npm run check` | Lint, formatting, strict types, generated contracts, declaration emit, CPU tests and cross-package integration |
 | `npm test -w @threert/vfx` | A single package's CPU tests. Substitute the package name to run another suite. |
+| `npm run test:browser -w @threert/editor` | The editor around a small game in a browser, with both Three.js renderers |
 | `npm run test:webgpu` | Hardware particle simulation, material rendering and the Foundry pixel checks |
 | `npm run format` | Format editable TypeScript, JavaScript and workspace configuration |
 | `npm run generate` | Rebuild shared contracts after editing the authoring definitions |

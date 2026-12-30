@@ -1,0 +1,13 @@
+// What the exporter of three.js needs of three.js. The whole library would announce itself to the page as a second copy.
+export * from 'three/src/constants.js'
+export { PropertyBinding } from 'three/src/animation/PropertyBinding.js'
+export { BufferAttribute } from 'three/src/core/BufferAttribute.js'
+export { ImageUtils } from 'three/src/extras/ImageUtils.js'
+export { Color } from 'three/src/math/Color.js'
+export { MathUtils } from 'three/src/math/MathUtils.js'
+export { Matrix4 } from 'three/src/math/Matrix4.js'
+export { Quaternion } from 'three/src/math/Quaternion.js'
+export { Vector3 } from 'three/src/math/Vector3.js'
+export { Scene } from 'three/src/scenes/Scene.js'
+export { CompressedTexture } from 'three/src/textures/CompressedTexture.js'
+export { TextureSource } from 'three/src/textures/TextureSource.js'
